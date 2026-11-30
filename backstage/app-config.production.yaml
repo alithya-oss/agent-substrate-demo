@@ -9,9 +9,10 @@ backend:
   # callers. When its value is "http://localhost:7007", it's strictly private
   # and can't be reached by others.
   baseUrl: http://localhost:7007
-  # The listener can also be expressed as a single <host>:<port> string. In this case we bind to
-  # all interfaces, the most permissive setting. The right value depends on your specific deployment.
-  listen: ':7007'
+  # Object form: the Backstage Helm chart sets APP_CONFIG_backend_listen_port, which
+  # fails against the string form (':7007').
+  listen:
+    port: 7007
 
   auth:
     # Static token of the remediation agent: read-only access to the catalog.

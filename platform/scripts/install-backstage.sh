@@ -1,15 +1,51 @@
 #!/usr/bin/env bash
-# Backstage from the official Helm chart. Override the image with the custom app
-# (agent card, LikeC4 TechDocs) via BACKSTAGE_IMAGE_REPOSITORY / BACKSTAGE_IMAGE_TAG.
+# Backstage from the official Helm chart, running the demo image of backstage/.
+# By default the image is built from the repository and loaded into kind. To use a
+# prebuilt image, set BACKSTAGE_IMAGE_REPOSITORY (e.g. agent-substrate-demo/backstage),
+# BACKSTAGE_IMAGE_TAG and optionally BACKSTAGE_IMAGE_REGISTRY (default docker.io);
+# it must already be in the local Docker daemon or pullable by the nodes.
 set -euo pipefail
 # shellcheck source=lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
-need helm; need kubectl
+need helm; need kubectl; need docker; need openssl
 use_context
 
-extra=()
-[[ -n "${BACKSTAGE_IMAGE_REPOSITORY:-}" ]] && extra+=(--set "backstage.image.repository=$BACKSTAGE_IMAGE_REPOSITORY")
-[[ -n "${BACKSTAGE_IMAGE_TAG:-}" ]] && extra+=(--set "backstage.image.tag=$BACKSTAGE_IMAGE_TAG")
+REPO_ROOT="$(cd "$ROOT/.." && pwd)"
+registry="${BACKSTAGE_IMAGE_REGISTRY:-docker.io}"
+repository="${BACKSTAGE_IMAGE_REPOSITORY:-agent-substrate-demo/backstage}"
+tag="${BACKSTAGE_IMAGE_TAG:-dev}"
+image="$repository:$tag"
+[[ "$registry" != "docker.io" ]] && image="$registry/$image"
+
+if [[ -z "${BACKSTAGE_IMAGE_REPOSITORY:-}" ]]; then
+  log "building $image from backstage/ (several minutes the first time)"
+  docker build -f "$REPO_ROOT/backstage/Dockerfile" -t "$image" "$REPO_ROOT"
+fi
+if docker image inspect "$image" >/dev/null 2>&1; then
+  load_image "$image"
+fi
+
+ns=backstage
+kubectl create namespace "$ns" --dry-run=client -o yaml | kubectl apply -f -
+
+# Tokens, never written to the repository:
+# - ARGO_WORKFLOWS_TOKEN: token of ServiceAccount remediation/backstage (Argo auth-mode client).
+# - AGENT_CATALOG_TOKEN: static token of the agent (catalog.entity.read only), generated
+#   once and kept across reinstalls. The agent workspace copies it from this Secret.
+argo_token="$(kubectl -n remediation get secret backstage-token -o jsonpath='{.data.token}' | base64 -d)"
+[[ -n "$argo_token" ]] || { echo "Secret remediation/backstage-token is empty: install argo first" >&2; exit 1; }
+agent_token="$(kubectl -n "$ns" get secret backstage-demo-tokens -o jsonpath='{.data.AGENT_CATALOG_TOKEN}' 2>/dev/null | base64 -d || true)"
+[[ -n "$agent_token" ]] || agent_token="$(openssl rand -hex 24)"
+kubectl -n "$ns" create secret generic backstage-demo-tokens \
+  --from-literal=ARGO_WORKFLOWS_TOKEN="$argo_token" \
+  --from-literal=AGENT_CATALOG_TOKEN="$agent_token" \
+  --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 
 helm_install backstage backstage https://backstage.github.io/charts \
-  backstage backstage "$BACKSTAGE_CHART_VERSION" "$ROOT/config/backstage.values.yaml" "${extra[@]}"
+  backstage "$ns" "$BACKSTAGE_CHART_VERSION" "$ROOT/config/backstage.values.yaml" \
+  --set "backstage.image.registry=$registry" \
+  --set "backstage.image.repository=$repository" \
+  --set "backstage.image.tag=$tag"
+# Pick up a rebuilt image with the same tag, and a changed Secret.
+kubectl -n "$ns" rollout restart deployment/backstage >/dev/null
+kubectl -n "$ns" rollout status deployment/backstage --timeout=10m

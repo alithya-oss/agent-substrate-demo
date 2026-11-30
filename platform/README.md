@@ -21,7 +21,7 @@ TESTS="monitoring argo rbac" task test
 | Agent Substrate | `scripts/install-substrate.sh` follows its [quickstart](https://github.com/agent-substrate/substrate/blob/main/docs/get-started/quickstart.md), ref `SUBSTRATE_REF` (default `v1.0.1`). It creates the kind cluster. | `ate-system` |
 | kube-prometheus-stack | Helm, values in `config/` | `monitoring` |
 | Argo Workflows | Helm, workflows run in `remediation` | `argo`, `remediation` |
-| Backstage | Official Helm chart, upstream image by default. Set `BACKSTAGE_IMAGE_REPOSITORY` and `BACKSTAGE_IMAGE_TAG` for the custom app. | `backstage` |
+| Backstage | Official Helm chart running the demo image of `backstage/` (agent card, LikeC4 TechDocs, demo catalog). `install-backstage.sh` builds it and loads it into kind. Set `BACKSTAGE_IMAGE_REPOSITORY` and `BACKSTAGE_IMAGE_TAG` to use a prebuilt image instead. | `backstage` |
 
 ## Remediation contract
 
@@ -61,6 +61,14 @@ Agent Substrate (v1.0.1) manages actor lifecycle (create, suspend, resume, routi
 
 The agent updates the same ConfigMap as it reasons. Backstage reads it with the `backstage` identity.
 
+## Backstage secrets
+
+`install-backstage.sh` creates Secret `backstage/backstage-demo-tokens`, never written to the repository:
+
+- `ARGO_WORKFLOWS_TOKEN`: copy of the `backstage` ServiceAccount token (`remediation/backstage-token`).
+- `AGENT_CATALOG_TOKEN`: random static token (`openssl rand`), kept across reinstalls, restricted to `catalog.entity.read`. `demo/rehearse.sh up` copies it into `agent-demo/catalog-token` as the agent `CATALOG_TOKEN`, with `CATALOG_URL=http://backstage.backstage.svc.cluster.local:7007`.
+
 ## Demo-only settings
 
-Grafana admin password and the long-lived `backstage-token` Secret are for local kind only.
+- **Guest sign-in** (`auth.providers.guest.dangerouslyAllowOutsideDevelopment`): anyone who reaches Backstage signs in as guest and can press Approve. Local kind demo only, never on a shared or exposed cluster.
+- Grafana admin password and the long-lived `backstage-token` Secret are for local kind only.
