@@ -1,0 +1,67 @@
+name: platform
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["platform/**", ".github/workflows/platform.yml"]
+  push:
+    branches: [main]
+    paths: ["platform/**", ".github/workflows/platform.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: platform-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: ShellCheck
+        run: shellcheck -S style platform/scripts/*.sh
+      - uses: azure/setup-helm@v4
+      - name: Validate rendered values (helm template)
+        run: |
+          set -euo pipefail
+          helm repo add argo https://argoproj.github.io/argo-helm
+          helm template argo-workflows argo/argo-workflows -f platform/config/argo-workflows.values.yaml >/dev/null
+
+  # kube-prometheus + Argo Workflows run on a plain kind cluster in CI.
+  # Agent Substrate (builds Go images) and Backstage are validated by the nightly/manual job.
+  e2e:
+    needs: lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: helm/kind-action@v1
+        with:
+          install_only: true
+      - name: Install monitoring and Argo
+        run: STACK="monitoring argo" make -C platform up
+      - name: Smoke test
+        run: TESTS="monitoring argo" make -C platform test
+      - name: Dump cluster state on failure
+        if: failure()
+        run: kubectl get pods,events -A
+
+  full:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+    needs: lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - uses: helm/kind-action@v1
+        with:
+          install_only: true
+      - name: Install the full platform
+        run: make -C platform up
+      - name: Smoke test
+        run: make -C platform test

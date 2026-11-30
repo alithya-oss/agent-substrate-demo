@@ -1,0 +1,31 @@
+# kube-prometheus-stack for the kind demo.
+fullnameOverride: kps
+grafana:
+  adminPassword: admin   # local demo only, never reuse
+  defaultDashboardsTimezone: browser
+prometheus:
+  prometheusSpec:
+    # Pick up PodMonitors/PrometheusRules from any namespace (services workspace).
+    podMonitorSelectorNilUsesHelmValues: false
+    serviceMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    retention: 6h
+alertmanager:
+  config:
+    route:
+      receiver: "null"
+      group_by: [alertname, namespace]
+      group_wait: 10s
+      group_interval: 30s
+      repeat_interval: 10m
+      routes:
+        - receiver: agent
+          matchers: ['remediation=~".+"']
+          continue: true
+    receivers:
+      - name: "null"
+      - name: agent
+        webhook_configs:
+          # Contract with the agent: Alertmanager v4 webhook payload.
+          - url: http://alert-receiver.agent-demo.svc.cluster.local:8080/alert
+            send_resolved: true

@@ -1,0 +1,9 @@
+# Argo Workflows for the demo. Workflows run in `remediation`.
+controller:
+  workflowNamespaces: [remediation]
+server:
+  authModes: [server]    # local demo only: the UI/API runs with the server's identity
+  extraArgs: []
+workflow:
+  serviceAccount:
+    create: false

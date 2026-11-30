@@ -1,0 +1,41 @@
+# Read-only evidence collection (pod status, logs, events). Output goes to the workflow logs.
+# The kubectl image has no shell, so each step is a plain kubectl invocation.
+apiVersion: argoproj.io/v1alpha1
+kind: WorkflowTemplate
+metadata:
+  name: collect-diagnostics
+  namespace: remediation
+  labels: {demo/remediation: "true"}
+spec:
+  serviceAccountName: remediator
+  entrypoint: main
+  arguments:
+    parameters:
+      - {name: namespace, value: shop}
+      - {name: deployment}
+  templates:
+    - name: main
+      steps:
+        - - {name: pods, template: pods, continueOn: {failed: true}}
+          # A missing deployment must not fail evidence collection (the smoke test relies on it).
+          - {name: logs, template: logs, continueOn: {failed: true}}
+          - {name: events, template: events}
+    - name: pods
+      container: &kubectl
+        image: registry.k8s.io/kubectl:v1.34.1
+        command: [kubectl]
+        args: [-n, "{{workflow.parameters.namespace}}", get, pods, -l, "app.kubernetes.io/name={{workflow.parameters.deployment}}", -o, wide]
+        securityContext: &sec
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          runAsUser: 65532
+          capabilities: {drop: [ALL]}
+    - name: logs
+      container:
+        <<: *kubectl
+        args: [-n, "{{workflow.parameters.namespace}}", logs, "deployment/{{workflow.parameters.deployment}}", --tail=200]
+    - name: events
+      container:
+        <<: *kubectl
+        args: [-n, "{{workflow.parameters.namespace}}", get, events, --sort-by=.lastTimestamp]
