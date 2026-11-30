@@ -14,7 +14,7 @@ The six views of the LikeC4 model rendered on screen in headless Chromium.
 | Plugin ignored, views shown as raw text | The TechDocs generator removes MkDocs plugins that are not allow-listed and **rewrites `mkdocs.yml` on disk** for `dir:` locations | `techdocs.generator.mkdocs.dangerouslyAllowAdditionalPlugins: ['likec4']` |
 | Views not rendered | The plugin finds `likec4.config.json` only in the page's own directory or above it. `docs/architecture/index.md` sits above `docs/architecture/c4` | Add `project=agent-substrate-demo` to each fence |
 | Custom elements removed | DOMPurify in the TechDocs reader | `techdocs.sanitizer.allowedCustomElement*RegExp` |
-| Elements empty | The reader removes the plugin's `<script>` tag | The addon in `addon/` fetches the script from the docs site of the current entity and runs it once |
+| Elements empty | The reader removes the plugin's `<script>` tag | The addon (`../packages/app/src/modules/likec4/`) fetches the script from the docs site of the current entity and runs it once |
 
 Plugin name in `mkdocs.yml` is `likec4` (the PyPI README says `mkdocs-likec4`,
 which MkDocs rejects).
@@ -50,9 +50,9 @@ techdocs:
     allowedCustomElementAttributeNameRegExp: '^(view-id|browser|dynamic-variant|color-scheme|data-likec4-auto-scheme)$'
 ```
 
-Frontend: copy `addon/` to `packages/app/src/modules/likec4/` and add
-`likeC4Module` to `features` in `App.tsx`. Dependencies of the app:
-`@backstage/plugin-techdocs-react` and `@backstage/core-plugin-api`.
+Frontend: the addon is in `../packages/app/src/modules/likec4/`, registered
+as `likeC4Module` in `features` of `App.tsx`. The settings above are in
+`../app-config.yaml`.
 
 ## Content Security Policy
 
