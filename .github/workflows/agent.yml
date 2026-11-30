@@ -42,9 +42,7 @@ jobs:
         with:
           version: 3.x
           repo-token: ${{ secrets.GITHUB_TOKEN }}
-      - uses: helm/kind-action@v1
-        with:
-          install_only: true
+      # kind, kubectl and helm are preinstalled on ubuntu-24.04 runners.
       - name: Platform (Argo Workflows and remediation RBAC)
         run: STACK="argo" task --dir platform up
       - name: Deploy the agent
