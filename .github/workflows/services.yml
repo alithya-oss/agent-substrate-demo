@@ -1,0 +1,51 @@
+name: services
+
+on:
+  pull_request:
+    paths: ["services/**", ".github/workflows/services.yml"]
+  push:
+    branches: [main]
+    paths: ["services/**", ".github/workflows/services.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: services-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: ShellCheck
+        run: shellcheck -S style services/scripts/*.sh
+      - name: Hadolint
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: services/Dockerfile
+      - name: Validate manifests (kubeconform)
+        run: |
+          set -euo pipefail
+          curl -sSfL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz kubeconform
+          kubectl kustomize services/k8s/base | ./kubeconform -strict -summary
+
+  e2e:
+    needs: lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-task@v2
+        with:
+          version: 3.x
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+      # kind, kubectl and helm are preinstalled on ubuntu-24.04 runners.
+      - name: Deploy services on kind
+        run: task --dir services up
+      - name: Verify the leak is reproduced
+        run: task --dir services test
+      - name: Dump cluster state on failure
+        if: failure()
+        run: kubectl get pods,events -A

@@ -1,0 +1,19 @@
+version: "3"
+
+tasks:
+  unit:
+    desc: Unit tests (no cluster)
+    dir: app
+    cmds: ["python3 -m unittest -v"]
+  up:
+    desc: Build and deploy the alert receiver on the platform cluster
+    cmds: [scripts/up.sh]
+  test:
+    desc: End-to-end test with a synthetic Alertmanager payload
+    cmds: [scripts/test.sh]
+  down:
+    desc: Remove the agent
+    cmds: [scripts/down.sh]
+  lint:
+    desc: ShellCheck the scripts
+    cmds: ["shellcheck -S style scripts/*.sh"]

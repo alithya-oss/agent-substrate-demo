@@ -42,7 +42,7 @@ Alertmanager sends alerts that carry a `remediation` label to
 | ServiceAccount | Can | Cannot |
 | --- | --- | --- |
 | `backstage` (token in Secret `backstage-token`, sent to the Argo server) | get/list/watch workflows, update/patch workflows (Argo resume and stop), read ConfigMaps, pods and logs | create or delete workflows, write ConfigMaps, read Secrets, anything outside `remediation` |
-| `agent` | get WorkflowTemplates, create/get/list workflows, write ConfigMaps | anything in `shop` |
+| `agent-demo/agent` (pod in `agent-demo`) | get WorkflowTemplates, create/get/list workflows, write ConfigMaps | anything in `shop` |
 | `remediator` (runs the workflow pods) | patch Deployments and read pods/logs/events in `shop` | anything else |
 
 Kubernetes RBAC cannot separate Argo `resume` and `stop` from other workflow updates (`retry`, `terminate`, `set`), so `backstage` holds `update` and `patch` on workflows. It cannot submit or delete.

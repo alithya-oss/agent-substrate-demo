@@ -20,4 +20,4 @@ for component in $STACK; do
   log "installing $component"
   "$ROOT/scripts/install-$component.sh"
 done
-log "platform ready: run 'make test'"
+log "platform ready: run 'task test'"
