@@ -36,7 +36,7 @@ views {
     title 'Self-healing flow'
     description 'Alert, agent, Backstage catalog, Argo Workflow, human approval.'
 
-    demo.monitoring -> demo.substrate.agent 'Alert fires on faulty service'
+    demo.monitoring -> demo.substrate.agent 'ServiceMemoryLeak fires on orders'
     demo.substrate.agent -> demo.backstage.catalog 'Find owner, dependencies, logs, runbooks'
     demo.substrate.agent -> demo.argo.templates 'Submit pre-approved workflow'
     demo.backstage.card -> demo.substrate.agent 'Show reasoning'
@@ -44,6 +44,6 @@ views {
     sre -> demo.backstage.card 'Approve / Cancel'
     demo.backstage.card -> demo.argo.approval 'Release or abort'
     demo.argo -> kubeApi 'Rolling restart / drain / heap dump'
-    kubeApi -> demo.workloads.faultySvc 'Remediate'
+    kubeApi -> demo.workloads.orders 'Remediate'
   }
 }

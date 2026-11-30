@@ -1,5 +1,8 @@
 site_name: Self-healing platform demo
 docs_dir: docs
+# Slidev decks: not TechDocs pages
+exclude_docs: |
+  decks/
 plugins:
   - techdocs-core
   - likec4

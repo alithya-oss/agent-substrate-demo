@@ -1,0 +1,46 @@
+name: decks
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["docs/decks/**", "docs/architecture/c4/**", ".github/workflows/decks.yml"]
+  push:
+    branches: [main]
+    paths: ["docs/decks/**", "docs/architecture/c4/**", ".github/workflows/decks.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: decks-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: docs/decks
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: docs/decks/package-lock.json
+      - run: npm ci
+      - name: Build
+        run: npm run build
+      - name: Every slide renders, every LikeC4 view is drawn
+        run: |
+          npx playwright install --with-deps chromium
+          npm run check
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deck-self-healing
+          path: |
+            docs/decks/self-healing/dist
+            docs/decks/self-healing/check
+          if-no-files-found: ignore

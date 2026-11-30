@@ -1,0 +1,7 @@
+# Screen test of the remediation card against e2e/fake-argo.mjs.
+agentRemediation:
+  argoWorkflows:
+    baseUrl: http://localhost:2746
+    token: demo-token
+  kubernetes:
+    baseUrl: http://localhost:2746
