@@ -2,7 +2,7 @@ apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: orders
-  description: Order service (faulty on purpose: memory leak)
+  description: "Order service (faulty on purpose: memory leak)"
   annotations:
     github.com/project-slug: alithya-oss/agent-substrate-demo
     backstage.io/kubernetes-id: orders
