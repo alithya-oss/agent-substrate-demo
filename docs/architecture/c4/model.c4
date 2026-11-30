@@ -51,12 +51,18 @@ model {
       description 'Three microservices registered in the catalog. One is faulty (e.g. memory leak).'
       technology 'Kubernetes'
 
-      microservice svcA 'Service A'
-      microservice svcB 'Service B'
-      microservice faultySvc 'Faulty service' {
-        #faulty
-        description 'Leaks memory or saturates DB connections. Target of the remediation.'
+      microservice catalog 'catalog' {
+        description 'Product catalog. Healthy.'
       }
+      microservice payments 'payments' {
+        description 'Payments. Healthy.'
+      }
+      microservice orders 'orders' {
+        #faulty
+        description 'Leaks memory on purpose (512 KiB/s, 128Mi limit). Target of the remediation.'
+      }
+      orders -> catalog 'Depends on'
+      orders -> payments 'Depends on'
     }
   }
 
