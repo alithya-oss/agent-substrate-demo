@@ -1,0 +1,47 @@
+# Pre-approved remediation. When `approval=required`, a suspend step waits for a human
+# (Backstage Approve/Cancel buttons call resume/stop on this node).
+# The submitting agent must add the label targeted by the Backstage annotation
+# argoworkflows.argoproj.io/workflow-selector, e.g. app=<service> (see README).
+apiVersion: argoproj.io/v1alpha1
+kind: WorkflowTemplate
+metadata:
+  name: rolling-restart
+  namespace: remediation
+  labels: {demo/remediation: "true"}
+spec:
+  serviceAccountName: remediator
+  entrypoint: main
+  arguments:
+    parameters:
+      - {name: namespace, value: shop}
+      - {name: deployment}
+      - {name: approval, value: required}   # required | none
+  templates:
+    - name: main
+      steps:
+        - - name: human-approval
+            template: human-approval
+            when: "{{workflow.parameters.approval}} == required"
+        - - name: restart
+            template: restart
+        - - name: verify
+            template: verify
+    - name: human-approval
+      suspend: {}
+    - name: restart
+      container:
+        image: registry.k8s.io/kubectl:v1.34.1
+        command: [kubectl]
+        args: [-n, "{{workflow.parameters.namespace}}", rollout, restart, "deployment/{{workflow.parameters.deployment}}"]
+        securityContext: &sec
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          runAsUser: 65532
+          capabilities: {drop: [ALL]}
+    - name: verify
+      container:
+        image: registry.k8s.io/kubectl:v1.34.1
+        command: [kubectl]
+        args: [-n, "{{workflow.parameters.namespace}}", rollout, status, "deployment/{{workflow.parameters.deployment}}", --timeout=120s]
+        securityContext: *sec

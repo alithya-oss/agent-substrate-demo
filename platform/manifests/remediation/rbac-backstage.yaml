@@ -1,0 +1,44 @@
+# Identity used by the Backstage backend (plugin agent-remediation + argo-workflows plugin).
+# The token goes to the Argo Workflows server (auth-mode client), so these Kubernetes
+# permissions are exactly what Backstage can do through Argo.
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: backstage, namespace: remediation}
+---
+# Long-lived token for the demo. Production: short-lived tokens (kubectl create token) or SSO.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: backstage-token
+  namespace: remediation
+  annotations: {kubernetes.io/service-account.name: backstage}
+type: kubernetes.io/service-account-token
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: backstage, namespace: remediation}
+rules:
+  # Read the DAG.
+  - apiGroups: [argoproj.io]
+    resources: [workflows]
+    verbs: [get, list, watch]
+  # Argo "resume" and "stop" are updates of the Workflow object. Kubernetes cannot tell
+  # them apart from other updates (retry, terminate, set), so `update`/`patch` is the
+  # smallest grant. No `create` (cannot submit) and no `delete`.
+  - apiGroups: [argoproj.io]
+    resources: [workflows]
+    verbs: [update, patch]
+  # Read the agent reasoning ConfigMaps, read-only.
+  - apiGroups: [""]
+    resources: [configmaps]
+    verbs: [get, list, watch]
+  # Pod logs of workflow steps shown in the card.
+  - apiGroups: [""]
+    resources: [pods, pods/log]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: backstage, namespace: remediation}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: backstage}
+subjects: [{kind: ServiceAccount, name: backstage, namespace: remediation}]

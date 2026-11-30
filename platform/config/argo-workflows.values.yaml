@@ -1,0 +1,11 @@
+# Argo Workflows for the demo. Workflows run in `remediation`.
+controller:
+  workflowNamespaces: [remediation]
+server:
+  # client: every call uses the caller's bearer token, so Kubernetes RBAC applies.
+  # (`server` mode would run every request with the server's identity.)
+  authModes: [client]
+  extraArgs: []
+workflow:
+  serviceAccount:
+    create: false

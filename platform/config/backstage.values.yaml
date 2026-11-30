@@ -1,0 +1,11 @@
+# Official Backstage chart, upstream demo image by default.
+# The Backstage developer swaps in the custom image (agent card, LikeC4 TechDocs)
+# through BACKSTAGE_IMAGE_REPOSITORY / BACKSTAGE_IMAGE_TAG.
+backstage:
+  appConfig:
+    app:
+      baseUrl: http://localhost:7007
+    backend:
+      baseUrl: http://localhost:7007
+postgresql:
+  enabled: true

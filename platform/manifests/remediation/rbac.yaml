@@ -1,0 +1,39 @@
+# Least privilege: workflows may only act on the `shop` namespace deployments they are
+# explicitly allowed to restart, and read pods/logs for diagnostics.
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: remediator, namespace: remediation}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: argo-executor, namespace: remediation}
+rules:
+  - apiGroups: [argoproj.io]
+    resources: [workflowtaskresults]
+    verbs: [create, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: remediator-executor, namespace: remediation}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: argo-executor}
+subjects: [{kind: ServiceAccount, name: remediator, namespace: remediation}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: remediator, namespace: shop}
+rules:
+  - apiGroups: [apps]
+    resources: [deployments, replicasets]
+    verbs: [get, list, patch]
+  - apiGroups: [""]
+    resources: [pods, events]
+    verbs: [get, list]
+  - apiGroups: [""]
+    resources: [pods/log]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: remediator, namespace: shop}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: remediator}
+subjects: [{kind: ServiceAccount, name: remediator, namespace: remediation}]
