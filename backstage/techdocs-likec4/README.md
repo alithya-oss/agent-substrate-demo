@@ -68,11 +68,14 @@ The build runs `npx likec4 codegen webcomponent` and needs: Python with
 
 ## Known limits
 
-- `dangerouslyAllowAdditionalPlugins` applies to every entity on the instance.
-  Enable it only if all TechDocs sources are trusted.
-- The views `context`, `containers`, `self-healing-flow` and `argo-components`
-  are small on screen: the custom element has no height of its own. Not styled
-  yet.
+- Enable `dangerouslyAllowAdditionalPlugins` only if all TechDocs sources of
+  the instance are trusted.
+- The custom element has no size of its own, and `extra_css` of the docs site
+  does not apply to it in TechDocs. The addon sets a 520px height. The diagram
+  itself is fitted by LikeC4 and stays small for wide views
+  (`self-healing-flow`, `context`); click a view to open the LikeC4 browser.
+- `dangerouslyAllowAdditionalPlugins` applies to the whole instance, not only
+  to this entity.
 - Verified with the guest sign-in of a dev app, not with a production auth
   provider.
 - `harness/test.mjs` is the Playwright check used for the screen test (it

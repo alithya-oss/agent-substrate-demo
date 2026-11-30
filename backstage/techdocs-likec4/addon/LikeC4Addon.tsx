@@ -44,6 +44,11 @@ export const LikeC4Addon = () => {
     for (const el of elements) {
       const tag = el.tagName.toLowerCase();
       if (!tag.endsWith(SUFFIX)) continue;
+      // The custom element has no size of its own, and the stylesheets of the
+      // docs site do not reach it: give it room so the diagram is readable.
+      el.style.display = 'block';
+      el.style.width = '100%';
+      el.style.height = '520px';
       const project = tag.slice(0, -SUFFIX.length);
       if (project === 'likec4') projects.add('');
       else if (PROJECT_PATTERN.test(project)) projects.add(project);
