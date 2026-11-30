@@ -1,7 +1,7 @@
 # TechDocs build image
 
 `Dockerfile`: `node:24-trixie-slim` (pinned by digest), `mkdocs-techdocs-core` 1.7.1,
-`mkdocs-likec4` 1.2.2, `likec4` and `@techdocs/cli` (pinned), `graphviz`. Runs as user `node`.
+`mkdocs-likec4` 1.2.2, `likec4` and `@techdocs/cli` (pinned), `graphviz`. Runs as UID 1000 (`node`).
 
 ```bash
 backstage/techdocs-build/build.sh [output-dir]   # needs Docker only

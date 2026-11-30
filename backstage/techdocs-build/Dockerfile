@@ -32,6 +32,7 @@ RUN python3 -m venv "$VIRTUAL_ENV" \
 RUN npm install -g --no-fund --no-audit @techdocs/cli@1.15.0 likec4@1.61.1 \
  && npm cache clean --force
 
-USER node
+# UID 1000 is the `node` user of the base image (numeric for runAsNonRoot checks).
+USER 1000:1000
 WORKDIR /docs
 ENTRYPOINT ["techdocs-cli"]
