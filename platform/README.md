@@ -47,6 +47,8 @@ Alertmanager sends alerts that carry a `remediation` label to
 
 Kubernetes RBAC cannot separate Argo `resume` and `stop` from other workflow updates (`retry`, `terminate`, `set`), so `backstage` holds `update` and `patch` on workflows. It cannot submit or delete.
 
+**Accepted risk (demo):** with `update`/`patch`, a holder of the `backstage` token can also `retry`, `terminate` or `set` workflows in `remediation`. This was accepted for the local demo. For production, put an authorizing proxy (or the Backstage backend permission `agent.remediation.approve`) in front of the Argo API and use short-lived tokens.
+
 The Argo server runs with `--auth-mode=client`: each call uses the caller's bearer token. Argo UI users paste a token.
 
 ## Agent reasoning (source of the Backstage card)
