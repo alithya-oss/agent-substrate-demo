@@ -4,16 +4,16 @@ kind cluster with Agent Substrate, kube-prometheus-stack, Argo Workflows and Bac
 It runs without the services workspace.
 
 ```bash
-make up      # everything (needs Docker, Go, kubectl, helm)
-make test    # smoke tests per component
-make down
+task up      # everything (needs Docker, Go, kubectl, helm)
+task test    # smoke tests per component
+task down
 ```
 
 Install or test a subset:
 
 ```bash
-STACK="monitoring argo" make up        # plain kind cluster, no Go needed
-TESTS="monitoring argo" make test
+STACK="monitoring argo" task up        # plain kind cluster, no Go needed
+TESTS="monitoring argo rbac" task test
 ```
 
 | Component | How | Namespace |
@@ -27,14 +27,38 @@ TESTS="monitoring argo" make test
 
 Pre-approved WorkflowTemplates in `remediation` (`manifests/remediation`):
 
-- `rolling-restart` (`namespace`, `deployment`, `approval=required|none`). With `required`, a suspend step named `approve` waits for a human. The Backstage buttons resume or stop that node.
+- `rolling-restart` (`namespace`, `deployment`, `approval=required|none`). With `required`, a suspend step named `human-approval` waits for a human. The Backstage buttons resume or stop that node.
 - `collect-diagnostics` (`namespace`, `deployment`): read-only pod status, logs and events.
+
+Every workflow the agent submits must carry the label targeted by the Backstage annotation `argoworkflows.argoproj.io/workflow-selector` (for example `app=orders`). Critical actions keep the `human-approval` suspend step.
 
 The `remediator` ServiceAccount can only get/list/patch Deployments, and read pods, logs and events in `shop`. The agent submits workflows. It has no direct kubectl access.
 
 Alertmanager sends alerts that carry a `remediation` label to
 `http://alert-receiver.agent-demo.svc.cluster.local:8080/alert` (Alertmanager v4 webhook payload). That receiver belongs to the agent and is not deployed here.
 
+## Identities (namespace `remediation`)
+
+| ServiceAccount | Can | Cannot |
+| --- | --- | --- |
+| `backstage` (token in Secret `backstage-token`, sent to the Argo server) | get/list/watch workflows, update/patch workflows (Argo resume and stop), read ConfigMaps, pods and logs | create or delete workflows, write ConfigMaps, read Secrets, anything outside `remediation` |
+| `agent` | get WorkflowTemplates, create/get/list workflows, write ConfigMaps | anything in `shop` |
+| `remediator` (runs the workflow pods) | patch Deployments and read pods/logs/events in `shop` | anything else |
+
+Kubernetes RBAC cannot separate Argo `resume` and `stop` from other workflow updates (`retry`, `terminate`, `set`), so `backstage` holds `update` and `patch` on workflows. It cannot submit or delete.
+
+The Argo server runs with `--auth-mode=client`: each call uses the caller's bearer token. Argo UI users paste a token.
+
+## Agent reasoning (source of the Backstage card)
+
+Agent Substrate (v1.0.1) manages actor lifecycle (create, suspend, resume, routing). Its API (`api/ateapi`) and CRDs expose no reasoning, transcript or incident object. The agent therefore writes one ConfigMap per incident, in `remediation`:
+
+- name `incident-<id>-reasoning`
+- labels `agent-substrate.io/incident=<id>` and `app=<service>`
+- data key `reasoning.json`: `[{"at": "<RFC 3339>", "step": "diagnosis|strategy|action", "text": "..."}]`
+
+The agent updates the same ConfigMap as it reasons. Backstage reads it with the `backstage` identity.
+
 ## Demo-only settings
 
-Grafana admin password, Argo server `--auth-mode=server` and the Backstage demo secret are for local kind only.
+Grafana admin password and the long-lived `backstage-token` Secret are for local kind only.

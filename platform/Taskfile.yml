@@ -1,0 +1,17 @@
+version: "3"
+
+# STACK / TESTS / CLUSTER_NAME are read from the environment, e.g.
+#   STACK="monitoring argo" task up
+tasks:
+  up:
+    desc: Create the kind cluster and install the platform
+    cmds: [scripts/up.sh]
+  test:
+    desc: Smoke tests per component
+    cmds: [scripts/test.sh]
+  down:
+    desc: Delete the kind cluster
+    cmds: [scripts/down.sh]
+  lint:
+    desc: ShellCheck the scripts
+    cmds: ["shellcheck -S style scripts/*.sh"]

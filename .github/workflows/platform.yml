@@ -37,13 +37,17 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+      - uses: arduino/setup-task@v2
+        with:
+          version: 3.x
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
       - uses: helm/kind-action@v1
         with:
           install_only: true
       - name: Install monitoring and Argo
-        run: STACK="monitoring argo" make -C platform up
+        run: STACK="monitoring argo" task --dir platform up
       - name: Smoke test
-        run: TESTS="monitoring argo" make -C platform test
+        run: TESTS="monitoring argo rbac" task --dir platform test
       - name: Dump cluster state on failure
         if: failure()
         run: kubectl get pods,events -A
@@ -58,10 +62,14 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: stable
+      - uses: arduino/setup-task@v2
+        with:
+          version: 3.x
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
       - uses: helm/kind-action@v1
         with:
           install_only: true
       - name: Install the full platform
-        run: make -C platform up
+        run: task --dir platform up
       - name: Smoke test
-        run: make -C platform test
+        run: task --dir platform test

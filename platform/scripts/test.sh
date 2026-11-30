@@ -6,7 +6,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need kubectl
 use_context
 
-TESTS="${TESTS:-substrate monitoring argo backstage}"
+TESTS="${TESTS:-substrate monitoring argo rbac backstage}"
 
 test_substrate() {
   kubectl -n ate-system get deploy -o name | grep -q .
@@ -43,6 +43,30 @@ YAML
     sleep 3
   done
   [[ "$phase" == "Succeeded" ]] || { echo "FAIL: smoke workflow phase=$phase" >&2; exit 1; }
+}
+
+# can_i <yes|no> <sa> <verb> <resource> <namespace>
+can_i() {
+  local want=$1 sa=$2 verb=$3 res=$4 ns=$5 got
+  got="$(kubectl auth can-i "$verb" "$res" -n "$ns" --as "system:serviceaccount:remediation:$sa" || true)"
+  [[ "$got" == "$want" ]] || { echo "FAIL: $sa $verb $res in $ns: got $got, want $want" >&2; exit 1; }
+}
+
+# Backstage token: read, resume/stop (update/patch) in `remediation`, nothing else.
+test_rbac() {
+  can_i yes backstage get workflows.argoproj.io remediation
+  can_i yes backstage patch workflows.argoproj.io remediation
+  can_i yes backstage get configmaps remediation
+  can_i no backstage create workflows.argoproj.io remediation
+  can_i no backstage delete workflows.argoproj.io remediation
+  can_i no backstage update configmaps remediation
+  can_i no backstage get secrets remediation
+  can_i no backstage get workflows.argoproj.io shop
+  can_i no backstage patch deployments.apps shop
+  # The agent submits workflows and writes reasoning, but cannot touch `shop`.
+  can_i yes agent create workflows.argoproj.io remediation
+  can_i yes agent create configmaps remediation
+  can_i no agent patch deployments.apps shop
 }
 
 test_backstage() {

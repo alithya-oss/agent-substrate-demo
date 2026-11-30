@@ -2,7 +2,9 @@
 controller:
   workflowNamespaces: [remediation]
 server:
-  authModes: [server]    # local demo only: the UI/API runs with the server's identity
+  # client: every call uses the caller's bearer token, so Kubernetes RBAC applies.
+  # (`server` mode would run every request with the server's identity.)
+  authModes: [client]
   extraArgs: []
 workflow:
   serviceAccount:
