@@ -1,0 +1,42 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: orders
+  description: Order service (faulty on purpose: memory leak)
+  annotations:
+    github.com/project-slug: alithya-oss/agent-substrate-demo
+    backstage.io/kubernetes-id: orders
+    backstage.io/kubernetes-namespace: shop
+    prometheus.io/rule: ServiceMemoryLeak
+  links:
+    - {url: https://github.com/alithya-oss/agent-substrate-demo/blob/main/services/runbooks/memory-leak.md, title: Runbook}
+spec:
+  type: service
+  lifecycle: experimental
+  owner: group:default/platform-team
+  system: shop
+  dependsOn: [component:default/catalog, component:default/payments]
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: catalog
+  annotations: {backstage.io/kubernetes-id: catalog, backstage.io/kubernetes-namespace: shop}
+spec: {type: service, lifecycle: experimental, owner: group:default/platform-team, system: shop}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: payments
+  annotations: {backstage.io/kubernetes-id: payments, backstage.io/kubernetes-namespace: shop}
+spec: {type: service, lifecycle: experimental, owner: group:default/platform-team, system: shop}
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata: {name: shop}
+spec: {owner: group:default/platform-team}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata: {name: platform-team}
+spec: {type: team, children: []}

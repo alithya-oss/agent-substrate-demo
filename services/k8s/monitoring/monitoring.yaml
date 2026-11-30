@@ -1,0 +1,37 @@
+# Requires the Prometheus Operator CRDs (kube-prometheus-stack).
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: shop-services
+  namespace: shop
+  labels: {release: kube-prometheus-stack}
+spec:
+  selector:
+    matchLabels: {app.kubernetes.io/part-of: shop}
+  podMetricsEndpoints:
+    - {port: http, path: /metrics}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: shop-memory
+  namespace: shop
+  labels: {release: kube-prometheus-stack}
+spec:
+  groups:
+    - name: shop.memory
+      rules:
+        - alert: ServiceMemoryLeak
+          expr: |
+            max by (namespace, pod, container) (container_memory_working_set_bytes{namespace="shop",container="app"})
+            / on (namespace, pod, container)
+            max by (namespace, pod, container) (kube_pod_container_resource_limits{namespace="shop",resource="memory",container="app"})
+            > 0.6
+          for: 1m
+          labels:
+            severity: critical
+            remediation: restart-or-heapdump
+          annotations:
+            summary: "{{ $labels.pod }} uses more than 60% of its memory limit"
+            catalog_entity: "component:default/orders"
+            runbook_url: "https://github.com/alithya-oss/agent-substrate-demo/blob/main/services/runbooks/memory-leak.md"
