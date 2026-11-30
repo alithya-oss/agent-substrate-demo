@@ -63,8 +63,28 @@ storage URL of the current entity, with the Backstage authentication.
 ## Build environment
 
 The build runs `npx likec4 codegen webcomponent` and needs: Python with
-`mkdocs-techdocs-core` and `mkdocs-likec4`, Node >= 22.12, network access for
-`npx`, and `graphviz`. The generated script is about 2.8 MB.
+`mkdocs-techdocs-core` and `mkdocs-likec4`, Node 24, network access for `npx`,
+and `graphviz`. The generated script is about 2.8 MB.
+
+Tested on `node:24-trixie-slim` (Node 24.22.3) with:
+
+```dockerfile
+FROM node:24-trixie-slim
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      python3 python3-venv graphviz \
+ && python3 -m venv /opt/mk \
+ && /opt/mk/bin/pip install mkdocs-techdocs-core mkdocs-likec4 \
+ && rm -rf /var/lib/apt/lists/*
+ENV PATH=/opt/mk/bin:$PATH
+```
+
+## Argo Workflows tab
+
+The community Argo Workflows plugin reads the workflow namespace from
+`backstage.io/kubernetes-namespace`. On `orders` that annotation is `shop` (the
+pods, for the Kubernetes plugin), while remediation workflows run in
+`remediation`. The demo does not use the community Argo Workflows tab: the
+`agent-remediation` card reads `remediation` from its own configuration.
 
 ## Known limits
 
