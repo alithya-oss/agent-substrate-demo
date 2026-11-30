@@ -1,0 +1,8 @@
+{
+  "name": "slidev-addon-likec4-demo",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Shared Slidev addon of the decks: LikeC4 views of docs/architecture/c4",
+  "keywords": ["slidev-addon", "slidev"],
+  "type": "module"
+}

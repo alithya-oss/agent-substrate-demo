@@ -1,0 +1,24 @@
+{
+  "name": "agent-substrate-demo-decks",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "slidev self-healing/slides.md",
+    "build": "slidev build self-healing/slides.md --out dist",
+    "export": "slidev export self-healing/slides.md --output dist/self-healing.pdf",
+    "check": "node check.mjs self-healing/slides.md"
+  },
+  "devDependencies": {
+    "@slidev/cli": "^53.2.1",
+    "@slidev/theme-default": "^0.25.0",
+    "likec4": "1.61.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "slidev-addon-likec4-demo": "file:./shared",
+    "playwright": "^1.57.0",
+    "@slidev/parser": "^53.2.1"
+  }
+}
