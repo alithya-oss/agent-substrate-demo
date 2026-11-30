@@ -41,9 +41,7 @@ jobs:
         with:
           version: 3.x
           repo-token: ${{ secrets.GITHUB_TOKEN }}
-      - uses: helm/kind-action@v1
-        with:
-          install_only: true
+      # kind, kubectl and helm are preinstalled on ubuntu-24.04 runners.
       - name: Install monitoring and Argo
         run: STACK="monitoring argo" task --dir platform up
       - name: Smoke test
@@ -66,9 +64,7 @@ jobs:
         with:
           version: 3.x
           repo-token: ${{ secrets.GITHUB_TOKEN }}
-      - uses: helm/kind-action@v1
-        with:
-          install_only: true
+      # kind, kubectl and helm are preinstalled on ubuntu-24.04 runners.
       - name: Install the full platform
         run: task --dir platform up
       - name: Smoke test
