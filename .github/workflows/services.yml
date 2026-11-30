@@ -41,9 +41,7 @@ jobs:
         with:
           version: 3.x
           repo-token: ${{ secrets.GITHUB_TOKEN }}
-      - uses: helm/kind-action@v1
-        with:
-          install_only: true
+      # kind, kubectl and helm are preinstalled on ubuntu-24.04 runners.
       - name: Deploy services on kind
         run: task --dir services up
       - name: Verify the leak is reproduced
