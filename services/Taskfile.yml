@@ -1,0 +1,18 @@
+version: "3"
+
+tasks:
+  up:
+    desc: kind cluster + image + deploy the 3 services
+    cmds: [scripts/up.sh]
+  test:
+    desc: Check that orders leaks and the others do not
+    cmds: [scripts/test.sh]
+  monitoring:
+    desc: Optional kube-prometheus-stack, PodMonitor and ServiceMemoryLeak alert
+    cmds: [scripts/monitoring.sh]
+  down:
+    desc: Delete the kind cluster
+    cmds: [scripts/down.sh]
+  lint:
+    desc: ShellCheck the scripts
+    cmds: ["shellcheck -S style scripts/*.sh"]
