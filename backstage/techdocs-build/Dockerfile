@@ -19,6 +19,7 @@ LABEL org.opencontainers.image.title="techdocs-build" \
       org.opencontainers.image.vendor="Alithya" \
       org.opencontainers.image.licenses="Apache-2.0"
 
+# Debian package versions follow the base image, pinned by digest above (DL3008).
 # hadolint ignore=DL3008
 RUN apt-get update \
  && apt-get install -y --no-install-recommends python3 python3-venv graphviz git ca-certificates \
