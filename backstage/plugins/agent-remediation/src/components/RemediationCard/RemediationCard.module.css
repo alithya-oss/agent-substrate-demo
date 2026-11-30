@@ -1,0 +1,88 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bui-space-2);
+}
+
+.reasoning {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--bui-space-2);
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 6rem 1fr;
+  gap: var(--bui-space-3);
+  padding: var(--bui-space-2) var(--bui-space-3);
+  border-left: 3px solid var(--bui-border-info);
+  background: var(--bui-bg-neutral-2);
+  border-radius: var(--bui-radius-2);
+}
+
+.dagFrame {
+  overflow-x: auto;
+  padding: var(--bui-space-2) 0;
+}
+
+.dag {
+  display: block;
+}
+
+.edge {
+  stroke: var(--bui-border-2);
+  stroke-width: 1.5;
+}
+
+.node {
+  stroke-width: 1.5;
+  fill: var(--bui-bg-neutral-2);
+  stroke: var(--bui-border-2);
+}
+
+.succeeded {
+  fill: var(--bui-bg-success);
+  stroke: var(--bui-border-success);
+}
+
+.running {
+  fill: var(--bui-bg-warning);
+  stroke: var(--bui-border-warning);
+}
+
+.failed {
+  fill: var(--bui-bg-danger);
+  stroke: var(--bui-border-danger);
+}
+
+.skipped,
+.pending {
+  stroke-dasharray: 4 3;
+}
+
+.label,
+.phase {
+  text-anchor: middle;
+  fill: var(--bui-fg-primary);
+  font-family: var(--bui-font-regular, sans-serif);
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.phase {
+  font-size: 10px;
+  fill: var(--bui-fg-secondary);
+}
+
+.approval {
+  padding: var(--bui-space-3);
+  border: 1px solid var(--bui-border-warning);
+  border-radius: var(--bui-radius-3);
+  background: var(--bui-bg-warning);
+}
