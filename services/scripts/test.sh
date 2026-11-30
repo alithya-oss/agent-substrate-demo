@@ -16,7 +16,7 @@ for s in catalog payments orders; do
 done
 
 o1="$(metric orders)"; c1="$(metric catalog)"
-sleep "${SAMPLE_SECONDS:-20}"
+sleep "${SAMPLE_SECONDS:-30}"
 o2="$(metric orders)"; c2="$(metric catalog)"
 log "orders RSS $o1 -> $o2 ; catalog RSS $c1 -> $c2"
 

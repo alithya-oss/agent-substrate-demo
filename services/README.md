@@ -1,8 +1,8 @@
 # Services workspace
 
 Three microservices on kind: `catalog`, `payments`, and `orders`. `orders` leaks
-memory on purpose (`LEAK_BYTES_PER_SEC`, 1 MiB/s) and is killed by its 128Mi
-limit after about two minutes. This is the incident the platform remediates.
+memory on purpose (`LEAK_BYTES_PER_SEC`, 512 KiB/s) and is killed by its 128Mi
+limit after about three minutes. This is the incident the platform remediates.
 
 This workspace runs on its own. It needs Docker, kind and kubectl.
 
