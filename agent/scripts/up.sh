@@ -13,7 +13,7 @@ docker build -t "$IMAGE" \
   --build-arg "VCS_REF=$VCS_REF" \
   --build-arg "BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
   "$ROOT"
-kind load docker-image "$IMAGE" --name "$CLUSTER_NAME"
+load_image "$IMAGE"
 
 kubectl apply -k "$ROOT/k8s"
 # Fallback catalog: the services workspace descriptor (simulated catalog).

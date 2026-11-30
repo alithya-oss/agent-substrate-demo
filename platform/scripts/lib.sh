@@ -25,5 +25,12 @@ helm_install() {
   helm repo update "$repo" >/dev/null
   local args=(--namespace "$ns" --create-namespace -f "$values" --wait --timeout 10m)
   [[ -n "$version" ]] && args+=(--version "$version")
-  helm upgrade --install "$release" "$repo/$chart" "${args[@]}" "$@"
+  # GitHub release downloads sometimes fail with "618 jwt:expired": retry.
+  local attempt
+  for attempt in 1 2 3; do
+    helm upgrade --install "$release" "$repo/$chart" "${args[@]}" "$@" && return 0
+    log "helm install $release failed (attempt $attempt), retrying"
+    sleep 10
+  done
+  return 1
 }

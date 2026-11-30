@@ -5,6 +5,7 @@ dependencies. When LEAK_BYTES_PER_SEC > 0 the service keeps every allocation
 referenced, which simulates a memory leak for the self-healing demo.
 """
 import os
+import signal
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -67,5 +68,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    # PID 1 ignores SIGTERM unless a handler is set: exit at once on pod deletion.
+    signal.signal(signal.SIGTERM, lambda *_: os._exit(0))
     threading.Thread(target=_leak_loop, daemon=True).start()
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
