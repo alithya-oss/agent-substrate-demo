@@ -37,13 +37,15 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: helm/kind-action@v1
+      - uses: arduino/setup-task@v2
         with:
-          install_only: true
+          version: 3.x
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+      # kind, kubectl and helm are preinstalled on ubuntu-24.04 runners.
       - name: Deploy services on kind
-        run: make -C services up
+        run: task --dir services up
       - name: Verify the leak is reproduced
-        run: make -C services test
+        run: task --dir services test
       - name: Dump cluster state on failure
         if: failure()
         run: kubectl get pods,events -A
