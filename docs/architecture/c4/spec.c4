@@ -1,0 +1,35 @@
+specification {
+  color brand #0b7285
+
+  element person {
+    style { shape person }
+  }
+  element system {
+    notation "Software system"
+  }
+  element external {
+    notation "External system"
+    style { color muted }
+  }
+  element container {
+    notation "Container"
+  }
+  element component
+  element datastore {
+    style { shape storage }
+  }
+  element cluster {
+    notation "kind cluster"
+    style { shape rectangle  color secondary }
+  }
+  element microservice {
+    style { color green }
+  }
+
+  relationship async {
+    line dashed
+  }
+
+  tag faulty
+  tag human-in-the-loop
+}

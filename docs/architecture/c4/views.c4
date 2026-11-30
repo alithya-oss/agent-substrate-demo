@@ -1,0 +1,49 @@
+views {
+  view context {
+    title 'Context'
+    include sre, demo, kubeApi
+    autoLayout LeftRight
+  }
+
+  view containers of demo {
+    title 'Containers'
+    include *
+    include kubeApi, sre
+    autoLayout LeftRight
+  }
+
+  view backstage-components of demo.backstage {
+    title 'Backstage components'
+    include *
+    include demo.substrate, demo.argo
+    autoLayout LeftRight
+  }
+
+  view argo-components of demo.argo {
+    title 'Argo Workflows components'
+    include *
+    include demo.backstage.card, demo.substrate.agent, kubeApi
+    autoLayout LeftRight
+  }
+
+  view workloads of demo.workloads {
+    title 'Demo microservices'
+    include *
+    include demo.monitoring
+  }
+
+  dynamic view self-healing-flow {
+    title 'Self-healing flow'
+    description 'Alert, agent, Backstage catalog, Argo Workflow, human approval.'
+
+    demo.monitoring -> demo.substrate.agent 'Alert fires on faulty service'
+    demo.substrate.agent -> demo.backstage.catalog 'Find owner, dependencies, logs, runbooks'
+    demo.substrate.agent -> demo.argo.templates 'Submit pre-approved workflow'
+    demo.backstage.card -> demo.substrate.agent 'Show reasoning'
+    demo.argo.templates -> demo.argo.approval 'Critical action: wait for approval'
+    sre -> demo.backstage.card 'Approve / Cancel'
+    demo.backstage.card -> demo.argo.approval 'Release or abort'
+    demo.argo -> kubeApi 'Rolling restart / drain / heap dump'
+    kubeApi -> demo.workloads.faultySvc 'Remediate'
+  }
+}

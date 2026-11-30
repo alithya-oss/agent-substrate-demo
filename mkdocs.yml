@@ -1,0 +1,15 @@
+site_name: Self-healing platform demo
+docs_dir: docs
+plugins:
+  - techdocs-core
+  - likec4
+nav:
+  - Home: index.md
+  - Architecture:
+      - Overview: architecture/index.md
+      - Context: architecture/context.md
+      - Containers: architecture/containers.md
+      - Self-healing flow: architecture/self-healing-flow.md
+      - Backstage components: architecture/backstage-components.md
+      - Argo Workflows components: architecture/argo-components.md
+      - Workloads: architecture/workloads.md

@@ -1,0 +1,89 @@
+model {
+  sre = person 'Platform engineer' {
+    description 'Owns services, reviews the agent diagnosis and approves or cancels critical remediations.'
+  }
+
+  demo = system 'Self-healing platform' {
+    description 'Local kind platform: an agent diagnoses alerts and remediates through pre-approved workflows.'
+
+    monitoring = container 'kube-prometheus' {
+      description 'Prometheus scrapes the microservices. Alertmanager fires alerts.'
+      technology 'Prometheus, Alertmanager'
+      style { icon tech:prometheus }
+    }
+
+    substrate = container 'Agent Substrate' {
+      description 'Runs the remediation agent. Receives alerts, reasons, selects a strategy and submits a workflow.'
+      technology 'Agent Substrate'
+      component agent 'Remediation agent' {
+        description 'Diagnoses the alert and chooses a remediation strategy.'
+      }
+    }
+
+    backstage = container 'Backstage' {
+      description 'Software catalog (owners, dependencies, runbooks) and the custom card on the component page.'
+      technology 'Backstage'
+
+      component catalog 'Software catalog' {
+        description 'Owner, dependencies, logs and runbooks of each service.'
+      }
+      component card 'Self-healing card' {
+        #human-in-the-loop
+        description 'Shows agent reasoning, live Argo DAG and the Approve / Cancel buttons.'
+      }
+    }
+
+    argo = container 'Argo Workflows' {
+      description 'Executes pre-approved remediation workflows (rolling restart, traffic shift, node drain, heap dump).'
+      technology 'Argo Workflows'
+      style { icon tech:argo }
+
+      component templates 'Remediation templates' {
+        description 'Pre-approved WorkflowTemplates the agent may submit.'
+      }
+      component approval 'Approval gate' {
+        #human-in-the-loop
+        description 'Suspend step released by a human for critical actions.'
+      }
+    }
+
+    workloads = container 'Demo microservices' {
+      description 'Three microservices registered in the catalog. One is faulty (e.g. memory leak).'
+      technology 'Kubernetes'
+
+      microservice svcA 'Service A'
+      microservice svcB 'Service B'
+      microservice faultySvc 'Faulty service' {
+        #faulty
+        description 'Leaks memory or saturates DB connections. Target of the remediation.'
+      }
+    }
+  }
+
+  kubeApi = external 'Kubernetes API' {
+    description 'Target of remediation actions, executed only by Argo Workflows.'
+  }
+
+  // Context level
+  sre -> demo.backstage 'Views agent reasoning, approves or cancels'
+  demo -> kubeApi 'Remediates workloads'
+
+  // Container level
+  demo.monitoring -> demo.workloads 'Scrapes metrics'
+  demo.monitoring -> demo.substrate 'Sends alert (webhook)' {
+    technology 'Alertmanager webhook'
+  }
+  demo.substrate -> demo.backstage 'Queries owner, dependencies, logs, runbooks'
+  demo.substrate -> demo.argo 'Submits pre-approved workflow'
+  demo.backstage -> demo.argo 'Reads workflow status (DAG)'
+  demo.argo -> kubeApi 'Executes remediation steps'
+  kubeApi -> demo.workloads 'Applies change'
+
+  // Component level
+  demo.substrate.agent -> demo.backstage.catalog 'Queries service metadata'
+  demo.substrate.agent -> demo.argo.templates 'Submits Workflow'
+  demo.backstage.card -> demo.argo.approval 'Approve / Cancel'
+  demo.backstage.card -> demo.substrate.agent 'Reads reasoning'
+  demo.backstage.card -> demo.argo 'Reads DAG status'
+  demo.argo.templates -> demo.argo.approval 'Critical actions pause here'
+}

@@ -1,0 +1,12 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: agent-substrate-demo
+  description: Self-healing infrastructure demo (Agent Substrate, Argo Workflows, Backstage, kube-prometheus)
+  annotations:
+    backstage.io/techdocs-ref: dir:.
+    github.com/project-slug: alithya-oss/agent-substrate-demo
+spec:
+  type: documentation
+  lifecycle: experimental
+  owner: group:default/platform-team
