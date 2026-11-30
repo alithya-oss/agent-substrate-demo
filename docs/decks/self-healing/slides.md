@@ -129,6 +129,54 @@ boutons **Approve / Cancel**. Permission `agent-remediation.approve`, chaque dé
 
 ---
 
+# La carte : en attente d'un humain
+
+<div class="flex gap-6 items-start">
+
+<img src="/demo/card-pending.png" alt="Carte Self-healing en attente d'approbation" class="h-100 rounded shadow" />
+
+<div class="text-sm">
+
+- Raisonnement de l'agent, étape par étape.
+- DAG du workflow `rolling-restart` : `human-approval` **attend**.
+- **Approve** reprend l'étape, **Cancel** arrête le workflow.
+
+</div>
+
+</div>
+
+<div class="mt-3 text-xs opacity-70">
+
+Capture du test d'écran de `backstage/e2e` (faux serveur Argo), pas encore du cluster kind.
+
+</div>
+
+---
+
+# La carte : après Approve
+
+<div class="flex gap-6 items-start">
+
+<img src="/demo/card-approved.png" alt="Carte Self-healing après approbation" class="h-100 rounded shadow" />
+
+<div class="text-sm">
+
+- `human-approval`, `restart`, puis `verify` passent à `Succeeded`.
+- Un seul appel `resume`, avec le jeton du ServiceAccount `backstage`.
+- La décision est tracée dans l'audit de Backstage.
+
+</div>
+
+</div>
+
+<div class="mt-3 text-xs opacity-70">
+
+Capture du test d'écran de `backstage/e2e` (faux serveur Argo), pas encore du cluster kind.
+
+</div>
+
+---
+
 ```yaml
 layout: center
 ```
@@ -148,7 +196,7 @@ layout: center
 
 <!--
 ~4 à 5 min. Placeholder : temps et captures à fixer après la répétition sur kind.
-Plan B si la démo échoue : captures du test d'écran de backstage/e2e.
+Plan B si la démo échoue : revenir aux deux slides de la carte (captures du test d'écran).
 -->
 
 ---

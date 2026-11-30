@@ -5,7 +5,7 @@ Slidev decks of the demo, in French. Each deck is a folder with its
 
 | Deck | Length | Entry |
 | --- | --- | --- |
-| Remédiation autonome d'incidents | 10 to 15 min, 14 slides | `self-healing/slides.md` |
+| Remédiation autonome d'incidents | 10 to 15 min, 16 slides | `self-healing/slides.md` |
 
 ## Run
 
@@ -43,5 +43,8 @@ headmatter, and add its scripts to `package.json`.
 ## Before the talk
 
 - The live demo slide is a placeholder until the rehearsal on kind.
+- The two card slides use screenshots of the `backstage/e2e` screen test
+  (fake Argo server), in `self-healing/public/demo/`. Replace them with
+  screenshots of the kind rehearsal.
 - The agent reasoning is presented as simulated (fixed policy table, no LLM)
   until decided otherwise.
