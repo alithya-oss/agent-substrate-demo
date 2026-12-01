@@ -5,7 +5,7 @@ Slidev decks of the demo, in French. Each deck is a folder with its
 
 | Deck | Length | Entry |
 | --- | --- | --- |
-| Remédiation autonome d'incidents | 10 to 15 min, 22 slides | `self-healing/slides.md` |
+| Remédiation autonome d'incidents | 10 to 15 min, 17 slides + 7 in an appendix after "Questions ?" | `self-healing/slides.md` |
 
 ## Run
 
