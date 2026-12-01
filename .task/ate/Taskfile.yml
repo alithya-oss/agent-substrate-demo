@@ -2,7 +2,7 @@ version: "3"
 
 # Commands of the Agent Substrate demo, exposed as `task ate:<name>` by the root Taskfile.
 # CLUSTER_NAME, STACK, ALERT (real|synthetic), DECISION (approve|cancel), APPROVE_VIA (card|api),
-# AGENT_MODE (policy|llm), SUBSTRATE_SANDBOX_CLASSES and BACKSTAGE_IMAGE_* are read from the environment.
+# AGENT_MODE (policy|llm), AGENT_RUNTIME (deployment|actor), SUBSTRATE_SANDBOX_CLASSES and BACKSTAGE_IMAGE_* are read from the environment.
 tasks:
   up:
     desc: Build the whole stack on one kind cluster (platform, services, agent)

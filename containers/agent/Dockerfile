@@ -20,7 +20,7 @@ LABEL org.opencontainers.image.title="alert-receiver-agent" \
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 RUN pip install --no-cache-dir pyyaml==6.0.2
 WORKDIR /app
-COPY workspaces/agent/app/agent.py /app/agent.py
+COPY workspaces/agent/app/agent.py workspaces/agent/app/relay.py workspaces/agent/app/kubeproxy.py /app/
 
 USER 10001:10001
 EXPOSE 8080

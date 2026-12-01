@@ -1,0 +1,47 @@
+# ActorTemplate (protojson shape, `kubectl ate create actor-template -f -`), rendered by
+# scripts/up-actor.sh with sed. No secret here: the two tokens are the literal `placeholder`,
+# the egress gateway swaps in the real value (see egress-policy.yaml.tmpl).
+# Lines ending with `# llm-only` are removed in policy mode.
+metadata:
+  atespace: agent-demo
+  name: alert-receiver
+workerSelector:
+  matchLabels:
+    workload: remediation-agent
+containers:
+  - name: agent
+    image: @IMAGE_DIGEST@
+    command: [python, /app/agent.py]
+    env:
+      - {name: PORT, value: "80"}
+      - {name: WORKFLOW_NAMESPACE, value: remediation}
+      - {name: ALLOWED_TARGET_NAMESPACES, value: shop}
+      - {name: PROMETHEUS_URL, value: "http://kps-prometheus.monitoring.svc.cluster.local:9090"}
+      - {name: CATALOG_URL, value: "http://backstage.backstage.svc.cluster.local:7007"}
+      - {name: CATALOG_TOKEN, value: placeholder}
+      - {name: KUBE_API_URL, value: "http://agent-kube-proxy.agent-demo.svc.cluster.local:8081"}
+      - {name: AGENT_MODE, value: "@AGENT_MODE@"}
+      - {name: AWS_REGION, value: "@AWS_REGION@"}  # llm-only
+      - {name: BEDROCK_MODEL_ID, value: "@BEDROCK_MODEL_ID@"}  # llm-only
+      - {name: AWS_BEARER_TOKEN_BEDROCK, value: placeholder}  # llm-only
+      - {name: SSL_CERT_FILE, value: /run/ate/egress-trust-bundle/trust-bundle.pem}  # llm-only
+    volumeMounts:
+      - name: system-info
+        mountPath: /run/ate/egress-trust-bundle
+    wakeupProbe:
+      httpGet:
+        path: /healthz
+        port: 80
+volumes:
+  - name: system-info
+    systemInfo:
+      dataSources:
+        - trustBundle:
+            names: [egress-mitm.ate.dev, system-roots.ate.dev]
+            path: trust-bundle.pem
+resources:
+  limits:
+    cpuMillicores: 500
+    memoryBytes: 268435456
+snapshotConfig:
+  preferredFidelity: SNAPSHOT_FIDELITY_MEMORY

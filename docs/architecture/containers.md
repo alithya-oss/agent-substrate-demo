@@ -24,6 +24,7 @@ pre-approved template, and a human approves the critical steps. Full guide:
 ## Agent Substrate and the agent
 
 Agent Substrate (`ate-system`) and the remediation agent are two separate
-containers with no link between them. The agent is a plain Deployment
-(`alert-receiver` in `agent-demo`), not an actor on the substrate, and it never
-calls it. See [Agent Substrate in kind](substrate-in-kind.md).
+containers. By default the agent is a plain Deployment (`alert-receiver` in
+`agent-demo`) with no link to the substrate. With `AGENT_RUNTIME=actor` it runs
+as an actor on the substrate, woken through a relay and `atenet-router`. See
+[Agent Substrate in kind](substrate-in-kind.md).

@@ -14,14 +14,14 @@ model {
     }
 
     substrate = container 'Agent Substrate' {
-      description 'Agent Substrate (v1.0.1) installed on the kind cluster in ate-system. The demo does not run the remediation agent on it: the agent is a plain Deployment (see Remediation agent).'
+      description 'Agent Substrate (v1.0.1) installed on the kind cluster in ate-system. The remediation agent runs on it as an actor only when AGENT_RUNTIME=actor (class gvisor, microvm not installed on the reference host). By default the agent is a plain Deployment (see Remediation agent).'
       technology 'Agent Substrate'
       style { icon bootstrap:cpu }
     }
 
     agent = container 'Remediation agent' {
-      description 'Deployment alert-receiver in namespace agent-demo (route POST /alert). Receives the alert, reads the catalog, decides with Amazon Bedrock (AGENT_MODE=llm) or with the policy table (default and fallback), and submits a pre-approved workflow. Not an actor on Agent Substrate.'
-      technology 'Python, Deployment'
+      description 'Deployment alert-receiver in namespace agent-demo (route POST /alert), or with AGENT_RUNTIME=actor an Agent Substrate actor woken by a relay. Receives the alert, reads the catalog, decides with Amazon Bedrock (AGENT_MODE=llm) or with the policy table (default and fallback), and submits a pre-approved workflow.'
+      technology 'Python, Deployment or Agent Substrate actor'
       style { icon bootstrap:robot }
     }
 
@@ -104,6 +104,9 @@ model {
   demo.monitoring -> demo.workloads 'Scrapes metrics'
   demo.monitoring -> demo.agent 'Sends alert (webhook)' {
     technology 'Alertmanager webhook'
+  }
+  demo.agent -> demo.substrate 'Actor mode only (AGENT_RUNTIME=actor): woken through the router, outbound calls through the egress gateway' {
+    technology 'mTLS relay, egress policy'
   }
   demo.agent -> demo.backstage 'Queries owner, dependencies, logs, runbooks'
   demo.agent -> demo.argo 'Submits pre-approved workflow'

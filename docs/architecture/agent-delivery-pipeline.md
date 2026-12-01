@@ -32,6 +32,10 @@ The workflow runs when `workspaces/agent/**`, `containers/agent/**`,
    kind CLI is older than the one that created the cluster (Agent Substrate pins
    its own kind), the script imports it with `ctr` on each node instead. The
    Deployment uses `imagePullPolicy: IfNotPresent`, so the cluster never pulls it.
+   With `AGENT_RUNTIME=actor`, the script also pushes the image to the local
+   registry (`localhost:5001/alert-receiver-agent:dev`), because an actor
+   template needs an image digest (`name@sha256:...`) the workers can pull.
+   The relay and the kube proxy use the same image, with another command.
 3. **Apply.** `kubectl apply -k workspaces/agent/k8s` creates the `agent-demo`
    namespace (Pod Security `restricted`), the `agent` ServiceAccount, the
    Deployment, the Service and a NetworkPolicy that accepts traffic from

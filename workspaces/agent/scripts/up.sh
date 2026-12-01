@@ -5,10 +5,14 @@
 # Optional: AGENT_MODE=llm with BEDROCK_ENV_FILE (default ~/.config/agent-substrate-demo/bedrock.env),
 # a file with AWS_REGION, BEDROCK_MODEL_ID and AWS_BEARER_TOKEN_BEDROCK, turned into Secret
 # agent-demo/bedrock-credentials. The file stays outside the repository.
+# Optional: AGENT_RUNTIME=deployment (default) or actor. Actor mode runs the agent as a suspended
+# Agent Substrate actor woken by Alertmanager through a relay (see scripts/up-actor.sh); it needs
+# CATALOG_URL and CATALOG_TOKEN.
 set -euo pipefail
 # shellcheck source=lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need docker; need kind; need kubectl
+runtime=$(runtime)
 kubectl config use-context "kind-$CLUSTER_NAME" >/dev/null
 
 VCS_REF="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo unknown)"
@@ -48,5 +52,13 @@ kubectl -n agent-demo create configmap agent-mode --from-literal=mode="$mode" \
   --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 log "agent mode: $mode"
 
+log "agent runtime: $runtime"
+if [[ "$runtime" == actor ]]; then
+  exec "$(dirname "${BASH_SOURCE[0]}")/up-actor.sh"
+fi
+if kubectl -n agent-demo get deployment alert-relay >/dev/null 2>&1; then
+  log "removing the actor mode objects"
+  actor_cleanup
+fi
 kubectl -n agent-demo rollout restart deployment/alert-receiver >/dev/null
 kubectl -n agent-demo rollout status deployment/alert-receiver --timeout=120s

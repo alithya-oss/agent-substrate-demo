@@ -31,7 +31,8 @@ reachable from this host only.
 | `remediation` | The three pre-approved WorkflowTemplates, one Workflow per incident, the `incident-<id>-reasoning` ConfigMaps, ServiceAccounts `backstage`, `remediator` and the RBAC of `agent` | `install-argo.sh` and `manifests/remediation` |
 | `backstage` | Backstage (official Helm chart, demo image of `workspaces/backstage`, port 7007, NodePort 32007) | `install-backstage.sh` |
 | `shop` | `catalog`, `payments` and `orders` (leaks memory on purpose, 128Mi limit), a PodMonitor and the PrometheusRule `ServiceMemoryLeak` | `workspaces/services` |
-| `agent-demo` | The agent (`alert-receiver`), Secret `bedrock-credentials` (`llm` mode only), Pod Security `restricted` | `workspaces/agent` |
+| `agent-demo` | The agent (`alert-receiver` Deployment, or actor mode: `alert-relay`, `agent-kube-proxy` and the actor), Secret `bedrock-credentials` (`llm` mode only), Pod Security `restricted` | `workspaces/agent` |
+| `agent-actors` | Worker pool `agent` (class `gvisor`) of the actor mode, no Pod Security label because workers need `SYS_ADMIN` | `workspaces/agent/scripts/up-actor.sh` |
 
 `STACK` selects the components of the platform (default
 `substrate metallb monitoring argo backstage`), so each workspace can be
@@ -44,7 +45,10 @@ installed and tested on its own. Without MetalLB the Services stay
    container uses more than 60% of its memory limit for one minute.
 2. Alertmanager routes alerts that carry a `remediation` label to the agent:
    `POST http://alert-receiver.agent-demo.svc.cluster.local:8080/alert`. The
-   NetworkPolicy of `agent-demo` accepts traffic from `monitoring` only.
+   NetworkPolicy of `agent-demo` accepts traffic from `monitoring` only. In
+   actor mode the Service fronts `alert-relay`, which wakes the actor through
+   `atenet-router`; the actor's calls to Prometheus, Backstage and the
+   Kubernetes API (through `agent-kube-proxy`) go through `atenet-egress`.
 3. The agent reads the memory trend in Prometheus and the component
    `component:default/orders` in the Backstage catalog (owner, dependencies,
    runbook). Without `CATALOG_URL` it reads `catalog-info.yaml` from a

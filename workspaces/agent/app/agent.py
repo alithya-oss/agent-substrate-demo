@@ -72,22 +72,33 @@ def now() -> str:
 
 
 class Kube:
-    """Minimal in-cluster Kubernetes client (JSON over HTTPS, no dependency)."""
+    """Minimal Kubernetes client (JSON, no dependency).
+
+    In-cluster by default (HTTPS, ServiceAccount token). With KUBE_API_URL set (actor mode) it
+    talks plain HTTP to agent-kube-proxy, which holds the token: the actor has none.
+    """
 
     def __init__(self) -> None:
+        override = os.environ.get("KUBE_API_URL", "").rstrip("/")
+        if override:
+            self.base = override
+            self.ctx = None
+            return
         host = os.environ["KUBERNETES_SERVICE_HOST"]
         port = os.environ.get("KUBERNETES_SERVICE_PORT", "443")
         self.base = f"https://{host}:{port}"
         self.ctx = ssl.create_default_context(cafile=f"{SA_DIR}/ca.crt")
 
     def call(self, method: str, path: str, body: dict | None = None) -> dict | None:
-        with open(f"{SA_DIR}/token", encoding="ascii") as fh:
-            token = fh.read().strip()
+        headers = {"Content-Type": "application/json"}
+        if self.ctx is not None:
+            with open(f"{SA_DIR}/token", encoding="ascii") as fh:
+                headers["Authorization"] = f"Bearer {fh.read().strip()}"
         req = urllib.request.Request(
             self.base + path,
             method=method,
             data=json.dumps(body).encode() if body is not None else None,
-            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+            headers=headers,
         )
         try:
             with urllib.request.urlopen(req, context=self.ctx, timeout=10) as resp:
