@@ -11,9 +11,10 @@ import { createRoot, type Root } from 'react-dom/client'
 import { LikeC4View } from 'likec4:react/agent-substrate-demo'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
-const props = withDefaults(defineProps<{ id: string; height?: string }>(), {
-  height: '380px',
-})
+const props = withDefaults(
+  defineProps<{ id: string; height?: string; variant?: 'diagram' | 'sequence' }>(),
+  { height: '380px', variant: undefined },
+)
 
 const mount = ref<HTMLDivElement>()
 let root: Root | undefined
@@ -22,6 +23,8 @@ function render() {
   root?.render(
     createElement(LikeC4View, {
       viewId: props.id,
+      // Dynamic views only: 'sequence' shows the sequence diagram.
+      ...(props.variant ? { dynamicViewVariant: props.variant } : {}),
       pannable: true,
       zoomable: true,
       controls: false,
@@ -37,7 +40,7 @@ onMounted(() => {
   root = createRoot(mount.value)
   render()
 })
-watch(() => props.id, render)
+watch(() => [props.id, props.variant], render)
 onBeforeUnmount(() => root?.unmount())
 </script>
 

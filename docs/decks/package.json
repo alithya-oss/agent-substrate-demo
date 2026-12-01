@@ -6,8 +6,9 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "slidev self-healing/slides.md",
-    "build": "slidev build self-healing/slides.md --out dist",
+    "viewer": "LIKEC4=likec4 sh ../architecture/build-viewer.sh self-healing/public/viewer",
+    "dev": "npm run viewer && slidev self-healing/slides.md",
+    "build": "npm run viewer && slidev build self-healing/slides.md --out dist",
     "export": "slidev export self-healing/slides.md --output dist/self-healing.pdf",
     "check": "node check.mjs self-healing/slides.md"
   },

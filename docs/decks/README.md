@@ -5,7 +5,7 @@ Slidev decks of the demo, in French. Each deck is a folder with its
 
 | Deck | Length | Entry |
 | --- | --- | --- |
-| Remédiation autonome d'incidents | 10 to 15 min, 18 slides | `self-healing/slides.md` |
+| Remédiation autonome d'incidents | 10 to 15 min, 19 slides | `self-healing/slides.md` |
 
 ## Run
 
@@ -34,10 +34,16 @@ come back to the slide to fit the view again. In a slide:
 
 ```md
 <C4View id="self-healing-flow" height="420px" />
+<C4View id="self-healing-flow" variant="sequence" />  <!-- dynamic views only -->
 ```
 
 View ids: `context`, `containers`, `self-healing-flow`, `backstage-components`,
 `argo-components`, `workloads`.
+
+The full LikeC4 viewer (`likec4 build` of the same model) is generated into
+`self-healing/public/viewer/` by `npm run viewer`, which `dev` and `build` run
+first, and shown in an `<iframe src="./viewer/index.html">`. Keys and wheel
+events stay in the frame: click outside it to drive the slides again.
 
 ## Add a deck
 

@@ -91,6 +91,8 @@ COPY --from=build --chown=1000:1000 /home/node/app/examples ./examples
 # Demo catalog: the services and the documentation of this repository.
 COPY --chown=1000:1000 catalog-info.yaml mkdocs.yml ./demo/
 COPY --chown=1000:1000 docs ./demo/docs
+# Full LikeC4 viewer, embedded on the Architecture page of TechDocs.
+RUN sh ./demo/docs/architecture/build-viewer.sh ./demo/docs/architecture/viewer
 COPY --chown=1000:1000 workspaces/services/catalog-info.yaml workspaces/services/runbooks ./demo/services/
 
 ENV NODE_ENV=production

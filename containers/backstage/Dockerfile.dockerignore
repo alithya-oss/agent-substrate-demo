@@ -7,3 +7,4 @@ workspaces/backstage/.yarn/install-state.gz
 **/*.local.yaml
 .git
 workspaces/backstage/e2e/out
+docs/architecture/viewer
