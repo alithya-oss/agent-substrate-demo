@@ -38,8 +38,8 @@ The model cannot:
 
 The decision is written to ConfigMap `incident-<id>-reasoning`, the same one as in `policy`
 mode, so the Backstage card does not change. Each decision step names its source:
-`[policy]` or `[llm <model>, <input>+<output> tokens]`. The flow, with both branches, is the
-[self-healing sequence diagram](../architecture/self-healing-flow.md).
+`[policy]` or `[llm <model>, <input>+<output> tokens]`. The remediation flow is the
+[self-healing flow](../architecture/self-healing-flow.md) view.
 
 ## AWS prerequisites
 

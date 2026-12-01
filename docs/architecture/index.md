@@ -5,9 +5,7 @@ The views are rendered from the LikeC4 model in `docs/architecture/c4` (architec
 ## Viewer
 
 The full LikeC4 viewer: list of views on the left, navigation between views,
-search (`Ctrl` + `K`), element details, zoom and pan. In the `Self-healing
-flow` view, the `Diagram` / `Sequence` switch at the top shows the sequence
-diagram.
+search (`Ctrl` + `K`), element details, zoom and pan.
 
 <div data-likec4-viewer="architecture/viewer/index.html" data-likec4-title="LikeC4 viewer of the self-healing platform"></div>
 
@@ -19,7 +17,7 @@ press `Esc` to close.
 
 - [Context](context.md)
 - [Containers](containers.md)
-- [Self-healing flow](self-healing-flow.md) (sequence diagram and diagram)
+- [Self-healing flow](self-healing-flow.md)
 - [Backstage components](backstage-components.md)
 - [Argo Workflows components](argo-components.md)
 - [Workloads](workloads.md)
