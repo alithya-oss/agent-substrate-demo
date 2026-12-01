@@ -129,17 +129,17 @@ boutons **Approve / Cancel**. Permission `agent-remediation.approve`, chaque dé
 
 ---
 
-# La carte : en attente d'un humain
+# Sur kind : la carte attend un humain
 
 <div class="flex gap-6 items-start">
 
-<img src="/demo/card-pending.png" alt="Carte Self-healing en attente d'approbation" class="h-100 rounded shadow" />
+<img src="/demo/kind-card-pending.png" alt="Carte Self-healing sur kind, en attente d'approbation" class="w-150 rounded shadow" />
 
 <div class="text-sm">
 
-- Raisonnement de l'agent, étape par étape.
-- DAG du workflow `rolling-restart` : `human-approval` **attend**.
-- **Approve** reprend l'étape, **Cancel** arrête le workflow.
+- Alerte **réelle** `ServiceMemoryLeak` sur `orders`.
+- Raisonnement de l'agent, avec `Catalog (backstage)` : il a lu le vrai catalogue.
+- `rolling-restart` suspendu sur `human-approval`.
 
 </div>
 
@@ -147,56 +147,64 @@ boutons **Approve / Cancel**. Permission `agent-remediation.approve`, chaque dé
 
 <div class="mt-3 text-xs opacity-70">
 
-Capture du test d'écran de `backstage/e2e` (faux serveur Argo), pas encore du cluster kind.
+Capture prise sur le cluster kind de la répétition (`demo/`, 30/11).
 
 </div>
 
 ---
 
-# La carte : après Approve
+# Sur kind : Approve, puis Cancel
 
-<div class="flex gap-6 items-start">
+<div class="grid grid-cols-2 gap-4 items-start">
 
-<img src="/demo/card-approved.png" alt="Carte Self-healing après approbation" class="h-100 rounded shadow" />
+<div>
 
-<div class="text-sm">
+<img src="/demo/kind-card-approved.png" alt="Carte Self-healing sur kind après Approve" class="rounded shadow" />
 
-- `human-approval`, `restart`, puis `verify` passent à `Succeeded`.
-- Un seul appel `resume`, avec le jeton du ServiceAccount `backstage`.
-- La décision est tracée dans l'audit de Backstage.
+<div class="text-xs mt-2">
+
+**Approve** : `human-approval` repris par `system:serviceaccount:remediation:backstage`, puis `restart` et `verify` en `Succeeded`. Audit `remediation-decision`.
+
+</div>
+
+</div>
+
+<div>
+
+<img src="/demo/kind-card-cancelled.png" alt="Carte Self-healing sur kind après Cancel" class="rounded shadow" />
+
+<div class="text-xs mt-2">
+
+**Cancel** (alerte synthétique) : workflow arrêté (`Failed`), `orders` intact.
 
 </div>
 
 </div>
-
-<div class="mt-3 text-xs opacity-70">
-
-Capture du test d'écran de `backstage/e2e` (faux serveur Argo), pas encore du cluster kind.
 
 </div>
 
 ---
-
-```yaml
-layout: center
-```
 
 # Démo en direct
 
-<div class="mt-4 p-4 border-2 border-dashed border-gray-400 rounded">
+Répétée de bout en bout sur kind le 30/11 (`demo/`, `task up` puis `task run`).
 
-**À compléter après la répétition sur kind.**
+| Étape | Temps depuis le lancement de `task run` |
+| --- | --- |
+| `ServiceMemoryLeak` passe en `firing` | **191 s** |
+| Workflow soumis et suspendu sur `human-approval` | **192 s** (1 s après l'alerte) |
+| Clic sur **Approve** dans la carte, pod `orders` remplacé | **246 s** |
 
-1. `task up` dans `platform/` et `services/` : `orders` commence à fuir.
-2. `ServiceMemoryLeak` passe en `firing` dans Alertmanager.
-3. La carte Self-healing de `orders` affiche le raisonnement et le DAG suspendu.
-4. Clic sur **Approve** : `restart`, puis `verify`, passent au vert.
+<div class="mt-4 text-sm">
+
+L'heure de l'alerte varie avec l'âge du pod `orders` au lancement de `task run` (149 s lors d'une autre exécution) :
+la fuite est de 512 KiB/s et l'alerte se déclenche à 60 % de 128Mi pendant 1 min.
 
 </div>
 
 <!--
-~4 à 5 min. Placeholder : temps et captures à fixer après la répétition sur kind.
-Plan B si la démo échoue : revenir aux deux slides de la carte (captures du test d'écran).
+~4 à 5 min. Lancer task run environ 3 min avant cette slide, ou ALERT=synthetic task run pour une alerte immédiate.
+Plan B si la démo échoue : revenir aux deux slides « Sur kind » (captures de la répétition).
 -->
 
 ---
@@ -207,10 +215,11 @@ Plan B si la démo échoue : revenir aux deux slides de la carte (captures du te
 | --- | --- |
 | Règle Prometheus, route Alertmanager, webhook | Réel |
 | Soumission du workflow, suspension sur `human-approval` | Réel |
-| Lecture du catalogue Backstage | Réel avec `CATALOG_URL`, sinon fichier local |
+| Approve / Cancel depuis la carte Backstage, audit | Réel |
+| Lecture du catalogue Backstage | Réel (jeton statique restreint à `catalog.entity.read`) |
 | Raisonnement dans une ConfigMap | Réel |
-| Diagnostic et stratégie | **Simulés** (table fixe, pas de LLM) |
-| Agent comme acteur de l'Agent Substrate | **Pas encore fait** |
+| Diagnostic et stratégie | **Simulés** (table de politique fixe, pas de LLM) |
+| Agent comme acteur de l'Agent Substrate | **Pas encore fait** (Deployment ordinaire) |
 
 ---
 
