@@ -9,20 +9,21 @@ views {
     title 'Containers'
     include *
     include kubeApi, sre, bedrock
+    exclude demo.policyTable
     autoLayout LeftRight
   }
 
   view backstage-components of demo.backstage {
     title 'Backstage components'
     include *
-    include demo.substrate, demo.argo
+    include demo.agent, demo.argo
     autoLayout LeftRight
   }
 
   view argo-components of demo.argo {
     title 'Argo Workflows components'
     include *
-    include demo.backstage.card, demo.substrate.agent, kubeApi
+    include demo.backstage.card, demo.agent, kubeApi
     autoLayout LeftRight
   }
 
@@ -37,18 +38,18 @@ views {
     description 'Alert, agent, Backstage catalog, Argo Workflow, human approval.'
     autoLayout TopBottom
 
-    demo.monitoring -> demo.substrate.agent 'ServiceMemoryLeak fires on orders'
-    demo.substrate.agent -> demo.backstage.catalog 'Find owner, dependencies, logs, runbooks'
+    demo.monitoring -> demo.agent 'ServiceMemoryLeak fires on orders'
+    demo.agent -> demo.backstage.catalog 'Find owner, dependencies, logs, runbooks'
     alt 'Decision' {
       when 'AGENT_MODE=llm' {
-        demo.substrate.agent -> bedrock 'Converse call, forced tool decide_remediation (ca-central-1)'
+        demo.agent -> bedrock 'Converse call, forced tool decide_remediation (ca-central-1)'
       }
       else 'policy mode, or the LLM call failed' {
-        demo.substrate.agent -> demo.substrate.policyTable 'Fixed table decides'
+        demo.agent -> demo.policyTable 'Fixed table decides'
       }
     }
-    demo.substrate.agent -> demo.argo.templates 'Submit pre-approved workflow'
-    demo.backstage.card -> demo.substrate.agent 'Show reasoning'
+    demo.agent -> demo.argo.templates 'Submit pre-approved workflow'
+    demo.backstage.card -> demo.agent 'Show reasoning'
     demo.argo.templates -> demo.argo.approval 'Critical action: wait for approval'
     sre -> demo.backstage.card 'Approve / Cancel'
     demo.backstage.card -> demo.argo.approval 'Release or abort'
