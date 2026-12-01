@@ -1,0 +1,3 @@
+# Build context: repository root (docker build -f containers/techdocs-build/Dockerfile .).
+# The image copies nothing: the docs are mounted at run time by build.sh.
+*

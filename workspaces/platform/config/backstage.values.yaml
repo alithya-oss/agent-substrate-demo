@@ -1,0 +1,70 @@
+# Official Backstage chart running the demo image built from workspaces/backstage/
+# (agent remediation card, LikeC4 in TechDocs, demo catalog).
+# install-backstage.sh sets the image and creates the Secret below.
+backstage:
+  image:
+    registry: docker.io
+    repository: agent-substrate-demo/backstage
+    tag: dev
+    pullPolicy: IfNotPresent   # image loaded into kind, never pulled
+  command: ["node", "packages/backend"]
+  args: ["--config", "app-config.yaml", "--config", "app-config.production.yaml"]
+  extraEnvVars:
+    - name: ARGO_WORKFLOWS_URL
+      value: http://argo-workflows-server.argo.svc.cluster.local:2746
+    - name: NODE_EXTRA_CA_CERTS
+      value: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+  # ARGO_WORKFLOWS_TOKEN and AGENT_CATALOG_TOKEN, created by install-backstage.sh.
+  extraEnvVarsSecrets: [backstage-demo-tokens]
+  # Wait for PostgreSQL. If the backend starts first, its startup fails
+  # (ECONNREFUSED on 5432) but the process keeps running: liveness stays 200 and
+  # readiness 503 forever, so Kubernetes never restarts it. Uses the same image (node).
+  initContainers:
+    - name: wait-for-postgresql
+      image: '{{ include "backstage.image" . }}'
+      imagePullPolicy: IfNotPresent
+      command:
+        - node
+        - -e
+        - |
+          const net = require('net');
+          const host = process.env.PGHOST, deadline = Date.now() + 300000;
+          (function attempt() {
+            const s = net.connect(5432, host, () => { console.log(`${host}:5432 is up`); s.end(); process.exit(0); });
+            s.on('error', () => {
+              s.destroy();
+              if (Date.now() > deadline) { console.error(`${host}:5432 still down`); process.exit(1); }
+              setTimeout(attempt, 2000);
+            });
+          })();
+      env:
+        - name: PGHOST
+          value: '{{ include "backstage.postgresql.host" . }}'
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        allowPrivilegeEscalation: false
+        capabilities: {drop: [ALL]}
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    seccompProfile: {type: RuntimeDefault}
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    capabilities: {drop: [ALL]}
+  resources:
+    requests: {cpu: 250m, memory: 512Mi}
+    limits: {memory: 2Gi}
+  startupProbe:
+    httpGet: {path: /.backstage/health/v1/liveness, port: 7007, scheme: HTTP}
+    periodSeconds: 5
+    failureThreshold: 60
+postgresql:
+  enabled: true
+  auth:
+    # Created by install-backstage.sh and kept across reinstalls. With generated
+    # passwords, `helm upgrade` fails: "PASSWORDS ERROR: The secret backstage-postgresql
+    # does not contain the key user-password".
+    existingSecret: backstage-postgresql-auth

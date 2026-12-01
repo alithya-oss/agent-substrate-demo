@@ -2,11 +2,26 @@
 
 Local kind demo: self-healing infrastructure with Agent Substrate, Argo Workflows, Backstage and kube-prometheus.
 
-Content arrives through pull requests (platform workspace, microservices workspace, docs).
+## Layout
+
+| Path | Content |
+| --- | --- |
+| `containers/<image>/` | One directory per container image: `Dockerfile`, `Dockerfile.dockerignore`, README (purpose, environment variables, commands). Built from the repository root. See [`containers/README.md`](containers/README.md). |
+| `workspaces/` | Workspaces that can be tested on their own: `platform` (kind, Agent Substrate, kube-prometheus-stack, Argo Workflows, Backstage install), `services` (the 3 microservices), `agent` (alert receiver and remediation agent), `backstage` (Backstage app and plugins). Each has its Taskfile and README. |
+| `.task/ate/` | Commands of the whole Agent Substrate demo (`task ate:*`): build everything on one kind cluster, play the scenario, tear down. |
+| `.task/aws/` | AWS resources of the LLM mode (`task aws:*`). |
+| `docs/architecture/c4/` | LikeC4 model, rendered in TechDocs (`docs/architecture/*.md`). |
+| `docs/decks/` | Slidev decks. |
 
 ## Tasks
 
-[Task](https://taskfile.dev) is the entry point. The root `Taskfile.yml` includes every workspace under its own namespace (`platform:`, `services:`, `agent:`, `backstage:`, `demo:`) and the AWS lifecycle under `aws:`. `task --list` shows them all.
+[Task](https://taskfile.dev) is the entry point. The root `Taskfile.yml` includes every workspace under its own namespace (`platform:`, `services:`, `agent:`, `backstage:`), the demo under `ate:` and the AWS lifecycle under `aws:`. `task --list` shows them all.
+
+```bash
+task ate:up      # whole stack on kind (add AGENT_MODE=llm for Bedrock)
+task ate:run     # real alert, agent, suspended workflow, Approve on the Backstage card
+task ate:down
+```
 
 ### AWS resources (Bedrock)
 
@@ -20,7 +35,7 @@ Order of use:
 2. `task aws:up` creates or updates the user and the policy. It can be re-run.
 3. `task aws:key:rotate` issues a 7-day key into `~/.config/agent-substrate-demo/bedrock.env` (mode 600, outside the repository). The previous key stays valid. IAM allows two keys per user: add `REVOKE_OLD=true` to delete the others.
 4. `task aws:test` makes one Converse call with the key alone.
-5. `cd agent && AGENT_MODE=llm task up` reloads the cluster Secret from that file.
+5. `AGENT_MODE=llm task agent:up` reloads the cluster Secret from that file.
 6. `task aws:status` lists the user, policy, keys and expiry without printing any secret.
 7. `task aws:down` deletes the user, its keys, its policy and the local key file, after a confirmation prompt. It only deletes a user tagged `project=agent-substrate-demo`.
 

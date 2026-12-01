@@ -1,0 +1,28 @@
+# Pre-approved remediation following workspaces/services/runbooks/memory-leak.md: collect the
+# evidence first (read-only), then wait for a human, then restart and verify.
+# Reuses the steps of collect-diagnostics and rolling-restart (templateRef).
+apiVersion: argoproj.io/v1alpha1
+kind: WorkflowTemplate
+metadata:
+  name: diagnose-and-restart
+  namespace: remediation
+  labels: {demo/remediation: "true"}
+spec:
+  serviceAccountName: remediator
+  entrypoint: main
+  arguments:
+    parameters:
+      - {name: namespace, value: shop}
+      - {name: deployment}
+      - {name: approval, value: required}   # always required for this template
+  templates:
+    - name: main
+      steps:
+        - - name: collect-diagnostics
+            templateRef: {name: collect-diagnostics, template: main}
+        - - name: human-approval
+            templateRef: {name: rolling-restart, template: human-approval}
+        - - name: restart
+            templateRef: {name: rolling-restart, template: restart}
+        - - name: verify
+            templateRef: {name: rolling-restart, template: verify}

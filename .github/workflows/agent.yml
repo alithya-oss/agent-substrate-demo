@@ -3,10 +3,10 @@ name: agent
 on:
   workflow_dispatch:
   pull_request:
-    paths: ["agent/**", "platform/manifests/remediation/**", ".github/workflows/agent.yml"]
+    paths: ["workspaces/agent/**", "containers/agent/**", "workspaces/platform/manifests/remediation/**", ".github/workflows/agent.yml"]
   push:
     branches: [main]
-    paths: ["agent/**", "platform/manifests/remediation/**", ".github/workflows/agent.yml"]
+    paths: ["workspaces/agent/**", "containers/agent/**", "workspaces/platform/manifests/remediation/**", ".github/workflows/agent.yml"]
 
 permissions:
   contents: read
@@ -22,16 +22,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: ShellCheck
-        run: shellcheck -S style agent/scripts/*.sh
+        run: shellcheck -S style workspaces/agent/scripts/*.sh
       - name: Hadolint
         uses: hadolint/hadolint-action@v3.1.0
         with:
-          dockerfile: agent/Dockerfile
+          dockerfile: containers/agent/Dockerfile
       - name: Unit tests
         run: |
           set -euo pipefail
           pip install pyyaml==6.0.2
-          cd agent/app && python -m unittest -v
+          cd workspaces/agent/app && python -m unittest -v
 
   e2e:
     needs: lint-and-unit
@@ -45,11 +45,11 @@ jobs:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
       # kind, kubectl and helm are preinstalled on ubuntu-24.04 runners.
       - name: Platform (Argo Workflows and remediation RBAC)
-        run: STACK="argo" task --dir platform up
+        run: STACK="argo" task --dir workspaces/platform up
       - name: Deploy the agent
-        run: task --dir agent up
+        run: task --dir workspaces/agent up
       - name: Synthetic alert end to end
-        run: task --dir agent test
+        run: task --dir workspaces/agent test
       - name: Dump cluster state on failure
         if: failure()
         run: |

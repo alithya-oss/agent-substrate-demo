@@ -1,2 +1,2 @@
 # Public Algolia search key embedded in the Yarn release (npm package search).
-backstage/.yarn/releases/yarn-4.13.0.cjs:generic-api-key:583
+workspaces/backstage/.yarn/releases/yarn-4.13.0.cjs:generic-api-key:583

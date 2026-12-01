@@ -1,0 +1,24 @@
+version: "3"
+
+# Commands of the Agent Substrate demo, exposed as `task ate:<name>` by the root Taskfile.
+# CLUSTER_NAME, STACK, ALERT (real|synthetic), DECISION (approve|cancel), APPROVE_VIA (card|api),
+# AGENT_MODE (policy|llm), SUBSTRATE_SANDBOX_CLASSES and BACKSTAGE_IMAGE_* are read from the environment.
+tasks:
+  up:
+    desc: Build the whole stack on one kind cluster (platform, services, agent)
+    cmds: [./rehearse.sh up]
+  run:
+    desc: Play the scenario (alert, suspended workflow, approval, restart)
+    cmds: [./rehearse.sh run]
+  down:
+    desc: Delete the cluster
+    cmds: [./rehearse.sh down]
+  status:
+    desc: Show the demo components on the cluster (read only)
+    vars:
+      CTX: kind-{{.CLUSTER_NAME | default "agent-substrate-demo"}}
+    cmds:
+      - kubectl --context {{.CTX}} get deploy -n ate-system
+      - kubectl --context {{.CTX}} get deploy,pods -n shop
+      - kubectl --context {{.CTX}} get deploy -n agent-demo -o wide
+      - kubectl --context {{.CTX}} get workflows -n remediation

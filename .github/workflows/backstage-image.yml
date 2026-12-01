@@ -1,31 +1,31 @@
 name: backstage-image
 
-# Builds backstage/Dockerfile (context: repository root) for linux/amd64 and linux/arm64
+# Builds containers/backstage/Dockerfile (context: repository root) for linux/amd64 and linux/arm64
 # on native runners, scans it, and publishes it to GHCR with provenance and SBOM.
 # Pull requests build and scan only. Pushes to main and v* tags also publish.
 on:
   workflow_dispatch:
   pull_request:
     paths:
-      - "backstage/**"
-      - "services/catalog-info.yaml"
-      - "services/runbooks/**"
+      - "workspaces/backstage/**"
+      - "workspaces/services/catalog-info.yaml"
+      - "workspaces/services/runbooks/**"
       - "catalog-info.yaml"
       - "mkdocs.yml"
       - "docs/**"
-      - ".dockerignore"
+      - "containers/backstage/**"
       - ".github/workflows/backstage-image.yml"
   push:
     branches: [main]
     tags: ["v*"]
     paths:
-      - "backstage/**"
-      - "services/catalog-info.yaml"
-      - "services/runbooks/**"
+      - "workspaces/backstage/**"
+      - "workspaces/services/catalog-info.yaml"
+      - "workspaces/services/runbooks/**"
       - "catalog-info.yaml"
       - "mkdocs.yml"
       - "docs/**"
-      - ".dockerignore"
+      - "containers/backstage/**"
       - ".github/workflows/backstage-image.yml"
 
 permissions:
@@ -79,7 +79,7 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          file: backstage/Dockerfile
+          file: containers/backstage/Dockerfile
           platforms: linux/${{ matrix.arch }}
           load: true
           tags: backstage:scan
@@ -114,7 +114,7 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          file: backstage/Dockerfile
+          file: containers/backstage/Dockerfile
           platforms: linux/${{ matrix.arch }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
@@ -207,5 +207,5 @@ jobs:
             echo "- digest: \`$IMAGE@$digest\`"
             echo "- tags: \`$tags\`"
             echo
-            echo "On kind: \`BACKSTAGE_IMAGE_REGISTRY=ghcr.io BACKSTAGE_IMAGE_REPOSITORY=alithya-oss/agent-substrate-demo/backstage BACKSTAGE_IMAGE_TAG=$GITHUB_SHA task --dir platform up\`"
+            echo "On kind: \`BACKSTAGE_IMAGE_REGISTRY=ghcr.io BACKSTAGE_IMAGE_REPOSITORY=alithya-oss/agent-substrate-demo/backstage BACKSTAGE_IMAGE_TAG=$GITHUB_SHA task --dir workspaces/platform up\`"
           } >> "$GITHUB_STEP_SUMMARY"

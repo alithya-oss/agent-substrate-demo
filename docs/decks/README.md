@@ -47,9 +47,9 @@ headmatter, and add its scripts to `package.json`.
 ## Before the talk
 
 - The live demo slide and the two card slides use the kind rehearsal of
-  2026-11-30 (`demo/`): timings and screenshots in `self-healing/public/demo/`.
+  2026-11-30 (`.task/ate`): timings and screenshots in `self-healing/public/demo/`.
   Update them after a new rehearsal.
-- The agent has two modes (`agent/README.md`): `policy` (default, fixed
+- The agent has two modes (`workspaces/agent/README.md`): `policy` (default, fixed
   table, deterministic) and `llm` (Amazon Bedrock, `ca-central-1`). The deck
   presents both; `policy` is the mode for the live demo. The `llm` slide uses
   the kind run of 2026-12-01 (`kind-llm-card-*.png`); the model may choose
