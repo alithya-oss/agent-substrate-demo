@@ -3,6 +3,8 @@ version: "3"
 # AWS resources of the demo: the Bedrock IAM user, its inline policy and a time-limited API key.
 # Override on the command line or in the environment, e.g.
 #   AWS_PROFILE=other-profile task aws:status
+# AWS_PROFILE and EXPECTED_ACCOUNT have no default: export them or put them in AWS_ENV_FILE
+# (default ~/.config/agent-substrate-demo/aws.env, outside the repository).
 # Variables: AWS_PROFILE, AWS_REGION, BEDROCK_MODEL_ID, EXPECTED_ACCOUNT, IAM_USER, POLICY_NAME,
 # MODEL_REGIONS, KEY_DAYS (default 7), ENV_FILE, REVOKE_OLD, DRY_RUN.
 # No secret is printed. The key only goes to ENV_FILE (mode 600, outside the repository).

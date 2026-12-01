@@ -26,13 +26,13 @@ task ate:down
 
 ### AWS resources (Bedrock)
 
-The LLM mode of the agent calls Amazon Bedrock. `task aws:*` manages what it needs in the demo account (`106523918134`, region `ca-central-1`): an IAM user `agent-substrate-demo-bedrock` tagged `project=agent-substrate-demo`, an inline policy limited to the `ca.anthropic.claude-haiku-5-5` inference profile, and a time-limited Bedrock API key.
+The LLM mode of the agent calls Amazon Bedrock. `task aws:*` manages what it needs in the demo account (region `ca-central-1`): an IAM user `agent-substrate-demo-bedrock` tagged `project=agent-substrate-demo`, an inline policy limited to the `ca.anthropic.claude-haiku-5-5` inference profile, and a time-limited Bedrock API key.
 
-Prerequisites: `task`, AWS CLI v2, an SSO session on the `florianjudith-adm` profile (`aws sso login --profile florianjudith-adm`). Override with `AWS_PROFILE`, `AWS_REGION`, `BEDROCK_MODEL_ID`, `KEY_DAYS` and the other variables listed in `.task/aws/Taskfile.yml`.
+Prerequisites: `task`, AWS CLI v2, and an SSO session on the demo account. Put `AWS_PROFILE=<SSO profile>` and `EXPECTED_ACCOUNT=<12-digit account id>` in `~/.config/agent-substrate-demo/aws.env` (mode 600, outside the repository), or export them. The repository never contains them. Override with `AWS_PROFILE`, `AWS_REGION`, `BEDROCK_MODEL_ID`, `KEY_DAYS` and the other variables listed in `.task/aws/Taskfile.yml`.
 
 Order of use:
 
-1. `task aws:whoami` shows the identity and fails if the account is not `106523918134`. Every admin task runs this check.
+1. `task aws:whoami` shows the identity and fails if the account is not `EXPECTED_ACCOUNT`. Every admin task runs this check.
 2. `task aws:up` creates or updates the user and the policy. It can be re-run.
 3. `task aws:key:rotate` issues a 7-day key into `~/.config/agent-substrate-demo/bedrock.env` (mode 600, outside the repository). The previous key stays valid. IAM allows two keys per user: add `REVOKE_OLD=true` to delete the others.
 4. `task aws:test` makes one Converse call with the key alone.

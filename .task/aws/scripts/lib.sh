@@ -2,10 +2,20 @@
 # Shared settings and helpers for the AWS tasks. Sourced, never executed.
 # Never prints a credential: key material is only held in shell variables and written to ENV_FILE.
 
-AWS_PROFILE="${AWS_PROFILE:-florianjudith-adm}"
+# The demo account id and its SSO profile are never in the repository. Set them in the
+# environment, or in AWS_ENV_FILE (outside the repository, KEY=value lines):
+#   AWS_PROFILE=<SSO profile>
+#   EXPECTED_ACCOUNT=<12-digit account id>
+# The environment wins over the file. The file is read, never sourced.
+AWS_ENV_FILE="${AWS_ENV_FILE:-$HOME/.config/agent-substrate-demo/aws.env}"
+env_file_value() {
+  [[ -f "$AWS_ENV_FILE" ]] || return 0
+  sed -n "s/^$1=//p" "$AWS_ENV_FILE" | tail -n 1
+}
+AWS_PROFILE="${AWS_PROFILE:-$(env_file_value AWS_PROFILE)}"
 AWS_REGION="${AWS_REGION:-ca-central-1}"
 BEDROCK_MODEL_ID="${BEDROCK_MODEL_ID:-ca.anthropic.claude-haiku-5-5}"
-EXPECTED_ACCOUNT="${EXPECTED_ACCOUNT:-106523918134}"
+EXPECTED_ACCOUNT="${EXPECTED_ACCOUNT:-$(env_file_value EXPECTED_ACCOUNT)}"
 IAM_USER="${IAM_USER:-agent-substrate-demo-bedrock}"
 POLICY_NAME="${POLICY_NAME:-bedrock-invoke-haiku-ca}"
 # Regions served by the inference profile (ca.* stays in Canada).
@@ -28,6 +38,8 @@ aws_admin() { aws --profile "$AWS_PROFILE" --region "$AWS_REGION" "$@"; }
 # Print the identity and refuse to continue on any other account.
 require_account() {
   need aws
+  [[ -n "$AWS_PROFILE" && "$EXPECTED_ACCOUNT" =~ ^[0-9]{12}$ ]] \
+    || die "set AWS_PROFILE and EXPECTED_ACCOUNT (12 digits) in the environment or in $AWS_ENV_FILE"
   local account arn
   read -r account arn < <(aws_admin sts get-caller-identity --query '[Account,Arn]' --output text) \
     || die "cannot authenticate with profile $AWS_PROFILE (try: aws sso login --profile $AWS_PROFILE)"
