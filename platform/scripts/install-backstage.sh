@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
 # Backstage from the official Helm chart, running the demo image of backstage/.
-# By default the image is built from the repository and loaded into kind. To use a
-# prebuilt image, set BACKSTAGE_IMAGE_REPOSITORY (e.g. agent-substrate-demo/backstage),
-# BACKSTAGE_IMAGE_TAG and optionally BACKSTAGE_IMAGE_REGISTRY (default docker.io);
-# it must already be in the local Docker daemon or pullable by the nodes.
+#
+# Default (offline): build the image from the repository and load it into kind.
+# Published image: set BACKSTAGE_IMAGE_REPOSITORY and BACKSTAGE_IMAGE_TAG, and
+# BACKSTAGE_IMAGE_REGISTRY (default docker.io), e.g. for the GHCR package:
+#   BACKSTAGE_IMAGE_REGISTRY=ghcr.io
+#   BACKSTAGE_IMAGE_REPOSITORY=alithya-oss/agent-substrate-demo/backstage
+#   BACKSTAGE_IMAGE_TAG=<commit SHA> | latest | v<version>
+# The image is pulled on the host (so `docker login ghcr.io` covers a private package)
+# and loaded into kind. If the host cannot pull it, the nodes pull it themselves.
 set -euo pipefail
 # shellcheck source=lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -21,8 +26,10 @@ if [[ -z "${BACKSTAGE_IMAGE_REPOSITORY:-}" ]]; then
   log "building $image from backstage/ (several minutes the first time)"
   docker build -f "$REPO_ROOT/backstage/Dockerfile" -t "$image" "$REPO_ROOT"
 fi
-if docker image inspect "$image" >/dev/null 2>&1; then
+if docker image inspect "$image" >/dev/null 2>&1 || docker pull "$image"; then
   load_image "$image"
+else
+  log "could not pull $image on the host; the kind nodes will pull it"
 fi
 
 ns=backstage

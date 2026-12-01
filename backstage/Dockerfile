@@ -6,9 +6,11 @@
 #   docker build -f backstage/Dockerfile -t agent-substrate-demo/backstage .
 
 ARG NODE_VERSION=24
+# Multi-arch index digest of node:24-trixie-slim (amd64 and arm64). Update both together.
+ARG NODE_DIGEST=sha256:4d00acb4bcc42c454c4eb801526f7ad7f772ea3bd4fd168c5cc2e384abcbb9d4
 
 # ---- Stage 1: build ---------------------------------------------------------
-FROM node:${NODE_VERSION}-trixie-slim AS build
+FROM node:${NODE_VERSION}-trixie-slim@${NODE_DIGEST} AS build
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
@@ -34,15 +36,26 @@ RUN yarn tsc \
     && tar xzf packages/backend/dist/bundle.tar.gz -C packages/backend/dist/bundle
 
 # ---- Stage 2: runtime -------------------------------------------------------
-FROM node:${NODE_VERSION}-trixie-slim
+FROM node:${NODE_VERSION}-trixie-slim@${NODE_DIGEST}
 
 ARG LIKEC4_VERSION=1.61.1
 ARG MKDOCS_TECHDOCS_CORE_VERSION=1.7.1
 ARG MKDOCS_LIKEC4_VERSION=1.2.2
 
+ARG VERSION=dev
+ARG VCS_REF=unknown
+ARG BUILD_DATE=1970-01-01T00:00:00Z
+
 LABEL org.opencontainers.image.title="agent-substrate-demo/backstage" \
       org.opencontainers.image.description="Backstage with the agent remediation card and LikeC4 in TechDocs" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.revision="${VCS_REF}" \
+      org.opencontainers.image.created="${BUILD_DATE}" \
       org.opencontainers.image.source="https://github.com/alithya-oss/agent-substrate-demo" \
+      org.opencontainers.image.url="https://github.com/alithya-oss/agent-substrate-demo" \
+      org.opencontainers.image.documentation="https://github.com/alithya-oss/agent-substrate-demo/tree/main/backstage" \
+      org.opencontainers.image.authors="Alithya OSS" \
+      org.opencontainers.image.vendor="Alithya" \
       org.opencontainers.image.licenses="Apache-2.0"
 
 # TechDocs is generated in the container (runIn: local): mkdocs, the LikeC4
