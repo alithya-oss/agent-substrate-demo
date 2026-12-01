@@ -34,7 +34,6 @@ come back to the slide to fit the view again. In a slide:
 
 ```md
 <C4View id="self-healing-flow" height="420px" />
-<C4View id="self-healing-flow" variant="sequence" />  <!-- dynamic views only -->
 ```
 
 View ids: `context`, `containers`, `self-healing-flow`, `backstage-components`,

@@ -11,16 +11,6 @@ model {
       description 'Prometheus scrapes the microservices. Alertmanager fires alerts.'
       technology 'Prometheus, Alertmanager'
       style { icon ./icons/prometheus-icon-color.svg }
-
-      component prometheus 'Prometheus' {
-        description 'Scrapes the services. Rule ServiceMemoryLeak (working set over 60% of the limit for 1 min).'
-        style { icon ./icons/prometheus-icon-color.svg }
-      }
-      component alertmanager 'Alertmanager' {
-        description 'Routes alerts with a remediation label to the webhook of the agent.'
-        style { icon ./icons/prometheus-icon-color.svg }
-      }
-      prometheus -> alertmanager 'Fires ServiceMemoryLeak'
     }
 
     substrate = container 'Agent Substrate' {
@@ -28,7 +18,7 @@ model {
       technology 'Agent Substrate'
       style { icon bootstrap:cpu }
       component agent 'Remediation agent' {
-        description 'alert-receiver (namespace agent-demo). Diagnoses the alert and chooses a remediation strategy. Runs as a Deployment, not yet as an Agent Substrate actor.'
+        description 'Diagnoses the alert and chooses a remediation strategy.'
         style { icon bootstrap:robot }
       }
     }
@@ -63,14 +53,6 @@ model {
         description 'Suspend step released by a human for critical actions.'
         style { icon ./icons/argo-icon-color.svg }
       }
-      component server 'Argo Server' {
-        description 'API used by Backstage (--auth-mode=client): workflow status, resume, stop.'
-        style { icon ./icons/argo-icon-color.svg }
-      }
-      component controller 'Workflow controller' {
-        description 'Runs the workflow steps as pods with the remediator ServiceAccount.'
-        style { icon ./icons/argo-icon-color.svg }
-      }
     }
 
     workloads = container 'Demo microservices' {
@@ -91,11 +73,6 @@ model {
       orders -> catalog 'Depends on'
       orders -> payments 'Depends on'
     }
-  }
-
-  bedrock = external 'Amazon Bedrock' {
-    description 'llm mode only: Converse API, Claude Haiku, region ca-central-1.'
-    technology 'Converse API'
   }
 
   kubeApi = external 'Kubernetes API' {
@@ -125,12 +102,4 @@ model {
   demo.backstage.card -> demo.substrate.agent 'Reads reasoning'
   demo.backstage.card -> demo.argo 'Reads DAG status'
   demo.argo.templates -> demo.argo.approval 'Critical actions pause here'
-  demo.monitoring.alertmanager -> demo.substrate.agent 'POST /alert (webhook)'
-  demo.substrate.agent -> demo.monitoring.prometheus 'Queries the memory trend'
-  demo.substrate.agent -> bedrock 'Asks for a decision (llm mode)'
-  demo.substrate.agent -> kubeApi 'Writes the reasoning, submits the Workflow'
-  demo.backstage.card -> demo.argo.server 'Reads the DAG, resume / stop'
-  demo.backstage.card -> kubeApi 'Reads the reasoning ConfigMap'
-  demo.argo.server -> demo.argo.approval 'Resumes or stops human-approval'
-  demo.argo.controller -> kubeApi 'Runs the steps (kubectl rollout)'
 }

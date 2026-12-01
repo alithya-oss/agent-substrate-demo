@@ -1,14 +1,14 @@
 views {
   view context {
     title 'Context'
-    include sre, demo, kubeApi, bedrock
+    include sre, demo, kubeApi
     autoLayout TopBottom
   }
 
   view containers of demo {
     title 'Containers'
     include *
-    include kubeApi, sre, bedrock
+    include kubeApi, sre
     autoLayout LeftRight
   }
 
@@ -32,69 +32,19 @@ views {
     include demo.monitoring
   }
 
-  // Source of the steps: workspaces/agent/app/agent.py (handle_alert, decide) and
-  // workspaces/platform/manifests/remediation (rolling-restart, diagnose-and-restart).
-  // Shown as a diagram or as a sequence (dynamic-variant=sequence in TechDocs).
   dynamic view self-healing-flow {
     title 'Self-healing flow'
-    description 'Alert, agent, Backstage catalog, Prometheus, decision (policy or llm), Argo Workflow, human approval, restart of orders.'
+    description 'Alert, agent, Backstage catalog, Argo Workflow, human approval.'
     autoLayout TopBottom
 
-    demo.monitoring.prometheus -> demo.monitoring.alertmanager 'ServiceMemoryLeak firing on orders'
-    demo.monitoring.alertmanager -> demo.substrate.agent 'POST /alert' {
-      notes 'alert-receiver runs as a Deployment, not yet as an Agent Substrate actor.'
-    }
-    demo.substrate.agent -> kubeApi 'Creates ConfigMap incident-<id>-reasoning'
-    demo.substrate.agent -> demo.backstage.catalog 'Reads owner, dependsOn, runbook of orders'
-    demo.substrate.agent -> demo.monitoring.prometheus 'Working set now and 2 min ago, limit, restarts'
-    alt {
-      when 'AGENT_MODE=policy (default)' {
-        demo.substrate.agent -> demo.substrate.agent 'Policy table: ServiceMemoryLeak to rolling-restart'
-      }
-      else 'AGENT_MODE=llm' {
-        try {
-          demo.substrate.agent -> bedrock 'Converse, forced tool decide_remediation'
-          demo.substrate.agent -> demo.substrate.agent 'Validates the template against the allow-list'
-        } catch 'error, 20 s timeout, answer outside the list' {
-          demo.substrate.agent -> demo.substrate.agent 'Falls back to the policy table'
-        }
-      }
-    }
-    demo.substrate.agent -> kubeApi 'Submits Workflow (label app=orders, approval=required)'
-    demo.argo.controller -> kubeApi 'Watches the Workflow'
-    opt 'diagnose-and-restart (llm mode)' {
-      demo.argo.controller -> kubeApi 'collect-diagnostics: pods, logs, events'
-    }
-    demo.argo.controller -> demo.argo.approval 'Suspends at human-approval'
-    demo.backstage.card -> kubeApi 'Reads the reasoning ConfigMap'
-    demo.backstage.card -> demo.argo.server 'Reads the DAG, every 3 s'
-    sre -> demo.backstage.card 'Approve or Cancel'
-    alt {
-      when 'Approve' {
-        demo.backstage.card -> demo.argo.server 'resume human-approval'
-        demo.argo.server -> demo.argo.approval 'Resumes'
-        demo.argo.controller -> kubeApi 'restart: kubectl rollout restart deployment/orders'
-        kubeApi -> demo.workloads.orders 'Replaces the pod'
-        demo.argo.controller -> kubeApi 'verify: kubectl rollout status'
-      }
-      else 'Cancel' {
-        demo.backstage.card -> demo.argo.server 'stop'
-        demo.argo.server -> demo.argo.approval 'Stops the workflow (Failed), orders untouched'
-      }
-    }
-
-    include
-      sre,
-      demo.monitoring.prometheus,
-      demo.monitoring.alertmanager,
-      demo.substrate.agent,
-      demo.backstage.catalog,
-      bedrock,
-      demo.backstage.card,
-      demo.argo.server,
-      demo.argo.approval,
-      demo.argo.controller,
-      kubeApi,
-      demo.workloads.orders
+    demo.monitoring -> demo.substrate.agent 'ServiceMemoryLeak fires on orders'
+    demo.substrate.agent -> demo.backstage.catalog 'Find owner, dependencies, logs, runbooks'
+    demo.substrate.agent -> demo.argo.templates 'Submit pre-approved workflow'
+    demo.backstage.card -> demo.substrate.agent 'Show reasoning'
+    demo.argo.templates -> demo.argo.approval 'Critical action: wait for approval'
+    sre -> demo.backstage.card 'Approve / Cancel'
+    demo.backstage.card -> demo.argo.approval 'Release or abort'
+    demo.argo -> kubeApi 'Rolling restart / drain / heap dump'
+    kubeApi -> demo.workloads.orders 'Remediate'
   }
 }

@@ -74,10 +74,28 @@ Un seul cluster kind. Workspaces indépendants : platform, services, agent, back
 
 # Le flux de remédiation
 
-<C4View id="self-healing-flow" variant="sequence" height="455px" />
+<div class="grid grid-cols-[3fr_2fr] gap-6 items-center -mt-4">
+
+<C4View id="self-healing-flow" height="480px" />
+
+<div class="text-sm">
+
+1. `ServiceMemoryLeak` se déclenche sur `orders`.
+2. L'agent lit propriétaire, dépendances et runbook dans le catalogue.
+3. Il soumet un workflow pré-approuvé.
+4. La carte Backstage montre son raisonnement.
+5. L'action critique attend une approbation.
+6. Un humain approuve ou annule dans la carte.
+7. La carte libère ou arrête l'étape.
+8. Argo Workflows agit sur Kubernetes.
+9. `orders` est remédié.
+
+</div>
+
+</div>
 
 <!--
-~1 min 30. Diagramme de séquence tiré du code de l'agent et des workflows. Suivre de haut en bas : alerte, catalogue, Prometheus, décision (cadre alt : policy ou llm, avec repli), workflow suspendu, carte, Approve ou Cancel. Zoomer à la molette si besoin.
+~1 min. Suivre la flèche : alerte, agent, catalogue, workflow, approbation, remédiation.
 -->
 
 ---
