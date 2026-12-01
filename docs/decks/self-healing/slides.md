@@ -43,7 +43,7 @@ Peut-on laisser un agent faire ce travail **sans** lui confier `kubectl` ?
 | Rôle | Qui |
 | --- | --- |
 | Détecter | Prometheus et Alertmanager |
-| Raisonner, choisir une stratégie | L'agent (Agent Substrate) |
+| Raisonner, choisir une stratégie | L'agent, avec Amazon Bedrock en mode `llm` |
 | Connaître le service | Le catalogue Backstage |
 | Agir | Un Argo Workflow **pré-approuvé** |
 | Décider si l'action est critique | Un humain, dans Backstage |
@@ -60,14 +60,61 @@ L'agent ne lance aucune commande sur le cluster : il soumet un workflow d'une li
 
 <C4View id="context" height="400px" />
 
+<div class="text-sm mt-2">
+
+Seul système externe appelé par l'agent : **Amazon Bedrock** (mode `llm`, région `ca-central-1`).
+
+</div>
+
 ---
 
 # Conteneurs
 
 <C4View id="containers" height="420px" />
 
+<div class="text-sm mt-2">
+
+L'agent est le seul conteneur qui appelle Amazon Bedrock : appel Converse en HTTPS, outil forcé `decide_remediation`, clé dans le Secret `agent-demo/bedrock-credentials`.
+
+</div>
+
 <!--
 Un seul cluster kind. Workspaces indépendants : platform, services, agent, backstage.
+-->
+
+---
+
+# Le lab : un hôte Docker, un cluster kind
+
+<C4View id="lab-architecture" height="470px" />
+
+<!--
+~1 min. Diagramme dense : le montrer en plein écran (zoom à la molette). Un seul hôte, un cluster `agent-substrate-demo`, huit namespaces ; suivre le flux d'un incident. Bedrock (en bas) : clé du fichier `bedrock.env` hors dépôt, Secret `bedrock-credentials`, `envFrom` dans `alert-receiver`.
+-->
+
+---
+
+# Agent Substrate dans kind
+
+<div class="grid grid-cols-[3fr_2fr] gap-6 items-center">
+
+<C4View id="substrate-in-kind" height="400px" />
+
+<div class="text-sm">
+
+- `install-substrate.sh` suit le quickstart, version `v1.0.1` par défaut.
+- Il déploie le plan de contrôle, PostgreSQL et le stockage de snapshots dans `ate-system`.
+- Classes de sandbox : `gvisor` et `microvm`.
+- Test de fumée : l'exemple `counter` et le plugin `kubectl-ate`.
+- L'agent est un Deployment ordinaire, **à côté** de `ate-system`, sans lien avec lui.
+- Amazon Bedrock est appelé par l'agent, pas par le substrate.
+
+</div>
+
+</div>
+
+<!--
+~1 min. Être clair : l'agent n'est pas encore un acteur de l'Agent Substrate.
 -->
 
 ---
@@ -82,7 +129,7 @@ Un seul cluster kind. Workspaces indépendants : platform, services, agent, back
 
 1. `ServiceMemoryLeak` se déclenche sur `orders`.
 2. L'agent lit propriétaire, dépendances et runbook dans le catalogue.
-3. Il soumet un workflow pré-approuvé.
+3. Il décide : Amazon Bedrock en mode `llm`, table de politique en mode `policy` ou en repli. Puis il soumet un workflow pré-approuvé.
 4. La carte Backstage montre son raisonnement.
 5. L'action critique attend une approbation.
 6. Un humain approuve ou annule dans la carte.
@@ -147,7 +194,7 @@ acteur de l'Agent Substrate.
 
 En mode `llm`, toute erreur, tout délai (20 s) ou toute réponse hors liste retombe sur `policy`,
 et le raisonnement le dit. **`policy` reste le mode sûr pour la scène.** Le profil `ca.` garde
-les données au Canada.
+les données au Canada. Appel Converse en HTTPS avec un outil forcé `decide_remediation` : le modèle renvoie un choix, il n'exécute rien.
 
 </div>
 
@@ -174,6 +221,25 @@ human-approval, puis redémarrage et vérification, dans l'ordre du runbook.
 
 Carte **Self-healing** sur la page de `orders` : raisonnement de l'agent, DAG du workflow,
 boutons **Approve / Cancel**. Permission `agent-remediation.approve`, chaque décision est auditée.
+
+---
+
+# Livrer l'agent dans le cluster
+
+<C4View id="agent-delivery-pipeline" height="300px" />
+
+<div class="text-sm">
+
+- **Avant** : Prek (ShellCheck, Hadolint, yamllint, gitleaks, markdownlint), puis le workflow GitHub Actions `agent` : lint, tests unitaires, e2e sur kind.
+- **`task agent:up`** : build local, `kind load` sur chaque nœud, `kubectl apply -k`, configuration, `rollout restart`.
+- **`task agent:test`** : alerte synthétique, vérification de la ConfigMap de raisonnement et du workflow.
+- Pas de registre pour l'agent : l'image `alert-receiver-agent:dev` est chargée directement.
+
+</div>
+
+<!--
+~1 min. Contraste avec l'image Backstage, publiée sur GHCR.
+-->
 
 ---
 
