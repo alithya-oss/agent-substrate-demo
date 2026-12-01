@@ -96,5 +96,124 @@ class AgentTest(unittest.TestCase):
         self.assertEqual(self.kube.workflows, [])
 
 
+def tool_answer(template, diagnosis="Heap grows linearly.", strategy="Restart to free memory."):
+    return {"output": {"message": {"content": [{"toolUse": {
+        "name": "decide_remediation", "toolUseId": "t1",
+        "input": {"template": template, "diagnosis": diagnosis, "strategy": strategy}}}]}},
+        "usage": {"inputTokens": 400, "outputTokens": 80}}
+
+
+class LlmModeTest(unittest.TestCase):
+    """Bedrock is replaced by a fake `converse`; nothing leaves the process."""
+
+    def setUp(self):
+        f = tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=False)
+        f.write(CATALOG)
+        f.close()
+        self.addCleanup(os.unlink, f.name)
+        agent.CATALOG_FILE, agent.CATALOG_URL = f.name, ""
+        self.kube = FakeKube()
+        self.calls = []
+        saved = (agent.AGENT_MODE, agent.BEDROCK_REGION, agent.BEDROCK_MODEL_ID, agent.BEDROCK_TOKEN, agent.converse)
+        self.addCleanup(self._restore, saved)
+        agent.AGENT_MODE, agent.BEDROCK_REGION = "llm", "ca-central-1"
+        agent.BEDROCK_MODEL_ID, agent.BEDROCK_TOKEN = "ca.test-model", "not-a-real-token"
+
+    @staticmethod
+    def _restore(saved):
+        agent.AGENT_MODE, agent.BEDROCK_REGION, agent.BEDROCK_MODEL_ID, agent.BEDROCK_TOKEN, agent.converse = saved
+
+    def fake(self, answer=None, error=None):
+        def call(payload):
+            self.calls.append(payload)
+            if error:
+                raise error
+            return answer
+        agent.converse = call
+
+    def params(self):
+        (wf,) = self.kube.workflows
+        return wf["spec"]["workflowTemplateRef"]["name"], {p["name"]: p["value"] for p in wf["spec"]["arguments"]["parameters"]}
+
+    def test_llm_restart_keeps_human_approval(self):
+        self.fake(tool_answer("rolling-restart"))
+        agent.handle_alert(self.kube, ALERT)
+        template, params = self.params()
+        self.assertEqual(template, "rolling-restart")
+        self.assertEqual(params["approval"], "required")
+        steps = self.kube.reasoning()
+        self.assertIn("[llm ca.test-model, 400+80 tokens] Heap grows linearly.", [s["text"] for s in steps])
+        # The prompt carries the catalog facts and forces the tool.
+        (payload,) = self.calls
+        self.assertIn("group:default/platform-team", payload["messages"][0]["content"][0]["text"])
+        self.assertEqual(payload["toolConfig"]["toolChoice"], {"tool": {"name": "decide_remediation"}})
+
+    def test_llm_diagnostics_has_no_approval_parameter(self):
+        self.fake(tool_answer("collect-diagnostics"))
+        agent.handle_alert(self.kube, ALERT)
+        template, params = self.params()
+        self.assertEqual(template, "collect-diagnostics")
+        self.assertNotIn("approval", params)
+
+    def test_llm_none_escalates(self):
+        self.fake(tool_answer("none"))
+        self.assertIn("escalated", agent.handle_alert(self.kube, ALERT))
+        self.assertEqual(self.kube.workflows, [])
+
+    def test_template_outside_allow_list_falls_back_to_policy(self):
+        self.fake(tool_answer("delete-namespace"))
+        agent.handle_alert(self.kube, ALERT)
+        template, params = self.params()
+        self.assertEqual((template, params["approval"]), ("rolling-restart", "required"))
+        texts = [s["text"] for s in self.kube.reasoning()]
+        self.assertTrue(any("outside the allow-list" in t and "policy table" in t for t in texts))
+
+    def test_no_tool_call_falls_back(self):
+        self.fake({"output": {"message": {"content": [{"text": "restart it"}]}}})
+        agent.handle_alert(self.kube, ALERT)
+        self.assertEqual(self.params()[0], "rolling-restart")
+
+    def test_timeout_falls_back(self):
+        self.fake(error=TimeoutError("timed out"))
+        agent.handle_alert(self.kube, ALERT)
+        texts = [s["text"] for s in self.kube.reasoning()]
+        self.assertTrue(any(t.startswith("LLM unavailable (timed out)") for t in texts))
+        self.assertTrue(any(t.startswith("[policy]") for t in texts))
+
+    def test_http_error_falls_back_without_leaking_token(self):
+        import urllib.error
+        self.fake(error=urllib.error.HTTPError("https://x", 403, "Forbidden", {}, None))
+        agent.handle_alert(self.kube, ALERT)
+        dump = json.dumps(self.kube.reasoning())
+        self.assertIn("LLM unavailable (HTTP 403)", dump)
+        self.assertNotIn("not-a-real-token", dump)
+
+    def test_memory_trend_goes_to_reasoning_and_prompt(self):
+        values = {"now": 92.0, "2m ago": 31.5, "limit": 128.0, "restarts": 1.0}
+        def scalar(q):
+            if "offset 2m" in q:
+                return values["2m ago"] * 2**20 / 2**20
+            if "resource_limits" in q:
+                return values["limit"]
+            if "restarts" in q:
+                return values["restarts"]
+            return values["now"]
+        saved = (agent.prom_scalar, agent.PROMETHEUS_URL)
+        self.addCleanup(lambda: (setattr(agent, "prom_scalar", saved[0]), setattr(agent, "PROMETHEUS_URL", saved[1])))
+        agent.prom_scalar, agent.PROMETHEUS_URL = scalar, "http://prometheus.test"
+        self.fake(tool_answer("rolling-restart"))
+        agent.handle_alert(self.kube, ALERT)
+        texts = [s["text"] for s in self.kube.reasoning()]
+        self.assertIn("Prometheus: working set 31.5 MiB 2 min ago, 92.0 MiB now, limit 128.0 MiB, 1 restart(s).", texts)
+        self.assertIn('"working_set_mib_now": 92.0', self.calls[0]["messages"][0]["content"][0]["text"])
+
+    def test_missing_configuration_falls_back_without_call(self):
+        agent.BEDROCK_TOKEN = ""
+        self.fake(tool_answer("rolling-restart"))
+        agent.handle_alert(self.kube, ALERT)
+        self.assertEqual(self.calls, [])
+        self.assertEqual(self.params()[0], "rolling-restart")
+
+
 if __name__ == "__main__":
     unittest.main()

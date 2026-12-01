@@ -16,22 +16,60 @@ Optional real catalog: `CATALOG_URL=http://backstage.backstage.svc:7007 CATALOG_
 ## What the agent does for each firing alert
 
 1. Reads `component:default/orders` (annotation `catalog_entity` of the alert): owner, `dependsOn`, runbook link.
-2. Writes its reasoning step by step to ConfigMap `incident-<id>-reasoning`, key `reasoning.json` (`diagnosis`, `strategy`, `action`).
-3. Submits `rolling-restart` with `approval=required`. The workflow carries the label from the
-   catalog annotation `argoworkflows.argoproj.io/workflow-selector` (`app=orders`, default `app=<name>`) and
-   `agent-substrate.io/incident=<id>`. It stops at the suspend step `human-approval`.
+2. Reads the memory trend of the alerting pod in Prometheus (`PROMETHEUS_URL`): working set now and 2 min ago,
+   limit, restarts, projected minutes to the limit.
+3. Decides (see the two modes below) and writes its reasoning step by step to ConfigMap
+   `incident-<id>-reasoning`, key `reasoning.json` (`diagnosis`, `strategy`, `action`). Each decision step
+   says where it comes from: `[policy]` or `[llm <model>, <input>+<output> tokens]`.
+4. Submits the chosen WorkflowTemplate. The workflow carries the label from the catalog annotation
+   `argoworkflows.argoproj.io/workflow-selector` (`app=orders`, default `app=<name>`) and
+   `agent-substrate.io/incident=<id>`. Restarts stop at the suspend step `human-approval`.
 
 The same alert (fingerprint and start time) never creates a second workflow. Target namespaces are
-limited to `ALLOWED_TARGET_NAMESPACES` (`shop`), and only policy-listed templates can be submitted.
-The agent never runs kubectl, and its Role grants nothing in `shop`.
+limited to `ALLOWED_TARGET_NAMESPACES` (`shop`). The agent never runs kubectl, and its Role grants
+nothing in `shop`.
+
+## Two decision modes (`AGENT_MODE`)
+
+| | `policy` (default) | `llm` |
+| --- | --- | --- |
+| Who decides | Fixed table: `ServiceMemoryLeak` to `rolling-restart` | Amazon Bedrock, Converse API, forced tool call `decide_remediation` |
+| Choices | `rolling-restart` | `rolling-restart`, `collect-diagnostics`, `diagnose-and-restart`, or `none` (escalate) |
+| Approval level | Fixed by the agent (`TEMPLATES` in `agent.py`) | Same: the model cannot change it |
+| On stage | Deterministic | Varies between runs; any error, timeout (20 s), or answer outside the allow-list falls back to `policy`, and the reasoning says so |
+
+Pre-approved WorkflowTemplates (`platform/manifests/remediation`):
+
+| Template | Approval | Steps |
+| --- | --- | --- |
+| `rolling-restart` | required | `human-approval`, restart, verify |
+| `collect-diagnostics` | none (read-only) | pod status, logs, events |
+| `diagnose-and-restart` | required | collect-diagnostics, `human-approval`, restart, verify (the order of `services/runbooks/memory-leak.md`) |
+
+### Enabling `llm`
+
+```bash
+AGENT_MODE=llm task up     # or: AGENT_MODE=llm demo/rehearse.sh up
+```
+
+`scripts/up.sh` reads `BEDROCK_ENV_FILE` (default `~/.config/agent-substrate-demo/bedrock.env`, mode `600`,
+outside the repository) with `AWS_REGION`, `BEDROCK_MODEL_ID` and `AWS_BEARER_TOKEN_BEDROCK` (a Bedrock API
+key), and turns it into Secret `agent-demo/bedrock-credentials`, loaded with `envFrom`. `AGENT_MODE=policy`
+deletes that Secret. No IAM access key reaches the pod. The call is plain HTTPS with the bearer token,
+without an AWS SDK.
+
+Demo setup: model `ca.anthropic.claude-haiku-5-5` in `ca-central-1` (the `ca.` inference profile keeps data
+in Canada), IAM user `agent-substrate-demo-bedrock` limited to that model, 7-day key. A call costs about
+1,300 input and 300 output tokens.
 
 ## Real and simulated
 
 | Part | Status |
 | --- | --- |
-| Prometheus rule, Alertmanager route, webhook call | Real (verified on kind: alert fired, receiver created the workflow) |
+| Prometheus rule, Alertmanager route, webhook call | Real |
+| Catalog read | Real when `CATALOG_URL` is set (`Catalog (backstage)`), else from `services/catalog-info.yaml` (`Catalog (file)`) |
+| Memory trend | Real (Prometheus) |
+| Diagnosis and strategy | `policy`: fixed table. `llm`: real Bedrock call, validated against the allow-list |
 | Argo workflow submission, label, suspend at `human-approval` | Real |
 | Reasoning ConfigMap | Real (Agent Substrate v1.0.1 has no reasoning API) |
-| Catalog read | Real when `CATALOG_URL` is set. Otherwise simulated from `services/catalog-info.yaml` (`catalog-fallback` ConfigMap); the reasoning states `Catalog (file)` or `Catalog (backstage)` |
-| Diagnosis and strategy | Simulated: a fixed policy table (`ServiceMemoryLeak` to `rolling-restart`), no LLM |
-| Running on Agent Substrate | Not done. The agent is a plain Deployment, not an actor on the substrate. Packaging it as an actor needs a template and image for the substrate runtime |
+| Running on Agent Substrate | Not done: the agent is a plain Deployment, not an actor |
