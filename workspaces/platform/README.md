@@ -100,7 +100,7 @@ Verify the provenance and the SBOM of a published image with `docker buildx imag
 `install-backstage.sh` creates Secret `backstage/backstage-demo-tokens`, never written to the repository:
 
 - `ARGO_WORKFLOWS_TOKEN`: copy of the `backstage` ServiceAccount token (`remediation/backstage-token`).
-- `AGENT_CATALOG_TOKEN`: random static token (`openssl rand`), kept across reinstalls, restricted to `catalog.entity.read`. `demo/rehearse.sh up` copies it into `agent-demo/catalog-token` as the agent `CATALOG_TOKEN`, with `CATALOG_URL=http://backstage.backstage.svc.cluster.local:7007`.
+- `AGENT_CATALOG_TOKEN`: random static token (`openssl rand`), kept across reinstalls, restricted to `catalog.entity.read`. `task ate:up` copies it into `agent-demo/catalog-token` as the agent `CATALOG_TOKEN`, with `CATALOG_URL=http://backstage.backstage.svc.cluster.local:7007`.
 
 ## Demo-only settings
 

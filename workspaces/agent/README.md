@@ -49,7 +49,7 @@ Pre-approved WorkflowTemplates (`workspaces/platform/manifests/remediation`):
 ### Enabling `llm`
 
 ```bash
-AGENT_MODE=llm task up     # or: AGENT_MODE=llm demo/rehearse.sh up
+AGENT_MODE=llm task up     # or, whole demo: AGENT_MODE=llm task ate:up
 ```
 
 `scripts/up.sh` reads `BEDROCK_ENV_FILE` (default `~/.config/agent-substrate-demo/bedrock.env`, mode `600`,

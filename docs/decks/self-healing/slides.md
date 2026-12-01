@@ -195,7 +195,7 @@ boutons **Approve / Cancel**. Permission `agent-remediation.approve`, chaque dé
 
 <div class="mt-3 text-xs opacity-70">
 
-Capture prise sur le cluster kind de la répétition (`demo/`, 30/11).
+Capture prise sur le cluster kind de la répétition (`task ate:run`, 30/11).
 
 </div>
 
@@ -255,9 +255,9 @@ diagnostic), `orders` remplacé à 160 s. Un autre passage peut choisir autremen
 
 # Démo en direct
 
-Répétée de bout en bout sur kind le 30/11 (`demo/`, `task up` puis `task run`), en mode `policy`, le mode prévu pour la scène.
+Répétée de bout en bout sur kind le 30/11 (`task ate:up` puis `task ate:run`), en mode `policy`, le mode prévu pour la scène.
 
-| Étape | Temps depuis le lancement de `task run` |
+| Étape | Temps depuis le lancement de `task ate:run` |
 | --- | --- |
 | `ServiceMemoryLeak` passe en `firing` | **191 s** |
 | Workflow soumis et suspendu sur `human-approval` | **192 s** (1 s après l'alerte) |
@@ -265,13 +265,13 @@ Répétée de bout en bout sur kind le 30/11 (`demo/`, `task up` puis `task run`
 
 <div class="mt-4 text-sm">
 
-L'heure de l'alerte varie avec l'âge du pod `orders` au lancement de `task run` (149 s lors d'une autre exécution) :
+L'heure de l'alerte varie avec l'âge du pod `orders` au lancement de `task ate:run` (149 s lors d'une autre exécution) :
 la fuite est de 512 KiB/s et l'alerte se déclenche à 60 % de 128Mi pendant 1 min.
 
 </div>
 
 <!--
-~4 à 5 min. Lancer task run environ 3 min avant cette slide, ou ALERT=synthetic task run pour une alerte immédiate.
+~4 à 5 min. Lancer task ate:run environ 3 min avant cette slide, ou ALERT=synthetic task ate:run pour une alerte immédiate.
 Plan B si la démo échoue : revenir aux deux slides « Sur kind » (captures de la répétition).
 -->
 

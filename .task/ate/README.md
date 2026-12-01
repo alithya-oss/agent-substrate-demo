@@ -1,19 +1,21 @@
-# Demo rehearsal
+# Demo commands (`task ate:*`)
 
-One kind cluster with everything, then the scenario with timings.
+One kind cluster with everything, then the scenario with timings. Run from the repository root:
 
 ```bash
-task up                 # platform (Substrate, kube-prometheus, Argo, Backstage), services, agent
-task run                # real alert, about 2.5 to 3.5 min after the orders pod starts
-ALERT=synthetic task run                    # immediate, for a quick check
-ALERT=synthetic DECISION=cancel task run    # Cancel path
-task down
+task ate:up                 # platform (Substrate, kube-prometheus, Argo, Backstage), services, agent
+task ate:run                # real alert, about 1.5 to 3.5 min after the orders pod starts
+ALERT=synthetic task ate:run                    # immediate, for a quick check
+ALERT=synthetic DECISION=cancel task ate:run    # Cancel path
+AGENT_MODE=llm task ate:up                      # agent decides with Amazon Bedrock
+task ate:status             # what runs on the cluster
+task ate:down
 ```
 
 `task run` waits for `ServiceMemoryLeak` to fire, prints the agent reasoning from
 `incident-<id>-reasoning`, then clicks **Approve** (or **Cancel**) on the Backstage card of
-`orders` in headless Chromium (`demo/card.mjs`, Playwright container) and saves
-`card-pending.png` and `card-after.png` to `demo/out/`. `APPROVE_VIA=api` calls the Argo
+`orders` in headless Chromium (`.task/ate/card.mjs`, Playwright container) and saves
+`card-pending.png` and `card-after.png` to `.task/ate/out/`. `APPROVE_VIA=api` calls the Argo
 API directly instead. With `approve` it checks that the workflow succeeded and the orders
 pod was replaced.
 

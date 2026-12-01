@@ -19,9 +19,9 @@ includes:
   backstage:
     taskfile: workspaces/backstage/Taskfile.yml
     dir: workspaces/backstage
-  demo:
-    taskfile: demo/Taskfile.yml
-    dir: demo
+  ate:
+    taskfile: .task/ate/Taskfile.yml
+    dir: .task/ate
 
 tasks:
   default:

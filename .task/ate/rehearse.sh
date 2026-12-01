@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Rehearsal of the demo on kind: alert -> agent -> suspended workflow -> approval -> restart.
 #
-#   demo/rehearse.sh up        build the whole stack (platform, services, agent)
-#   demo/rehearse.sh run       play the scenario, with timings
-#   demo/rehearse.sh down      delete the cluster
+#   task ate:up     (.task/ate/rehearse.sh up)     build the whole stack (platform, services, agent)
+#   task ate:run    (.task/ate/rehearse.sh run)    play the scenario, with timings
+#   task ate:down   (.task/ate/rehearse.sh down)   delete the cluster
 #
 # Environment:
 #   CLUSTER_NAME   kind cluster name (default: agent-substrate-demo)
@@ -11,20 +11,21 @@
 #   ALERT          real | synthetic. real waits for the Prometheus alert (about 3 min after
 #                  the leak starts), synthetic posts an Alertmanager payload (default: real)
 #   DECISION       approve | cancel (default: approve)
-#   AGENT_MODE     policy | llm (Amazon Bedrock, see agent/README.md), read by "up" (default: policy)
+#   AGENT_MODE     policy | llm (Amazon Bedrock, see workspaces/agent/README.md), read by "up" (default: policy)
 #   APPROVE_VIA    card | api. card clicks the button of the Backstage card in headless
 #                  Chromium (Playwright container) and saves screenshots to OUT;
 #                  api calls the Argo API like the card backend does (default: card)
-#   OUT            screenshot directory (default: demo/out)
+#   OUT            screenshot directory (default: .task/ate/out)
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(cd "$HERE/../.." && pwd)"
 CLUSTER_NAME="${CLUSTER_NAME:-agent-substrate-demo}"
 STACK="${STACK:-substrate monitoring argo backstage}"
 ALERT="${ALERT:-real}"
 DECISION="${DECISION:-approve}"
 APPROVE_VIA="${APPROVE_VIA:-card}"
-OUT="${OUT:-$ROOT/demo/out}"
+OUT="${OUT:-$HERE/out}"
 PLAYWRIGHT_IMAGE="${PLAYWRIGHT_IMAGE:-mcr.microsoft.com/playwright:v1.65.1-noble}"
 export CLUSTER_NAME STACK
 K=(kubectl --context "kind-$CLUSTER_NAME")
@@ -74,7 +75,7 @@ decide_with_card() {
   wait_for "Backstage port-forward" 60 curl -sf "http://127.0.0.1:$port/.backstage/health/v1/readiness"
   # --userns=host: --network host is refused on Docker daemons with userns-remap.
   docker run --rm --userns=host --network host --ipc host \
-    -v "$ROOT/demo/card.mjs:/work/card.mjs:ro" -v "$OUT:/out" \
+    -v "$HERE/card.mjs:/work/card.mjs:ro" -v "$OUT:/out" \
     -e BASE_URL="http://127.0.0.1:$port" -e OUT=/out -e DECISION="$DECISION" \
     -w /work "$PLAYWRIGHT_IMAGE" \
     bash -c 'npm init -y >/dev/null && npm install --silent --no-audit --no-fund playwright@1.65.1 >/dev/null && node card.mjs'
