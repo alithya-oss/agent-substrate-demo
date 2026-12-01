@@ -127,7 +127,7 @@ Source : documentation officielle du substrate (`README.md`, `docs/concepts/arch
 4. Fournisseur d'identifiants `k8s.io` et ingress limité à une identité SPIFFE.
 5. Test de fumée : exemple `counter` et plugin `kubectl-ate`.
 
-L'agent est un Deployment ordinaire, **à côté** de `ate-system`, sans lien avec lui. Amazon Bedrock est appelé par l'agent, pas par le substrate.
+L'agent est un <K8sIcon name="deploy" />Deployment ordinaire, **à côté** de <K8sIcon name="ns" />`ate-system`, sans lien avec lui. Amazon Bedrock est appelé par l'agent, pas par le substrate.
 
 </div>
 
@@ -193,6 +193,12 @@ L'agent est un Deployment ordinaire, **à côté** de `ate-system`, sans lien av
 
 <C4View id="workloads" height="300px" />
 
+<div class="mt-2">
+
+<K8sIcon name="ns" />`shop` · <K8sIcon name="deploy" />Deployment `orders` · <K8sIcon name="pod" />pod, limite 128Mi
+
+</div>
+
 - `orders` fuit **512 KiB/s** (`LEAK_BYTES_PER_SEC`).
 - Limite mémoire : **128Mi**, atteinte en environ **3 minutes**.
 - Alerte `ServiceMemoryLeak`. Runbook : `workspaces/services/runbooks/memory-leak.md`.
@@ -203,7 +209,7 @@ L'agent est un Deployment ordinaire, **à côté** de `ate-system`, sans lien av
 
 1. Reçoit l'alerte d'Alertmanager (`POST /alert`, namespace `agent-demo`).
 2. Lit `component:default/orders` dans le catalogue : propriétaire, `dependsOn`, runbook.
-3. Écrit son raisonnement, étape par étape : ConfigMap `incident-<id>-reasoning`.
+3. Écrit son raisonnement, étape par étape : <K8sIcon name="cm" />ConfigMap `incident-<id>-reasoning`.
 4. Soumet un workflow pré-approuvé avec `approval=required`, label `app=orders`.
 
 Le workflow s'arrête sur l'étape `human-approval`.
@@ -224,7 +230,7 @@ acteur de l'Agent Substrate.
 
 - `rolling-restart` : `human-approval` (suspend), puis `restart`, puis `verify`.
 - `diagnose-and-restart` (mode `llm`) : `pods`, `logs`, `events`, puis `human-approval`, `restart`, `verify`.
-- Le ServiceAccount de Backstage peut `resume` et `stop`, pas soumettre ni supprimer.
+- Le <K8sIcon name="sa" />ServiceAccount de Backstage peut `resume` et `stop`, pas soumettre ni supprimer.
 
 ---
 
@@ -284,7 +290,7 @@ Plan B si la démo échoue : aller aux slides d'annexe « Sur kind » (captures 
 
 - L'agent propose, un workflow pré-approuvé exécute, un humain décide, quel que soit le mode.
 - Le catalogue Backstage donne à l'agent le contexte du service.
-- Les droits sont étroits : l'agent ne touche pas `shop`, Backstage ne peut que reprendre ou arrêter.
+- Les droits sont étroits : l'agent ne touche pas <K8sIcon name="ns" />`shop`, Backstage ne peut que reprendre ou arrêter.
 - Tout est en code : workflows, RBAC, diagrammes LikeC4, ce deck.
 
 Dépôt : `github.com/alithya-oss/agent-substrate-demo`
@@ -317,7 +323,7 @@ layout: center
 
 - **Avant** : Prek (ShellCheck, Hadolint, yamllint, gitleaks, markdownlint), puis le workflow GitHub Actions `agent` : lint, tests unitaires, e2e sur kind.
 - **`task agent:up`** : build local, `kind load` sur chaque nœud, `kubectl apply -k`, configuration, `rollout restart`.
-- **`task agent:test`** : alerte synthétique, vérification de la ConfigMap de raisonnement et du workflow.
+- **`task agent:test`** : alerte synthétique, vérification de la <K8sIcon name="cm" />ConfigMap de raisonnement et du workflow.
 - Pas de registre pour l'agent : l'image `alert-receiver-agent:dev` est chargée directement.
 
 </div>

@@ -45,6 +45,23 @@ The full LikeC4 viewer (`likec4 build` of the same model) is generated into
 first, and shown in an `<iframe src="./viewer/index.html">`. Keys and wheel
 events stay in the frame: click outside it to drive the slides again.
 
+## Kubernetes icons
+
+`<K8sIcon name="deploy" />` (`shared/components/K8sIcon.vue`) shows the
+unlabeled SVG of a Kubernetes resource next to its name in a slide. The nine SVG files
+in `self-healing/public/k8s-icons/` (`ns`, `deploy`, `pod`, `svc`, `cm`,
+`secret`, `sa`, `netpol`, `role`) are copied unchanged from
+`icons/svg/resources/unlabeled/` of
+[kubernetes/community](https://github.com/kubernetes/community/tree/main/icons)
+(commit `8d2d0bd`). Nothing is loaded from the network at run time. The LikeC4
+views keep their own CNCF icons.
+
+Attribution: "Kubernetes Icons Set" © The Kubernetes Authors, licensed under
+Apache-2.0 or CC-BY-4.0; used here under CC-BY-4.0
+(<https://creativecommons.org/licenses/by/4.0/>), unmodified. The Kubernetes
+logo is a registered trademark of The Linux Foundation; its use is subject to
+the [Trademark Usage Guidelines](https://www.linuxfoundation.org/trademark-usage/).
+
 ## Publication on GitHub Pages
 
 The workflow `.github/workflows/decks-pages.yml` builds `self-healing` with
