@@ -72,6 +72,40 @@ Un seul cluster kind. Workspaces indépendants : platform, services, agent, back
 
 ---
 
+# Le lab : un hôte Docker, un cluster kind
+
+<C4View id="lab-architecture" height="470px" />
+
+<!--
+~1 min. Diagramme dense : le montrer en plein écran (zoom à la molette). Un seul hôte, un cluster `agent-substrate-demo`, huit namespaces ; suivre le flux d'un incident.
+-->
+
+---
+
+# Agent Substrate dans kind
+
+<div class="grid grid-cols-[3fr_2fr] gap-6 items-center">
+
+<C4View id="substrate-in-kind" height="400px" />
+
+<div class="text-sm">
+
+- `install-substrate.sh` suit le quickstart, version `v1.0.1` par défaut.
+- Il déploie le plan de contrôle, PostgreSQL et le stockage de snapshots dans `ate-system`.
+- Classes de sandbox : `gvisor` et `microvm`.
+- Test de fumée : l'exemple `counter` et le plugin `kubectl-ate`.
+- L'agent est un Deployment ordinaire, **à côté** de `ate-system`, sans lien avec lui.
+
+</div>
+
+</div>
+
+<!--
+~1 min. Être clair : l'agent n'est pas encore un acteur de l'Agent Substrate.
+-->
+
+---
+
 # Le flux de remédiation
 
 <div class="grid grid-cols-[3fr_2fr] gap-6 items-center -mt-4">
@@ -174,6 +208,25 @@ human-approval, puis redémarrage et vérification, dans l'ordre du runbook.
 
 Carte **Self-healing** sur la page de `orders` : raisonnement de l'agent, DAG du workflow,
 boutons **Approve / Cancel**. Permission `agent-remediation.approve`, chaque décision est auditée.
+
+---
+
+# Livrer l'agent dans le cluster
+
+<C4View id="agent-delivery-pipeline" height="300px" />
+
+<div class="text-sm">
+
+- **Avant** : Prek (ShellCheck, Hadolint, yamllint, gitleaks, markdownlint), puis le workflow GitHub Actions `agent` : lint, tests unitaires, e2e sur kind.
+- **`task agent:up`** : build local, `kind load` sur chaque nœud, `kubectl apply -k`, configuration, `rollout restart`.
+- **`task agent:test`** : alerte synthétique, vérification de la ConfigMap de raisonnement et du workflow.
+- Pas de registre pour l'agent : l'image `alert-receiver-agent:dev` est chargée directement.
+
+</div>
+
+<!--
+~1 min. Contraste avec l'image Backstage, publiée sur GHCR.
+-->
 
 ---
 
