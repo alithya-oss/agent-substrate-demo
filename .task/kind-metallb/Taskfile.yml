@@ -1,0 +1,46 @@
+version: "3"
+
+# MetalLB on a kind cluster (WSL2): LoadBalancer services get an IP from the kind Docker network.
+# Override on the command line or in the environment, e.g.
+#   METALLB_VERSION=v0.16.2 task kind-metallb:setup
+# Variables: METALLB_VERSION, KIND_CLUSTER_NAME (Docker network of kind),
+# IP_POOL_START_OFFSET, IP_POOL_END_OFFSET.
+# kubectl uses the current context.
+# Scripts read these from the environment; Task passes it through.
+tasks:
+  default:
+    desc: List all available tasks
+    cmds: [task --list]
+  setup:
+    desc: Install MetalLB and automatically configure IPAddressPool for kind on WSL2
+    deps: [check-prereqs]
+    cmds:
+      - task: install-metallb
+      - task: wait-metallb
+      - task: configure-metallb
+      - task: status
+  check-prereqs:
+    desc: Verify required CLI tools and kind Docker network exist
+    silent: true
+    cmds: [scripts/check-prereqs.sh]
+  install-metallb:
+    desc: Apply MetalLB native manifests to the kind cluster
+    cmds: [scripts/install.sh]
+  wait-metallb:
+    desc: Wait for MetalLB controller and speaker pods to become Ready
+    cmds: [scripts/wait.sh]
+  configure-metallb:
+    desc: Dynamically detect the kind Docker subnet and apply IPAddressPool & L2Advertisement
+    cmds: [scripts/configure.sh]
+  test-lb:
+    desc: Deploy a sample nginx LoadBalancer service and verify reachability from WSL2
+    cmds: [scripts/test-lb.sh]
+  cleanup-test:
+    desc: Remove the sample nginx LoadBalancer service and deployment
+    cmds: [scripts/cleanup-test.sh]
+  status:
+    desc: Show MetalLB pods, IPAddressPools, and LoadBalancer services
+    cmds: [scripts/status.sh]
+  teardown:
+    desc: Remove MetalLB configuration and installation from the cluster
+    cmds: [scripts/teardown.sh]

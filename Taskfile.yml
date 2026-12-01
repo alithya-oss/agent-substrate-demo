@@ -22,6 +22,9 @@ includes:
   ate:
     taskfile: .task/ate/Taskfile.yml
     dir: .task/ate
+  kind-metallb:
+    taskfile: .task/kind-metallb/Taskfile.yml
+    dir: .task/kind-metallb
 
 tasks:
   default:
