@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Create the kind cluster with Agent Substrate (its quickstart), then the rest of the stack.
-# Use STACK="substrate monitoring argo backstage" to install a subset.
+# Use STACK="substrate metallb monitoring argo backstage" to install a subset.
 set -euo pipefail
 # shellcheck source=lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
-STACK="${STACK:-substrate monitoring argo backstage}"
+STACK="${STACK:-substrate metallb monitoring argo backstage}"
 need docker; need kubectl; need helm
 
 if [[ " $STACK " != *" substrate "* ]]; then

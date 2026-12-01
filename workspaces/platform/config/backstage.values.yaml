@@ -16,6 +16,8 @@ backstage:
       value: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
   # ARGO_WORKFLOWS_TOKEN and AGENT_CATALOG_TOKEN, created by install-backstage.sh.
   extraEnvVarsSecrets: [backstage-demo-tokens]
+  # APP_CONFIG_app_baseUrl and APP_CONFIG_backend_baseUrl, created by install-backstage.sh.
+  extraEnvVarsCM: [backstage-demo-urls]
   # Wait for PostgreSQL. If the backend starts first, its startup fails
   # (ECONNREFUSED on 5432) but the process keeps running: liveness stays 200 and
   # readiness 503 forever, so Kubernetes never restarts it. Uses the same image (node).

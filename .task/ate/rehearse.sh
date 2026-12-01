@@ -7,7 +7,7 @@
 #
 # Environment:
 #   CLUSTER_NAME   kind cluster name (default: agent-substrate-demo)
-#   STACK          platform components (default: "substrate monitoring argo backstage")
+#   STACK          platform components (default: "substrate metallb monitoring argo backstage")
 #   ALERT          real | synthetic. real waits for the Prometheus alert (about 3 min after
 #                  the leak starts), synthetic posts an Alertmanager payload (default: real)
 #   DECISION       approve | cancel (default: approve)
@@ -24,7 +24,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 CLUSTER_NAME="${CLUSTER_NAME:-agent-substrate-demo}"
-STACK="${STACK:-substrate monitoring argo backstage}"
+STACK="${STACK:-substrate metallb monitoring argo backstage}"
 ALERT="${ALERT:-real}"
 DECISION="${DECISION:-approve}"
 APPROVE_VIA="${APPROVE_VIA:-card}"

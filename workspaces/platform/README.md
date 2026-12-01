@@ -1,6 +1,6 @@
 # Platform workspace
 
-kind cluster with Agent Substrate, kube-prometheus-stack, Argo Workflows and Backstage.
+kind cluster with Agent Substrate, MetalLB, kube-prometheus-stack, Argo Workflows and Backstage.
 It runs without the services workspace.
 
 ```bash
@@ -22,6 +22,34 @@ TESTS="monitoring argo rbac" task test
 | kube-prometheus-stack | Helm, values in `config/` | `monitoring` |
 | Argo Workflows | Helm, workflows run in `remediation` | `argo`, `remediation` |
 | Backstage | Official Helm chart running the demo image of `workspaces/backstage/` (agent card, LikeC4 TechDocs, demo catalog). `install-backstage.sh` builds it and loads it into kind. Set `BACKSTAGE_IMAGE_REPOSITORY` and `BACKSTAGE_IMAGE_TAG` to use a prebuilt image instead. | `backstage` |
+| MetalLB | `scripts/install-metallb.sh` runs the `kind-metallb` scripts of the repository (`.task/kind-metallb`): pools from the kind Docker network. | `metallb-system` |
+
+## LoadBalancer addresses
+
+With `metallb` in `STACK` (the default), Prometheus, Argo Workflows and Backstage are
+`LoadBalancer` Services with a fixed address in the `kind-fixed` pool (`x.y.255.200-209`,
+never assigned automatically), where `x.y` is the prefix of the kind Docker network:
+
+| Service | Address | Offset variable | Static NodePort |
+| --- | --- | --- | --- |
+| Prometheus | `http://x.y.255.201:9090` | `PROMETHEUS_LB_OFFSET` | `32090` (`PROMETHEUS_NODE_PORT`) |
+| Argo Workflows server | `http://x.y.255.202:2746` | `ARGO_LB_OFFSET` | `32046` (`ARGO_NODE_PORT`) |
+| Backstage | `http://x.y.255.203:7007` | `BACKSTAGE_LB_OFFSET` | `32007` (`BACKSTAGE_NODE_PORT`) |
+
+The NodePorts answer on the kind node address (`docker inspect` the control-plane container).
+Backstage sets its NodePort through the chart (`service.nodePorts.backend`); the Prometheus
+and Argo charts only template `nodePort` for `type: NodePort`, so the install scripts patch
+those two Services after Helm.
+
+`task kind-metallb:status` lists them. The addresses are reachable from the Docker host
+(WSL2) only. Without MetalLB (for instance `STACK="monitoring argo"` in CI) the Services stay
+`ClusterIP`; use `kubectl port-forward`.
+
+Backstage `app.baseUrl` and `backend.baseUrl` point at the static NodePort,
+`http://localhost:32007` (set `BACKSTAGE_BASE_URL` to change it), through ConfigMap
+`backstage/backstage-demo-urls` (`APP_CONFIG_*` variables). Without MetalLB they stay
+`http://localhost:7007`. Both share an origin, so the frontend also works from another origin
+(the LoadBalancer address, a port-forward): it replaces them with the origin of the page.
 
 ## Remediation contract
 
