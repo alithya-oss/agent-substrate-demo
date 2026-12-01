@@ -14,12 +14,15 @@ task down
 Optional real catalog: `CATALOG_URL=http://backstage.backstage.svc:7007 CATALOG_TOKEN=<static backend token> task up`.
 
 ## Runtimes (`AGENT_RUNTIME`)
+
 `deployment` (default) runs the agent as a plain Deployment. `actor` is opt-in: the agent runs as an Agent
 Substrate actor (`agent-demo/alert-receiver`, sandbox class `gvisor`), suspended until an alert wakes it.
+
 ```bash
 AGENT_RUNTIME=actor CATALOG_URL=http://backstage.backstage.svc.cluster.local:7007 CATALOG_TOKEN=<token> task up
 AGENT_RUNTIME=actor task test    # suspends the actor, posts the alert, asserts SUSPENDED -> RUNNING
 ```
+
 Path: Alertmanager, Service `alert-receiver` (same name and port, now fronting `alert-relay`), `atenet-router`
 over mTLS (the relay sets `ate-target-actor` from its own configuration), actor. The actor has no
 ServiceAccount token: its outbound calls go through the egress gateway, which allows Prometheus, Backstage
@@ -28,10 +31,13 @@ and `agent-kube-proxy` (a narrow proxy: ConfigMaps, Workflows and WorkflowTempla
 and the Bedrock key from Secrets, so neither is in the template or the actor. Manifests: `k8s/actor/`.
 Needs `kubectl-ate` (`~/go/bin`), `CATALOG_URL` and `CATALOG_TOKEN`, and two admin decisions that `scripts/up-actor.sh`
 checks and does not apply:
+
 1. Router allowlist: `SUBSTRATE_EXTRA_INGRESS_SPIFFE_IDS=spiffe://cluster.local/ns/agent-demo/sa/alert-relay SUBSTRATE_SANDBOX_CLASSES=gvisor workspaces/platform/scripts/install-substrate.sh`.
 2. Credential grant: in `ate-system/k8s-credential-provider-namespace-policy` set `policies: [{atespace: agent-demo, allowedNamespaces: [agent-demo]}]`, then `kubectl -n ate-system rollout restart deployment/k8s-credential-provider`.
+
 `task up` without `AGENT_RUNTIME=actor` removes the actor objects; `task down` removes both runtimes.
 The `microvm` class is not used: Docker runs with `userns-remap` on the reference host, which breaks the microVM asset upload.
+
 ## What the agent does for each firing alert
 
 1. Reads `component:default/orders` (annotation `catalog_entity` of the alert): owner, `dependsOn`, runbook link.
