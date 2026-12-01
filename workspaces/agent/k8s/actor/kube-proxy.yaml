@@ -1,0 +1,63 @@
+# The actor has no ServiceAccount token, and the egress gateway cannot validate the API server
+# certificate. The actor reaches the Kubernetes API through this narrow proxy, which runs as the
+# existing ServiceAccount `agent` (RBAC in remediation unchanged) and allows only ConfigMaps,
+# Workflows and WorkflowTemplates of the namespace remediation.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-kube-proxy
+  namespace: agent-demo
+  labels: {app.kubernetes.io/name: agent-kube-proxy}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: agent-kube-proxy}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: agent-kube-proxy}
+    spec:
+      serviceAccountName: agent
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: kube-proxy
+          image: alert-receiver-agent:dev
+          imagePullPolicy: IfNotPresent
+          command: [python, /app/kubeproxy.py]
+          env:
+            - {name: PORT, value: "8081"}
+            - {name: WORKFLOW_NAMESPACE, value: remediation}
+          ports:
+            - {name: http, containerPort: 8081}
+          readinessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 5}
+          livenessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 10}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 100m, memory: 64Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: agent-kube-proxy, namespace: agent-demo}
+spec:
+  selector: {app.kubernetes.io/name: agent-kube-proxy}
+  ports:
+    - {name: http, port: 8081, targetPort: http}
+---
+# Only the egress gateway (which carries the actor's requests) may call the proxy.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: allow-egress-gateway, namespace: agent-demo}
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: agent-kube-proxy}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ate-system}}
+          podSelector: {matchLabels: {app: atenet-egress}}
+      ports: [{port: 8081}]

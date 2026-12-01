@@ -1,0 +1,5 @@
+# Worker pods need SYS_ADMIN, so this namespace carries no Pod Security label (agent-demo is restricted).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: agent-actors

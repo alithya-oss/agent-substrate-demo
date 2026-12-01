@@ -1,0 +1,76 @@
+# Alertmanager -> alert-relay (this file) -> atenet-router (mTLS, header ate-target-actor) -> actor.
+# The Service keeps the name and port of the Deployment mode, so Alertmanager's receiver is unchanged.
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: alert-relay, namespace: agent-demo}
+automountServiceAccountToken: false
+# No RBAC: the relay never talks to the Kubernetes API. Its identity is the SPIFFE ID
+# spiffe://cluster.local/ns/agent-demo/sa/alert-relay, listed in the router allowlist.
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alert-relay
+  namespace: agent-demo
+  labels: {app.kubernetes.io/name: alert-relay}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: alert-relay}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: alert-relay}
+    spec:
+      serviceAccountName: alert-relay
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: relay
+          image: alert-receiver-agent:dev
+          imagePullPolicy: IfNotPresent
+          command: [python, /app/relay.py]
+          env:
+            - {name: PORT, value: "8080"}
+            - {name: ROUTER_URL, value: "https://atenet-router.ate-system.svc:443"}
+            - {name: ROUTER_SERVER_NAME, value: atenet-router.ate-system.svc}
+            - {name: ROUTER_CERT, value: /run/router/credential-bundle.pem}
+            - {name: ROUTER_CA, value: /run/router/router-ca.pem}
+            # Target actor, fixed here: the caller cannot choose it.
+            - {name: ACTOR_TARGET, value: agent-demo/alert-receiver}
+          ports:
+            - {name: http, containerPort: 8080}
+          readinessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 5}
+          livenessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 10}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 100m, memory: 64Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: router-client, mountPath: /run/router, readOnly: true}
+      volumes:
+        - name: router-client
+          projected:
+            sources:
+              - podCertificate:
+                  signerName: podidentity.podcert.ate.dev/identity
+                  keyType: ECDSAP256
+                  credentialBundlePath: credential-bundle.pem
+              - clusterTrustBundle:
+                  signerName: servicedns.podcert.ate.dev/identity
+                  labelSelector:
+                    matchLabels: {podcert.ate.dev/canarying: live}
+                  path: router-ca.pem
+---
+apiVersion: v1
+kind: Service
+metadata: {name: alert-receiver, namespace: agent-demo}
+spec:
+  selector: {app.kubernetes.io/name: alert-relay}
+  ports:
+    - {name: http, port: 8080, targetPort: http}

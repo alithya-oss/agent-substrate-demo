@@ -1,0 +1,26 @@
+# EgressPolicy of actor agent-demo/alert-receiver (`kubectl ate create egress-policy alert-receiver -a agent-demo -f -`).
+# Rendered by scripts/up-actor.sh with sed. The Backstage and Bedrock tokens are injected by the
+# egress gateway from Secrets (credential provider k8s.io); the actor only sends `placeholder`.
+# Lines ending with `# llm-only` are removed in policy mode.
+rules:
+  - http:
+      hostnames: [kps-prometheus.monitoring.svc.cluster.local]
+      ports: {numbers: [9090]}
+  - http:
+      hostnames: [backstage.backstage.svc.cluster.local]
+      ports: {numbers: [7007]}
+      effects:
+        replaceHeaders:
+          - header: Authorization
+            prefix: "Bearer "
+            credentialUri: ate-secret://k8s.io/default/agent-demo/catalog-token/token
+  - http:
+      hostnames: [agent-kube-proxy.agent-demo.svc.cluster.local]
+      ports: {numbers: [8081]}
+  - https:  # llm-only
+      hostnames: [bedrock-runtime.@AWS_REGION@.amazonaws.com]  # llm-only
+      effects:  # llm-only
+        replaceHeaders:  # llm-only
+          - header: Authorization  # llm-only
+            prefix: "Bearer "  # llm-only
+            credentialUri: ate-secret://k8s.io/default/agent-demo/bedrock-credentials/AWS_BEARER_TOKEN_BEDROCK  # llm-only

@@ -1,0 +1,18 @@
+# Rendered by scripts/up-actor.sh: @WORKER_IMAGE@ is the gvisor worker image of the substrate install
+# (read from an existing WorkerPool). The sandbox class is gvisor only on this host (see docs).
+apiVersion: ate.dev/v1
+kind: WorkerPool
+metadata:
+  name: agent
+  namespace: agent-actors
+  labels:
+    workload: remediation-agent
+spec:
+  replicas: 1
+  sandboxClasses:
+    - name: gvisor
+  workerImage: @WORKER_IMAGE@
+  template:
+    resources:
+      limits: {cpu: "1", memory: 1Gi}
+      requests: {cpu: 250m, memory: 1Gi}
