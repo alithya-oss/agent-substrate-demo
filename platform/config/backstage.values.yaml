@@ -1,11 +1,36 @@
-# Official Backstage chart, upstream demo image by default.
-# The Backstage developer swaps in the custom image (agent card, LikeC4 TechDocs)
-# through BACKSTAGE_IMAGE_REPOSITORY / BACKSTAGE_IMAGE_TAG.
+# Official Backstage chart running the demo image built from backstage/
+# (agent remediation card, LikeC4 in TechDocs, demo catalog).
+# install-backstage.sh sets the image and creates the Secret below.
 backstage:
-  appConfig:
-    app:
-      baseUrl: http://localhost:7007
-    backend:
-      baseUrl: http://localhost:7007
+  image:
+    registry: docker.io
+    repository: agent-substrate-demo/backstage
+    tag: dev
+    pullPolicy: IfNotPresent   # image loaded into kind, never pulled
+  command: ["node", "packages/backend"]
+  args: ["--config", "app-config.yaml", "--config", "app-config.production.yaml"]
+  extraEnvVars:
+    - name: ARGO_WORKFLOWS_URL
+      value: http://argo-workflows-server.argo.svc.cluster.local:2746
+    - name: NODE_EXTRA_CA_CERTS
+      value: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+  # ARGO_WORKFLOWS_TOKEN and AGENT_CATALOG_TOKEN, created by install-backstage.sh.
+  extraEnvVarsSecrets: [backstage-demo-tokens]
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    seccompProfile: {type: RuntimeDefault}
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    capabilities: {drop: [ALL]}
+  resources:
+    requests: {cpu: 250m, memory: 512Mi}
+    limits: {memory: 2Gi}
+  startupProbe:
+    httpGet: {path: /.backstage/health/v1/liveness, port: 7007, scheme: HTTP}
+    periodSeconds: 5
+    failureThreshold: 60
 postgresql:
   enabled: true

@@ -71,6 +71,20 @@ test_rbac() {
 
 test_backstage() {
   kubectl -n backstage wait --for=condition=Available deploy --all --timeout=300s
+  # The agent token reads the catalog (orders is there with its selector), and nothing else.
+  local token code body
+  body="$(mktemp)"
+  token="$(kubectl -n backstage get secret backstage-demo-tokens -o jsonpath='{.data.AGENT_CATALOG_TOKEN}' | base64 -d)"
+  kubectl port-forward -n backstage svc/backstage 17008:7007 >/dev/null 2>&1 &
+  local pf=$!
+  sleep 3
+  code="$(curl -s -o "$body" -w '%{http_code}' -H "Authorization: Bearer $token" \
+    http://127.0.0.1:17008/api/catalog/entities/by-name/component/default/orders)"
+  kill "$pf" 2>/dev/null || true
+  [[ "$code" == "200" ]] || { echo "FAIL: catalog with agent token: HTTP $code" >&2; exit 1; }
+  grep -q 'argoworkflows.argoproj.io/workflow-selector' "$body" \
+    || { echo "FAIL: orders entity has no workflow-selector" >&2; exit 1; }
+  rm -f "$body"
 }
 
 for t in $TESTS; do
