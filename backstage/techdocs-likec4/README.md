@@ -75,11 +75,6 @@ The build runs `npx likec4 codegen webcomponent` and needs: Python with
   it: a view wider than tall takes the page width and its own height, a
   taller one gets `min(85vh, 1000px)`. A very wide view still shrinks to fit
   the page; click it to open the LikeC4 browser.
-- Zoom and pan: the element of `mkdocs-likec4` only takes `view-id`,
-  `browser`, `dynamic-variant` and `color-scheme`, so the inline view cannot
-  pan or zoom. A click opens the LikeC4 browser full screen, with wheel and
-  pinch zoom, drag to pan and `+` / `-` / fit buttons (verified on the six
-  views). It needs `browser` left at its default (`true`).
 - Icons given by path in the model (`docs/architecture/c4/icons/`) are inlined
   as `data:` URIs: they need no network, and the default Backstage CSP
   (`img-src 'self' data:`) allows them.
