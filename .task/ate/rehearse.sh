@@ -18,6 +18,8 @@
 #   WAIT_FOR_LEAK  true | false. With ALERT=synthetic, first wait until the orders pod shows a
 #                  memory trend in Prometheus (2 min of samples, working set >= LEAK_MIN_MIB, default
 #                  80), so the llm mode decides on a real leak (default: false)
+#   KEY_DAYS       validity of the Bedrock key in days, used for the expiry warning of "up" in llm mode (default: 7)
+#   KEY_WARN_HOURS warn when the key expires in less than this many hours (default: 48)
 #   OUT            screenshot directory (default: .task/ate/out)
 set -euo pipefail
 
@@ -52,7 +54,28 @@ wait_for() { # <description> <timeout seconds> <command...>
   die "timeout waiting for $what"
 }
 
+# Warn (never fail) when the Bedrock API key of the llm mode is close to its expiry. The key file is
+# written by `task aws:key:rotate` with a KEY_DAYS-day key, so its age gives the expiry without an AWS call.
+warn_key_expiry() {
+  [[ "${AGENT_MODE:-policy}" == "llm" ]] || return 0
+  local file="${BEDROCK_ENV_FILE:-$HOME/.config/agent-substrate-demo/bedrock.env}"
+  local days="${KEY_DAYS:-7}" warn_hours="${KEY_WARN_HOURS:-48}" mtime left
+  if [[ ! -f "$file" ]]; then
+    say "WARNING: $file not found, the llm mode has no Bedrock key (task aws:key:rotate)"
+    return 0
+  fi
+  mtime="$(stat -c %Y "$file" 2>/dev/null || stat -f %m "$file" 2>/dev/null || echo "")"
+  [[ "$mtime" =~ ^[0-9]+$ ]] || return 0
+  left=$(( (mtime + days * 86400 - $(date +%s)) / 3600 ))
+  if (( left < 0 )); then
+    say "WARNING: the Bedrock key expired about $(( -left )) h ago. Run: task aws:key:rotate, then reload the agent Secret"
+  elif (( left < warn_hours )); then
+    say "WARNING: the Bedrock key expires in about $left h (limit ${warn_hours} h). Run: task aws:key:rotate, then reload the agent Secret"
+  fi
+}
+
 cmd_up() {
+  warn_key_expiry
   # Services deploy to the platform cluster: skip their own cluster creation.
   CLUSTER_NAME="$CLUSTER_NAME" STACK="$STACK" "$ROOT/workspaces/platform/scripts/up.sh"
   CLUSTER_NAME="$CLUSTER_NAME" "$ROOT/workspaces/services/scripts/up.sh"
