@@ -220,7 +220,7 @@ cmd_run() {
   local before_pod wf inc phase template baseline_wf
   before_pod="$(orders_pod)"
   # Workflows that existed before this run must not be mistaken for the new one.
-  baseline_wf="$(latest_workflow)"
+  baseline_wf="$(latest_workflow || true)"
   say "orders pod before: $before_pod"
   if [[ "$AGENT_RUNTIME" == "actor" ]]; then
     suspend_actor

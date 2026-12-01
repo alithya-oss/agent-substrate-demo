@@ -13,6 +13,25 @@ task down
 
 Optional real catalog: `CATALOG_URL=http://backstage.backstage.svc:7007 CATALOG_TOKEN=<static backend token> task up`.
 
+## Runtimes (`AGENT_RUNTIME`)
+`deployment` (default) runs the agent as a plain Deployment. `actor` is opt-in: the agent runs as an Agent
+Substrate actor (`agent-demo/alert-receiver`, sandbox class `gvisor`), suspended until an alert wakes it.
+```bash
+AGENT_RUNTIME=actor CATALOG_URL=http://backstage.backstage.svc.cluster.local:7007 CATALOG_TOKEN=<token> task up
+AGENT_RUNTIME=actor task test    # suspends the actor, posts the alert, asserts SUSPENDED -> RUNNING
+```
+Path: Alertmanager, Service `alert-receiver` (same name and port, now fronting `alert-relay`), `atenet-router`
+over mTLS (the relay sets `ate-target-actor` from its own configuration), actor. The actor has no
+ServiceAccount token: its outbound calls go through the egress gateway, which allows Prometheus, Backstage
+and `agent-kube-proxy` (a narrow proxy: ConfigMaps, Workflows and WorkflowTemplates of `remediation`, as the
+`agent` ServiceAccount, RBAC unchanged), and in `llm` mode Bedrock. The gateway injects the Backstage token
+and the Bedrock key from Secrets, so neither is in the template or the actor. Manifests: `k8s/actor/`.
+Needs `kubectl-ate` (`~/go/bin`), `CATALOG_URL` and `CATALOG_TOKEN`, and two admin decisions that `scripts/up-actor.sh`
+checks and does not apply:
+1. Router allowlist: `SUBSTRATE_EXTRA_INGRESS_SPIFFE_IDS=spiffe://cluster.local/ns/agent-demo/sa/alert-relay SUBSTRATE_SANDBOX_CLASSES=gvisor workspaces/platform/scripts/install-substrate.sh`.
+2. Credential grant: in `ate-system/k8s-credential-provider-namespace-policy` set `policies: [{atespace: agent-demo, allowedNamespaces: [agent-demo]}]`, then `kubectl -n ate-system rollout restart deployment/k8s-credential-provider`.
+`task up` without `AGENT_RUNTIME=actor` removes the actor objects; `task down` removes both runtimes.
+The `microvm` class is not used: Docker runs with `userns-remap` on the reference host, which breaks the microVM asset upload.
 ## What the agent does for each firing alert
 
 1. Reads `component:default/orders` (annotation `catalog_entity` of the alert): owner, `dependsOn`, runbook link.
@@ -79,4 +98,4 @@ in Canada), IAM user `agent-substrate-demo-bedrock` limited to that model, 7-day
 | Diagnosis and strategy | `policy`: fixed table. `llm`: real Bedrock call, validated against the allow-list |
 | Argo workflow submission, label, suspend at `human-approval` | Real |
 | Reasoning ConfigMap | Real (Agent Substrate v1.0.1 has no reasoning API) |
-| Running on Agent Substrate | Not done: the agent is a plain Deployment, not an actor |
+| Running on Agent Substrate | Opt-in (`AGENT_RUNTIME=actor`, gvisor). Default is still a plain Deployment |
