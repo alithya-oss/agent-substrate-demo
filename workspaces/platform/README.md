@@ -84,7 +84,17 @@ Kubernetes RBAC cannot separate Argo `resume` and `stop` from other workflow upd
 
 **Accepted risk (demo):** with `update`/`patch`, a holder of the `backstage` token can also `retry`, `terminate` or `set` workflows in `remediation`. This was accepted for the local demo. For production, put an authorizing proxy (or the Backstage backend permission `agent.remediation.approve`) in front of the Argo API and use short-lived tokens.
 
-The Argo server runs with `--auth-mode=client`: each call uses the caller's bearer token. Argo UI users paste a token.
+The Argo server runs with `--auth-mode=server --auth-mode=client`. A call with a bearer token uses
+that token (client mode), so the Backstage card keeps the RBAC above. A call without a token, such as
+the Argo UI, runs as the server ServiceAccount `argo/argo-workflows-server` (server mode): no login
+page, as in the Argo tutorials.
+
+**Accepted risk (demo):** in server mode, anyone who reaches the Argo server acts as
+`argo-workflows-server`, which can create, update and delete workflows and templates in every
+namespace, delete pods and read Secrets. They can also resume the `human-approval` step
+without Backstage. The server is reachable only from the Docker host (LoadBalancer and NodePort on
+the kind network, and any local proxy to them). For anything shared, keep `authModes: [client]`
+or use SSO.
 
 ## Agent reasoning (source of the Backstage card)
 

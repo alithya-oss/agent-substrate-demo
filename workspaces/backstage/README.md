@@ -41,7 +41,7 @@ The card polls every 3 s while the workflow is pending or running.
 
 Calls to Argo and Kubernetes use the token of the `backstage` ServiceAccount
 (Secret `backstage-token` in `remediation`); the Argo server runs with
-`--auth-mode=client`, so the RBAC of `workspaces/platform/manifests/remediation/rbac-backstage.yaml`
+client auth mode for calls with a token (the UI without a token uses server mode), so the RBAC of `workspaces/platform/manifests/remediation/rbac-backstage.yaml`
 applies. The browser never talks to Argo.
 
 The backend checks, for each decision:
