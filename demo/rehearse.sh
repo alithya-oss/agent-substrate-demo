@@ -11,6 +11,7 @@
 #   ALERT          real | synthetic. real waits for the Prometheus alert (about 3 min after
 #                  the leak starts), synthetic posts an Alertmanager payload (default: real)
 #   DECISION       approve | cancel (default: approve)
+#   AGENT_MODE     policy | llm (Amazon Bedrock, see agent/README.md), read by "up" (default: policy)
 #   APPROVE_VIA    card | api. card clicks the button of the Backstage card in headless
 #                  Chromium (Playwright container) and saves screenshots to OUT;
 #                  api calls the Argo API like the card backend does (default: card)

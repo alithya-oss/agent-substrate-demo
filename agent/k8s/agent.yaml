@@ -41,6 +41,15 @@ spec:
               valueFrom: {configMapKeyRef: {name: catalog-source, key: url, optional: true}}
             - name: CATALOG_TOKEN
               valueFrom: {secretKeyRef: {name: catalog-token, key: token, optional: true}}
+            # Memory trend of the alerting pod (kube-prometheus-stack of the platform).
+            - {name: PROMETHEUS_URL, value: "http://kps-prometheus.monitoring.svc.cluster.local:9090"}
+            # policy (default) or llm, set by scripts/up.sh (AGENT_MODE).
+            - name: AGENT_MODE
+              valueFrom: {configMapKeyRef: {name: agent-mode, key: mode, optional: true}}
+          # AWS_REGION, BEDROCK_MODEL_ID, AWS_BEARER_TOKEN_BEDROCK (Bedrock API key) for llm mode.
+          # Created by scripts/up.sh from a local file, never stored in the repository.
+          envFrom:
+            - secretRef: {name: bedrock-credentials, optional: true}
           ports:
             - {name: http, containerPort: 8080}
           readinessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 5}
