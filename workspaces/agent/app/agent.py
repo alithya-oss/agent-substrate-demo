@@ -41,6 +41,9 @@ BEDROCK_MODEL_ID = os.environ.get("BEDROCK_MODEL_ID", "")
 BEDROCK_TOKEN = os.environ.get("AWS_BEARER_TOKEN_BEDROCK", "")
 PROMETHEUS_URL = os.environ.get("PROMETHEUS_URL", "")
 BEDROCK_TIMEOUT = float(os.environ.get("BEDROCK_TIMEOUT_SECONDS", "20"))
+# Opt-in guard (off by default so repeated rehearsals keep working): skip a new remediation while
+# an agent-managed workflow for the same service is still running or waiting for approval.
+ACTIVE_WORKFLOW_GUARD = os.environ.get("ACTIVE_WORKFLOW_GUARD", "off").lower() in ("on", "true", "1")
 
 # Pre-approved WorkflowTemplates. The approval level is fixed here, never by the LLM.
 TEMPLATES = {
@@ -54,9 +57,10 @@ TEMPLATES = {
 # alertname -> pre-approved remediation in policy mode. Anything else is only recorded.
 POLICY = {
     "ServiceMemoryLeak": {
-        "template": "rolling-restart",
+        "template": "diagnose-and-restart",
         "strategy": "Memory grows steadily until the container limit, which matches a leak. "
-                    "Restart {deployment} with rolling-restart (pre-approved, no data loss).",
+                    "Collect the evidence first, then restart {deployment} pod by pod with "
+                    "diagnose-and-restart (pre-approved, no data loss), following the runbook.",
     },
 }
 
@@ -133,6 +137,10 @@ def selector_label(entity: dict, default_app: str) -> dict[str, str]:
     return {"app": default_app}
 
 
+class DuplicateIncident(Exception):
+    """The reasoning ConfigMap already exists: another delivery of the same alert won the race."""
+
+
 class Reasoning:
     """ConfigMap incident-<id>-reasoning, key reasoning.json (list of steps)."""
 
@@ -157,12 +165,29 @@ class Reasoning:
     def exists(self) -> bool:
         return self.kube.call("GET", f"{self.path}/{self.name}") is not None
 
+    def load(self) -> bool:
+        """Load the steps of an existing ConfigMap. False when there is none."""
+        cm = self.kube.call("GET", f"{self.path}/{self.name}")
+        if cm is None:
+            return False
+        try:
+            steps = json.loads(cm.get("data", {}).get("reasoning.json", "[]"))
+        except ValueError:
+            steps = []
+        self.steps = steps if isinstance(steps, list) else []
+        return True
+
     def add(self, step: str, text: str) -> None:
         first = not self.steps
         self.steps.append({"at": now(), "step": step, "text": text})
         log.info("%s %s: %s", self.inc, step, text)
         if first:
-            self.kube.call("POST", self.path, self._body())
+            try:
+                self.kube.call("POST", self.path, self._body())
+            except urllib.error.HTTPError as err:
+                if err.code == 409:  # two deliveries of the same alert at the same time
+                    raise DuplicateIncident(self.inc) from err
+                raise
         else:
             self.kube.call("PUT", f"{self.path}/{self.name}", self._body())
 
@@ -287,12 +312,23 @@ def decide(alertname: str, facts: dict, deployment: str, reasoning: "Reasoning")
         return decide_policy(alertname, deployment)
 
 
+def active_workflow(kube: Kube, service: str) -> str | None:
+    """Name of an agent-managed workflow of this service that has not finished, or None."""
+    selector = urllib.parse.quote(f"app={service},agent-substrate.io/managed-by=agent")
+    found = kube.call("GET", f"/apis/argoproj.io/v1alpha1/namespaces/{NAMESPACE}/workflows?labelSelector={selector}")
+    for wf in (found or {}).get("items", []):
+        if wf.get("status", {}).get("phase", "") in ("", "Pending", "Running"):
+            return wf["metadata"]["name"]
+    return None
+
+
 def handle_alert(kube: Kube, alert: dict) -> str:
     """Process one alert. Returns the incident id, or a reason string when skipped."""
-    labels, annotations = alert.get("labels", {}), alert.get("annotations", {})
+    ref = alert.get("annotations", {}).get("catalog_entity")
+    if alert.get("status") == "resolved" and ref:
+        return record_resolution(kube, alert, ref)
     if alert.get("status") != "firing":
         return "skipped: not firing"
-    ref = annotations.get("catalog_entity")
     if not ref:
         return "skipped: no catalog_entity annotation"
 
@@ -301,6 +337,27 @@ def handle_alert(kube: Kube, alert: dict) -> str:
     reasoning = Reasoning(kube, inc, name)
     if reasoning.exists():
         return f"{inc} (duplicate)"
+    try:
+        return remediate(kube, alert, ref, inc, name, reasoning)
+    except DuplicateIncident:
+        return f"{inc} (duplicate)"
+
+
+def record_resolution(kube: Kube, alert: dict, ref: str) -> str:
+    """A resolved alert closes its incident in the reasoning. Unknown incidents are ignored."""
+    inc = incident_id(alert)
+    reasoning = Reasoning(kube, inc, parse_entity_ref(ref)[2])
+    if not reasoning.load() or not reasoning.steps:
+        return "skipped: resolved, no incident"
+    if any(s.get("step") == "resolution" for s in reasoning.steps):
+        return f"{inc} (already resolved)"
+    reasoning.add("resolution", f"Alert {alert.get('labels', {}).get('alertname', 'unknown')} resolved "
+                  "in Alertmanager.")
+    return f"{inc} (resolved)"
+
+
+def remediate(kube: Kube, alert: dict, ref: str, inc: str, name: str, reasoning: Reasoning) -> str:
+    labels, annotations = alert.get("labels", {}), alert.get("annotations", {})
 
     alertname = labels.get("alertname", "unknown")
     reasoning.add("diagnosis", f"Alert {alertname} ({labels.get('severity', 'n/a')}) fired for pod "
@@ -344,6 +401,10 @@ def handle_alert(kube: Kube, alert: dict) -> str:
     if decision.template is None:
         reasoning.add("strategy", f"[{decision.source}] {decision.strategy}")
         return f"{inc} (escalated)"
+    if ACTIVE_WORKFLOW_GUARD and (busy := active_workflow(kube, name)):
+        reasoning.add("strategy", f"Workflow {busy} for {name} is still running or waiting for approval. "
+                      "No second remediation is submitted.")
+        return f"{inc} (remediation already active)"
     approval = TEMPLATES[decision.template]["approval"]
     note = " The action restarts a production workload, so human approval is required." if approval == "required" else ""
     reasoning.add("strategy", f"[{decision.source}] {decision.strategy}{note}")

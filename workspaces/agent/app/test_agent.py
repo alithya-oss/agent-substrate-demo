@@ -1,6 +1,7 @@
 import json
 import os
 import tempfile
+import urllib.error
 import unittest
 
 os.environ.setdefault("ALLOWED_TARGET_NAMESPACES", "shop")
@@ -67,7 +68,7 @@ class AgentTest(unittest.TestCase):
         self.assertRegex(inc, r"^inc-[0-9a-f]{8}$")
         (wf,) = self.kube.workflows
         self.assertEqual(wf["metadata"]["labels"]["app"], "orders")
-        self.assertEqual(wf["spec"]["workflowTemplateRef"]["name"], "rolling-restart")
+        self.assertEqual(wf["spec"]["workflowTemplateRef"]["name"], "diagnose-and-restart")
         params = {p["name"]: p["value"] for p in wf["spec"]["arguments"]["parameters"]}
         self.assertEqual(params, {"namespace": "shop", "deployment": "orders", "approval": "required"})
         steps = self.kube.reasoning()
@@ -164,14 +165,14 @@ class LlmModeTest(unittest.TestCase):
         self.fake(tool_answer("delete-namespace"))
         agent.handle_alert(self.kube, ALERT)
         template, params = self.params()
-        self.assertEqual((template, params["approval"]), ("rolling-restart", "required"))
+        self.assertEqual((template, params["approval"]), ("diagnose-and-restart", "required"))
         texts = [s["text"] for s in self.kube.reasoning()]
         self.assertTrue(any("outside the allow-list" in t and "policy table" in t for t in texts))
 
     def test_no_tool_call_falls_back(self):
         self.fake({"output": {"message": {"content": [{"text": "restart it"}]}}})
         agent.handle_alert(self.kube, ALERT)
-        self.assertEqual(self.params()[0], "rolling-restart")
+        self.assertEqual(self.params()[0], "diagnose-and-restart")
 
     def test_timeout_falls_back(self):
         self.fake(error=TimeoutError("timed out"))
@@ -212,7 +213,81 @@ class LlmModeTest(unittest.TestCase):
         self.fake(tool_answer("rolling-restart"))
         agent.handle_alert(self.kube, ALERT)
         self.assertEqual(self.calls, [])
-        self.assertEqual(self.params()[0], "rolling-restart")
+        self.assertEqual(self.params()[0], "diagnose-and-restart")
+
+
+class ConflictKube(FakeKube):
+    """The ConfigMap POST answers 409, as when a second delivery of the same alert wins the race."""
+
+    def call(self, method, path, body=None):
+        if method == "POST" and path.endswith("/configmaps"):
+            raise urllib.error.HTTPError("https://kube", 409, "AlreadyExists", {}, None)
+        return super().call(method, path, body)
+
+
+class ResilienceTest(unittest.TestCase):
+    def setUp(self):
+        f = tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=False)
+        f.write(CATALOG)
+        f.close()
+        self.addCleanup(os.unlink, f.name)
+        agent.CATALOG_FILE, agent.CATALOG_URL = f.name, ""
+        self.kube = FakeKube()
+
+    def test_concurrent_delivery_is_a_duplicate_not_an_error(self):
+        kube = ConflictKube()
+        self.assertIn("duplicate", agent.handle_alert(kube, ALERT))
+        self.assertEqual(kube.workflows, [])
+
+    def test_resolved_alert_closes_the_incident(self):
+        agent.handle_alert(self.kube, ALERT)
+        self.assertIn("(resolved)", agent.handle_alert(self.kube, {**ALERT, "status": "resolved"}))
+        steps = self.kube.reasoning()
+        self.assertEqual(steps[-1]["step"], "resolution")
+        self.assertEqual(len(self.kube.workflows), 1)
+        # A second resolved notification adds nothing.
+        self.assertIn("already resolved", agent.handle_alert(self.kube, {**ALERT, "status": "resolved"}))
+        self.assertEqual(len(self.kube.reasoning()), len(steps))
+
+    def test_resolved_alert_without_incident_is_ignored(self):
+        self.assertIn("no incident", agent.handle_alert(self.kube, {**ALERT, "status": "resolved"}))
+        self.assertEqual(self.kube.objects, {})
+
+
+class ActiveWorkflowGuardTest(unittest.TestCase):
+    def setUp(self):
+        f = tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=False)
+        f.write(CATALOG)
+        f.close()
+        self.addCleanup(os.unlink, f.name)
+        agent.CATALOG_FILE, agent.CATALOG_URL = f.name, ""
+        self.addCleanup(setattr, agent, "ACTIVE_WORKFLOW_GUARD", agent.ACTIVE_WORKFLOW_GUARD)
+
+    def kube_with(self, phase):
+        kube = FakeKube()
+        listing = {"items": [{"metadata": {"name": "remediate-orders-old"}, "status": {"phase": phase}}]}
+        base = kube.call
+        kube.call = lambda m, p, b=None: listing if m == "GET" and "labelSelector" in p else base(m, p, b)
+        return kube
+
+    def test_guard_off_by_default_keeps_existing_behaviour(self):
+        self.assertFalse(agent.ACTIVE_WORKFLOW_GUARD)
+        kube = self.kube_with("Running")
+        agent.handle_alert(kube, ALERT)
+        self.assertEqual(len(kube.workflows), 1)
+
+    def test_guard_on_skips_while_a_workflow_is_running(self):
+        agent.ACTIVE_WORKFLOW_GUARD = True
+        kube = self.kube_with("Running")
+        self.assertIn("already active", agent.handle_alert(kube, ALERT))
+        self.assertEqual(kube.workflows, [])
+        self.assertIn("remediate-orders-old", kube.reasoning()[-1]["text"])
+
+    def test_guard_on_ignores_finished_workflows(self):
+        agent.ACTIVE_WORKFLOW_GUARD = True
+        kube = self.kube_with("Succeeded")
+        agent.handle_alert(kube, ALERT)
+        self.assertEqual(len(kube.workflows), 1)
 
 
 if __name__ == "__main__":

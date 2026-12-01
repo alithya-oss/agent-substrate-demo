@@ -13,7 +13,7 @@ After reading the catalog, the agent decides in one of two ways:
   `decide_remediation`. The answer is checked against the allow-list of
   WorkflowTemplates.
 - `policy` (default), or the LLM call failed: the fixed **policy table** decides
-  (`ServiceMemoryLeak` gives `rolling-restart`). Any error, a timeout (20 s) or an
+  (`ServiceMemoryLeak` gives `diagnose-and-restart`: evidence first, then approval, then restart). Any error, a timeout (20 s) or an
   answer outside the allow-list triggers this fallback, and the reasoning shows
   `LLM unavailable (...)`.
 

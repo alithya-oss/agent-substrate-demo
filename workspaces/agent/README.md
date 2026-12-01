@@ -33,7 +33,7 @@ nothing in `shop`.
 
 | | `policy` (default) | `llm` |
 | --- | --- | --- |
-| Who decides | Fixed table: `ServiceMemoryLeak` to `rolling-restart` | Amazon Bedrock, Converse API, forced tool call `decide_remediation` |
+| Who decides | Fixed table: `ServiceMemoryLeak` to `diagnose-and-restart` | Amazon Bedrock, Converse API, forced tool call `decide_remediation` |
 | Choices | `rolling-restart` | `rolling-restart`, `collect-diagnostics`, `diagnose-and-restart`, or `none` (escalate) |
 | Approval level | Fixed by the agent (`TEMPLATES` in `agent.py`) | Same: the model cannot change it |
 | On stage | Deterministic | Varies between runs; any error, timeout (20 s), or answer outside the allow-list falls back to `policy`, and the reasoning says so |
@@ -62,6 +62,12 @@ Demo setup: model `ca.anthropic.claude-haiku-5-5` in `ca-central-1` (the `ca.` i
 in Canada), IAM user `agent-substrate-demo-bedrock` limited to that model, 7-day key. A call costs about
 1,300 input and 300 output tokens. Full guide (AWS prerequisites, credentials, troubleshooting):
 [`docs/guides/bedrock-llm.md`](../../docs/guides/bedrock-llm.md).
+
+## Duplicates, resolution and the active-workflow guard
+
+- Two deliveries of the same alert at once give one incident: the loser gets a `409` on the ConfigMap and is answered `(duplicate)`.
+- A `resolved` notification adds a `resolution` step to the incident reasoning. Resolved alerts without an incident are ignored.
+- `ACTIVE_WORKFLOW_GUARD=on` (off by default) refuses a second remediation while an agent workflow of the same service is running or waiting for approval. It is off so that repeated rehearsals, which leave a workflow suspended, are not blocked.
 
 ## Real and simulated
 
