@@ -4,17 +4,26 @@ specification {
   element person {
     style { shape person }
   }
+  // Icons as large as the node allows (90px), so they stay readable when a
+  // view is scaled down to fit a page or a slide.
   element system {
     notation "Software system"
+    style { iconSize xl }
   }
   element external {
     notation "External system"
-    style { color muted }
+    style {
+      color muted
+      iconSize xl
+    }
   }
   element container {
     notation "Container"
+    style { iconSize xl }
   }
-  element component
+  element component {
+    style { iconSize xl }
+  }
   element datastore {
     style { shape storage }
   }
@@ -23,7 +32,11 @@ specification {
     style { shape rectangle  color secondary }
   }
   element microservice {
-    style { color green }
+    style {
+      color green
+      icon bootstrap:box-seam
+      iconSize xl
+    }
   }
 
   relationship async {

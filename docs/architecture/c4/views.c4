@@ -2,7 +2,7 @@ views {
   view context {
     title 'Context'
     include sre, demo, kubeApi
-    autoLayout LeftRight
+    autoLayout TopBottom
   }
 
   view containers of demo {
@@ -35,6 +35,7 @@ views {
   dynamic view self-healing-flow {
     title 'Self-healing flow'
     description 'Alert, agent, Backstage catalog, Argo Workflow, human approval.'
+    autoLayout TopBottom
 
     demo.monitoring -> demo.substrate.agent 'ServiceMemoryLeak fires on orders'
     demo.substrate.agent -> demo.backstage.catalog 'Find owner, dependencies, logs, runbooks'

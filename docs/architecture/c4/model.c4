@@ -5,51 +5,60 @@ model {
 
   demo = system 'Self-healing platform' {
     description 'Local kind platform: an agent diagnoses alerts and remediates through pre-approved workflows.'
+    style { icon bootstrap:diagram-3 }
 
     monitoring = container 'kube-prometheus' {
       description 'Prometheus scrapes the microservices. Alertmanager fires alerts.'
       technology 'Prometheus, Alertmanager'
-      style { icon tech:prometheus }
+      style { icon ./icons/prometheus-icon-color.svg }
     }
 
     substrate = container 'Agent Substrate' {
       description 'Runs the remediation agent. Receives alerts, reasons, selects a strategy and submits a workflow.'
       technology 'Agent Substrate'
+      style { icon bootstrap:cpu }
       component agent 'Remediation agent' {
         description 'Diagnoses the alert and chooses a remediation strategy.'
+        style { icon bootstrap:robot }
       }
     }
 
     backstage = container 'Backstage' {
       description 'Software catalog (owners, dependencies, runbooks) and the custom card on the component page.'
       technology 'Backstage'
+      style { icon ./icons/backstage-icon-color.svg }
 
       component catalog 'Software catalog' {
         description 'Owner, dependencies, logs and runbooks of each service.'
+        style { icon ./icons/backstage-icon-color.svg }
       }
       component card 'Self-healing card' {
         #human-in-the-loop
         description 'Shows agent reasoning, live Argo DAG and the Approve / Cancel buttons.'
+        style { icon ./icons/backstage-icon-color.svg }
       }
     }
 
     argo = container 'Argo Workflows' {
       description 'Executes pre-approved remediation workflows (rolling restart, traffic shift, node drain, heap dump).'
       technology 'Argo Workflows'
-      style { icon tech:argo }
+      style { icon ./icons/argo-icon-color.svg }
 
       component templates 'Remediation templates' {
         description 'Pre-approved WorkflowTemplates the agent may submit.'
+        style { icon ./icons/argo-icon-color.svg }
       }
       component approval 'Approval gate' {
         #human-in-the-loop
         description 'Suspend step released by a human for critical actions.'
+        style { icon ./icons/argo-icon-color.svg }
       }
     }
 
     workloads = container 'Demo microservices' {
       description 'Three microservices registered in the catalog. One is faulty (e.g. memory leak).'
       technology 'Kubernetes'
+      style { icon ./icons/kubernetes-icon-color.svg }
 
       microservice catalog 'catalog' {
         description 'Product catalog. Healthy.'
@@ -68,6 +77,7 @@ model {
 
   kubeApi = external 'Kubernetes API' {
     description 'Target of remediation actions, executed only by Argo Workflows.'
+    style { icon ./icons/kubernetes-icon-color.svg }
   }
 
   // Context level

@@ -71,9 +71,13 @@ The build runs `npx likec4 codegen webcomponent` and needs: Python with
 - Enable `dangerouslyAllowAdditionalPlugins` only if all TechDocs sources of
   the instance are trusted.
 - The custom element has no size of its own, and `extra_css` of the docs site
-  does not apply to it in TechDocs. The addon sets a 520px height. The diagram
-  itself is fitted by LikeC4 and stays small for wide views
-  (`self-healing-flow`, `context`); click a view to open the LikeC4 browser.
+  does not apply to it in TechDocs. The addon sizes it once LikeC4 has drawn
+  it: a view wider than tall takes the page width and its own height, a
+  taller one gets `min(85vh, 1000px)`. A very wide view still shrinks to fit
+  the page; click it to open the LikeC4 browser.
+- Icons given by path in the model (`docs/architecture/c4/icons/`) are inlined
+  as `data:` URIs: they need no network, and the default Backstage CSP
+  (`img-src 'self' data:`) allows them.
 - `dangerouslyAllowAdditionalPlugins` applies to the whole instance, not only
   to this entity.
 - Verified with the guest sign-in of a dev app, not with a production auth
