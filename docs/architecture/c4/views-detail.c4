@@ -9,9 +9,11 @@ views {
     include lab.cluster.argo.*
     include lab.cluster.remediation.*
     include lab.cluster.agentDemo.*
+    include lab.cluster.agentActors, lab.cluster.agentActors.*
+    include lab.cluster.ateSystem.router, lab.cluster.ateSystem.egress
     include lab.cluster.backstageNs.*
     include bedrock
-    exclude lab.cluster.ateSystem.*
+    exclude lab.cluster.ateSystem.controlPlane, lab.cluster.ateSystem.postgres, lab.cluster.ateSystem.snapshots, lab.cluster.ateSystem.sandboxClasses
     autoLayout LeftRight
   }
 
@@ -21,6 +23,7 @@ views {
     include *
     include substrateRepo, lab.host.ateSetup, lab.host.localRegistry, lab.host.task
     include lab.cluster.counterSample, lab.cluster.agentDemo.alertReceiver, bedrock
+    include lab.cluster.agentDemo.relay, lab.cluster.agentDemo.kubeProxy, lab.cluster.agentDemo.actor, lab.cluster.agentActors.workerPool
     autoLayout LeftRight
   }
 

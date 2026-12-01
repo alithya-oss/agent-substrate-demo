@@ -123,18 +123,18 @@ Source : documentation officielle du substrate (`README.md`, `docs/concepts/arch
 
 1. Cluster kind et registre local (`hack/create-kind-cluster.sh`), sauf si le cluster existe.
 2. Plan de contrôle, PostgreSQL et stockage de snapshots dans `ate-system` (`ate-setup deploy ate-system`).
-3. Classes de sandbox : `gvisor` et `microvm` par défaut.
+3. Classes de sandbox : `gvisor` et `microvm` par défaut. Sur cet hôte, `gvisor` seul : Docker utilise `userns-remap`, ce qui fait échouer le téléversement des ressources microVM.
 4. Fournisseur d'identifiants `k8s.io` et ingress limité à une identité SPIFFE.
 5. Test de fumée : exemple `counter` et plugin `kubectl-ate`.
 
-L'agent est un <K8sIcon name="deploy" />Deployment ordinaire, **à côté** de <K8sIcon name="ns" />`ate-system`, sans lien avec lui. Amazon Bedrock est appelé par l'agent, pas par le substrate.
+Par défaut, l'agent est un <K8sIcon name="deploy" />Deployment ordinaire, sans lien avec <K8sIcon name="ns" />`ate-system`. Avec `AGENT_RUNTIME=actor` (optionnel), il devient un acteur `gvisor` : Alertmanager passe par un relais et `atenet-router`, et les appels sortants par `atenet-egress`.
 
 </div>
 
 </div>
 
 <!--
-~1 min. Être clair : l'agent n'est pas encore un acteur de l'Agent Substrate.
+~1 min. Être clair : le Deployment reste le mode par défaut. Le mode acteur est optionnel et vérifié sur cette machine, en `gvisor` seulement.
 -->
 
 ---
@@ -147,16 +147,16 @@ L'agent est un <K8sIcon name="deploy" />Deployment ordinaire, **à côté** de <
 | --- | --- |
 | Cluster kind et registre local | **Exercé** (`install-substrate.sh`) |
 | Plan de contrôle, PostgreSQL, stockage de snapshots | **Exercé** : déployés, Deployments `Available` (`task platform:test`) |
-| Classes de sandbox `gvisor`, `microvm` | **Installées** (`gvisor` seul sur la répétition du 30/11) |
-| Fournisseur d'identifiants `k8s.io` | **Installé**, politique par défaut en refus, aucun identifiant injecté |
-| Ingress limité à une identité SPIFFE | **Configuré** à l'installation |
-| Exemple `counter`, plugin `kubectl-ate` | **Déployé / installé**, aucun acteur créé par la démo |
-| Suspend / resume, snapshots, routage, passerelle de sortie, identité par acteur | **Non exercé** : l'agent est un Deployment ordinaire |
+| Classes de sandbox `gvisor`, `microvm` | `gvisor` **installée** ; `microvm` non installée ici (Docker `userns-remap`) |
+| Fournisseur d'identifiants `k8s.io` | **Installé**, refus par défaut. Mode acteur : une autorisation par atespace, le jeton Backstage est injecté par la passerelle |
+| Ingress limité à une identité SPIFFE | **Configuré** ; mode acteur : l'identité du relais est ajoutée à la liste |
+| Exemple `counter`, plugin `kubectl-ate` | **Déployé / installé** ; le mode acteur crée l'acteur `alert-receiver` |
+| Suspend / resume, snapshots, routage, passerelle de sortie | **Exercé en mode acteur** (réveil par une alerte réelle en 2 s). Suspension automatique sur inactivité : **non exercée**, la suspension est explicite |
 
 </div>
 
 <!--
-~1 min. Sources : workspaces/platform/scripts/install-substrate.sh, docs/architecture/substrate-in-kind.md, .task/ate/README.md. Passer l'agent sur le substrate est une suite possible, hors de cette démo.
+~1 min. Sources : workspaces/platform/scripts/install-substrate.sh, docs/architecture/substrate-in-kind.md, .task/ate/README.md. Le mode acteur est optionnel (`AGENT_RUNTIME=actor`) ; par défaut, rien de cette table n'est exercé par l'agent.
 -->
 
 ---
@@ -217,8 +217,8 @@ Le workflow s'arrête sur l'étape `human-approval`.
 <div class="mt-6 p-3 border-l-4 border-amber-500 bg-amber-500/10">
 
 **Deux modes de décision** (`AGENT_MODE`) : `policy` par défaut, table fixe et déterministe,
-ou `llm`, un modèle Amazon Bedrock. L'agent tourne comme un Deployment, pas encore comme
-acteur de l'Agent Substrate.
+ou `llm`, un modèle Amazon Bedrock. Par défaut l'agent est un Deployment ; en option
+(`AGENT_RUNTIME=actor`), un acteur de l'Agent Substrate.
 
 </div>
 
@@ -280,14 +280,14 @@ Plan B si la démo échoue : aller aux slides d'annexe « Sur kind » (captures 
 | Raisonnement dans une ConfigMap | 🟢 Réel |
 | Diagnostic et stratégie, mode `policy` (défaut) | 🟠 Simulé (table de politique fixe) |
 | Diagnostic et stratégie, mode `llm` | 🟢 Réel (Bedrock), validé contre la liste autorisée, **non déterministe** |
-| Agent comme acteur de l'Agent Substrate | ⚪ Pas encore fait (Deployment ordinaire) |
+| Agent comme acteur de l'Agent Substrate (optionnel, `gvisor`) | 🟢 Réel en mode `policy`. Mode `llm` : appel Bedrock vérifié, parcours d'approbation complet **non vérifié** |
+| Suspension automatique de l'acteur, classe `microvm`, relais à plusieurs réplicas | ⚪ Pas encore fait |
 
 </div>
 
 <div class="text-xs mt-2 opacity-80">
 
-**Pourquoi un Deployment ?** Choix de périmètre, pas une limite du substrate. Alertmanager ne peut pas appeler un acteur directement : le routeur `atenet-router` exige un certificat client mTLS et l'en-tête `ate-target-actor: <atespace>/<acteur>`. La doc recommande un proxy inverse qui s'authentifie auprès du routeur et fixe cet en-tête. Le routeur réveille ensuite l'acteur suspendu. Passer à un acteur demande donc un proxy, un modèle d'acteur et des règles de sortie vers Argo, Kubernetes, Backstage et Bedrock. Cela reste à faire.
-
+**Deployment ou acteur ?** Le Deployment reste le mode par défaut ; l'acteur est optionnel (`AGENT_RUNTIME=actor`). Alertmanager ne peut pas appeler un acteur : `atenet-router` exige un certificat mTLS et l'en-tête `ate-target-actor`. Un relais (`alert-relay`) fournit les deux. L'acteur n'a pas de jeton Kubernetes : un proxy étroit (`agent-kube-proxy`) lui donne accès aux ConfigMaps et Workflows de `remediation`. Le jeton Backstage et la clé Bedrock sont injectés par la passerelle de sortie. Reste à faire : suspension automatique, `microvm`, relais multi-réplicas.
 </div>
 
 ---

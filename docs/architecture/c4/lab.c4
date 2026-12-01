@@ -57,8 +57,16 @@ model {
         style { icon bootstrap:cpu }
 
         controlPlane = workload 'Substrate control plane' {
-          description 'Deployed by ate-setup deploy ate-system with the credential provider k8s.io. Ingress is allowed for the SPIFFE id spiffe://cluster.local/ns/ate-system/sa/atenet-client.'
+          description 'Deployed by ate-setup deploy ate-system with the credential provider k8s.io. Ingress is allowed for the SPIFFE id spiffe://cluster.local/ns/ate-system/sa/atenet-client, plus alert-relay in actor mode (SUBSTRATE_EXTRA_INGRESS_SPIFFE_IDS).'
           style { icon bootstrap:cpu }
+        }
+        router = workload 'atenet-router' {
+          description 'Ingress of the actors over mTLS. Wakes a suspended actor named by the ate-target-actor header.'
+          style { icon bootstrap:signpost-split }
+        }
+        egress = workload 'atenet-egress' {
+          description 'Egress gateway of the actors. Applies the per-actor egress policy and injects the Backstage token and the Bedrock key from Secrets.'
+          style { icon bootstrap:box-arrow-right }
         }
         postgres = workload 'PostgreSQL' {
           description 'Database of the substrate, deployed by ate-setup.'
@@ -69,7 +77,7 @@ model {
           style { icon bootstrap:hdd-network }
         }
         sandboxClasses = workload 'Sandbox classes' {
-          description 'gvisor and microvm by default. SUBSTRATE_SANDBOX_CLASSES=gvisor on Docker hosts with userns-remap, where the microVM asset upload fails.'
+          description 'gvisor and microvm by default. Only gvisor is installed on the reference host: Docker runs with userns-remap, where the microVM asset upload fails (SUBSTRATE_SANDBOX_CLASSES=gvisor).'
           style { icon bootstrap:shield-check }
         }
       }
@@ -79,6 +87,14 @@ model {
         style { icon bootstrap:play-circle }
       }
 
+      agentActors = namespace 'agent-actors' {
+        description 'Worker pool of the actor mode, no Pod Security label because workers need SYS_ADMIN.'
+        style { icon bootstrap:cpu }
+        workerPool = workload 'WorkerPool agent' {
+          description 'One worker, sandbox class gvisor, label workload=remediation-agent. Runs the actor.'
+          style { icon bootstrap:hdd-stack }
+        }
+      }
       metallbSystem = namespace 'metallb-system' {
         description 'MetalLB with the kind-fixed pool x.y.255.200-209 taken from the kind Docker network: Prometheus .201, Argo server .202, Backstage .203.'
         style { icon bootstrap:diagram-3 }
@@ -161,8 +177,23 @@ model {
 
         alertReceiver = workload 'alert-receiver' {
           #plain-deployment
-          description 'The remediation agent: Deployment alert-receiver, route POST /alert, port 8080, image alert-receiver-agent:dev. A plain Deployment, not an actor on Agent Substrate.'
+          description 'The remediation agent, default runtime: Deployment alert-receiver, route POST /alert, port 8080, image alert-receiver-agent:dev. A plain Deployment; replaced by the actor when AGENT_RUNTIME=actor.'
           technology 'Python 3.13'
+          style { icon bootstrap:robot }
+        }
+        relay = workload 'alert-relay' {
+          description 'Actor mode only. Service alert-receiver (port 8080) fronts it. Calls atenet-router over mTLS (SPIFFE id ns/agent-demo/sa/alert-relay) and sets ate-target-actor from its own configuration.'
+          technology 'Python 3.13, relay.py'
+          style { icon bootstrap:arrow-left-right }
+        }
+        kubeProxy = workload 'agent-kube-proxy' {
+          description 'Actor mode only. Allows ConfigMaps, Workflows and WorkflowTemplates of remediation, adds the agent ServiceAccount token. Ingress only from atenet-egress.'
+          technology 'Python 3.13, kubeproxy.py'
+          style { icon bootstrap:shield-lock }
+        }
+        actor = workload 'actor alert-receiver' {
+          description 'Actor mode only. Actor agent-demo/alert-receiver, same image, class gvisor, suspended until an alert wakes it. Suspend is explicit; no idle suspend policy was exercised.'
+          technology 'Python 3.13, Agent Substrate actor'
           style { icon bootstrap:robot }
         }
       }
@@ -187,6 +218,16 @@ model {
   lab.cluster.agentDemo.alertReceiver -> lab.cluster.remediation.templates 'Reads WorkflowTemplates'
   lab.cluster.agentDemo.alertReceiver -> lab.cluster.remediation.workflows 'Submits the Workflow'
   lab.cluster.agentDemo.alertReceiver -> lab.cluster.remediation.reasoning 'Writes the reasoning'
+  lab.cluster.monitoring.alertmanager -> lab.cluster.agentDemo.relay 'Actor mode: webhook POST /alert to Service alert-receiver'
+  lab.cluster.agentDemo.relay -> lab.cluster.ateSystem.router 'mTLS, header ate-target-actor'
+  lab.cluster.ateSystem.router -> lab.cluster.agentDemo.actor 'Wakes the suspended actor'
+  lab.cluster.agentActors.workerPool -> lab.cluster.agentDemo.actor 'Hosts the actor (gvisor)'
+  lab.cluster.agentDemo.actor -> lab.cluster.ateSystem.egress 'All outbound calls'
+  lab.cluster.ateSystem.egress -> lab.cluster.monitoring.prometheus 'http: memory trend'
+  lab.cluster.ateSystem.egress -> lab.cluster.backstageNs.backstage 'http: catalog, injects the Backstage token'
+  lab.cluster.ateSystem.egress -> lab.cluster.agentDemo.kubeProxy 'http: Kubernetes API'
+  lab.cluster.ateSystem.egress -> bedrock 'https, injects the Bedrock key (llm mode)'
+  lab.cluster.agentDemo.kubeProxy -> lab.cluster.remediation.workflows 'Workflows, WorkflowTemplates, reasoning ConfigMap'
   lab.cluster.agentDemo.alertReceiver -> bedrock 'Converse API over HTTPS, bearer token, forced tool decide_remediation, 20 s timeout (AGENT_MODE=llm only)'
   lab.cluster.argo.controller -> lab.cluster.remediation.workflows 'Runs the steps'
   lab.cluster.remediation.workflows -> lab.cluster.shop 'restart and verify as remediator'

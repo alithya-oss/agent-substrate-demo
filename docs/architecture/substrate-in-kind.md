@@ -21,9 +21,10 @@ checked out in `~/.cache/agent-substrate-demo/substrate`.
    namespace, with the credential provider `k8s.io` and the ingress allowed for
    `spiffe://cluster.local/ns/ate-system/sa/atenet-client`.
 3. **Sandbox classes.** By default `ate-setup` installs `gvisor` and `microvm`.
-   On a Docker host that runs with `userns-remap`, the upload of the microVM
-   assets fails (`docker run --network container:<node>` is rejected). Set
-   `SUBSTRATE_SANDBOX_CLASSES=gvisor` there.
+   On a Docker host that runs with `userns-remap` (the reference host), the
+   upload of the microVM assets fails (`docker run --network container:<node>`
+   is rejected), so only `gvisor` is installed there. Set
+   `SUBSTRATE_SANDBOX_CLASSES=gvisor` on such a host.
 4. **Smoke test.** `ate-setup deploy demo counter` deploys the `counter` sample
    of the quickstart, and `go install ./cmd/kubectl-ate` installs the `kubectl-ate`
    plugin.
@@ -37,24 +38,58 @@ plain kind cluster from `workspaces/platform/config/kind.yaml` and needs no Go.
 
 ## Where the remediation agent stands
 
-The agent is **not** an actor on Agent Substrate. It is a plain Deployment
-(`alert-receiver` in `agent-demo`). Agent Substrate v1.0.1 manages the
-lifecycle of actors (create, suspend, resume, routing). Its API (`api/ateapi`)
-and its CRDs expose no reasoning, transcript or incident object.
+By default the agent is **not** an actor on Agent Substrate. It is a plain
+Deployment (`alert-receiver` in `agent-demo`). Actor mode is opt-in:
+`AGENT_RUNTIME=actor task agent:up` runs the same image as actor
+`agent-demo/alert-receiver` in the sandbox class `gvisor`, on the worker pool
+`agent` of namespace `agent-actors`. `task agent:up` without the variable
+removes the actor objects.
 
-The demo bridges that gap on its own:
+Agent Substrate v1.0.1 manages the lifecycle of actors (create, suspend,
+resume, routing). Its API (`api/ateapi`) and its CRDs expose no reasoning,
+transcript or incident object. The demo bridges that gap on its own: the agent
+writes one ConfigMap per incident, `incident-<id>-reasoning`, in `remediation`
+(key `reasoning.json`), and the Backstage card reads it with the `backstage`
+ServiceAccount.
 
-- the agent writes one ConfigMap per incident, `incident-<id>-reasoning`, in
-  `remediation` (key `reasoning.json`);
-- the Backstage card reads that ConfigMap with the `backstage` ServiceAccount.
+In actor mode:
 
-The agent reaches Amazon Bedrock (`llm` mode only) by plain HTTPS from its own
-Deployment, with the key of Secret `agent-demo/bedrock-credentials`. The
-substrate is not involved in that call either.
+- **Wake.** Alertmanager cannot do mTLS or set the `ate-target-actor` header, so
+  Service `alert-receiver` (same name and port) now fronts the Deployment
+  `alert-relay`. The relay calls `atenet-router` over mTLS and sets the header
+  from its own configuration, never from the caller. The router allowlist
+  contains `spiffe://cluster.local/ns/agent-demo/sa/alert-relay`
+  (`SUBSTRATE_EXTRA_INGRESS_SPIFFE_IDS`). A real alert woke the suspended actor
+  2 s after it fired.
+- **Egress.** The actor reaches Prometheus and Backstage through
+  `atenet-egress` with an egress policy. The gateway injects the Backstage token
+  from Secret `catalog-token`, and in `llm` mode the Bedrock key from Secret
+  `bedrock-credentials`. Neither is in the template or in the actor. This needs
+  a grant for atespace `agent-demo` in
+  `ate-system/k8s-credential-provider-namespace-policy`.
+- **Kubernetes API.** The sandbox has no ServiceAccount token, and the gateway
+  cannot validate the API server certificate. The actor calls
+  `agent-kube-proxy`, which allows only ConfigMaps, Workflows and
+  WorkflowTemplates of `remediation` and adds the `agent` ServiceAccount token.
+  RBAC is unchanged.
 
-Moving the agent onto the substrate is a possible next step and is not part of
-this demo. The diagram shows the agent next to `ate-system` with no link to it
-for that reason.
+Verified on the reference host: the unit tests, the actor flow in `policy` mode
+(`task agent:test`, `task ate:run` with approval by API and from the Backstage
+card), a real alert, the Bedrock call through the gateway in `llm` mode, and the
+Deployment flow before and after.
+
+Not verified or not done:
+
+- automatic suspend on inactivity: no policy was found, the scripts suspend the
+  actor explicitly;
+- the full approval path in `llm` mode inside the actor: the model escalated on
+  the synthetic alert;
+- the class `microvm`: it is not installed here. Docker runs with
+  `userns-remap`, which makes the upload of the microVM assets fail (`runc create
+  failed: user namespaces enabled, but both namespace path and non-matching
+  mapping specified`). The Kata runtime of the host is not used by the
+  substrate, which ships its own. The class is set only in the `WorkerPool`;
+- a failing `agent-kube-proxy` (unit tested only) and several relay replicas.
 
 ## Related
 
