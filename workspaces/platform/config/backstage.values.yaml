@@ -1,6 +1,10 @@
-# Official Backstage chart running the demo image built from workspaces/backstage/
-# (agent remediation card, LikeC4 in TechDocs, demo catalog).
-# install-backstage.sh sets the image and creates the Secret below.
+# Official Backstage chart running the image of containers/backstage/ (app and plugins of
+# workspaces/backstage/). Everything that depends on the environment is here, in
+# backstage.appConfig: URLs, catalog locations, TechDocs, auth, the agent-remediation
+# backend. The chart renders it to a ConfigMap and passes it last (--config), so it
+# overrides the app-config files of the image. Lists (catalog.locations) are replaced,
+# not merged. Secrets are never here: they come from the Secrets below as env variables.
+# install-backstage.sh sets the image, the baseUrls (MetalLB) and creates the Secrets.
 backstage:
   image:
     registry: docker.io
@@ -10,14 +14,85 @@ backstage:
   command: ["node", "packages/backend"]
   args: ["--config", "app-config.yaml", "--config", "app-config.production.yaml"]
   extraEnvVars:
-    - name: ARGO_WORKFLOWS_URL
-      value: http://argo-workflows-server.argo.svc.cluster.local:2746
+    # CA of the Kubernetes API (reasoning ConfigMaps read by agent-remediation).
     - name: NODE_EXTRA_CA_CERTS
       value: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
-  # ARGO_WORKFLOWS_TOKEN and AGENT_CATALOG_TOKEN, created by install-backstage.sh.
+  # Secret backstage/backstage-demo-tokens, created by install-backstage.sh:
+  #   ARGO_WORKFLOWS_TOKEN  token of ServiceAccount remediation/backstage
+  #   AGENT_CATALOG_TOKEN   static token of the agent (catalog.entity.read only)
+  #   GITHUB_TOKEN          optional, read-only GitHub token (only when GITHUB_TOKEN is set)
   extraEnvVarsSecrets: [backstage-demo-tokens]
-  # APP_CONFIG_app_baseUrl and APP_CONFIG_backend_baseUrl, created by install-backstage.sh.
-  extraEnvVarsCM: [backstage-demo-urls]
+
+  appConfig:
+    app:
+      # The browser URL. install-backstage.sh sets http://localhost:32007 (NodePort) with
+      # MetalLB; this default fits `kubectl port-forward svc/backstage 7007`.
+      baseUrl: http://localhost:7007
+    backend:
+      baseUrl: http://localhost:7007
+      auth:
+        # Static token of the remediation agent: read-only access to the catalog.
+        externalAccess:
+          - type: static
+            options:
+              token: ${AGENT_CATALOG_TOKEN}
+              subject: agent-demo
+            accessRestrictions:
+              - plugin: catalog
+                permission: catalog.entity.read
+
+    # Read access to GitHub for the url locations and TechDocs. Public repository: works
+    # without token (60 GitHub API requests per hour and per IP for TechDocs; catalog
+    # files go through raw.githubusercontent.com). With GITHUB_TOKEN: 5,000 per hour.
+    integrations:
+      github:
+        - host: github.com
+          token: ${GITHUB_TOKEN}
+
+    # Components registered by URL from the repository, refreshed from `main` by the
+    # catalog (about every 100 to 200 s). To try a branch, override these targets in an
+    # extra values file (BACKSTAGE_VALUES_FILES), for instance .../blob/my-branch/...
+    catalog:
+      rules:
+        - allow: [Component, System, API, Resource, Location]
+      locations:
+        # orders (faulty), catalog, payments, System shop, Group platform-team
+        - type: url
+          target: https://github.com/alithya-oss/agent-substrate-demo/blob/main/workspaces/services/catalog-info.yaml
+          rules:
+            - allow: [Component, System, Group]
+        # Documentation entity (techdocs-ref dir:., docs read from the same branch)
+        - type: url
+          target: https://github.com/alithya-oss/agent-substrate-demo/blob/main/catalog-info.yaml
+
+    techdocs:
+      builder: local
+      generator:
+        runIn: local   # the image ships mkdocs, mkdocs-likec4, the likec4 CLI and graphviz
+        mkdocs:
+          # Apply to every entity of the instance: trusted documentation sources only.
+          dangerouslyAllowAdditionalPlugins: [likec4]
+          # mkdocs.yml `hooks` runs mkdocs_hooks/likec4_viewer.py (full LikeC4 viewer).
+          dangerouslyAllowAdditionalKeys: [hooks]
+      sanitizer:
+        allowedCustomElementTagNameRegExp: '^agent-substrate-demo-view$'
+        allowedCustomElementAttributeNameRegExp: '^(view-id|browser|dynamic-variant|color-scheme|data-likec4-auto-scheme)$'
+      publisher:
+        type: local
+
+    auth:
+      providers:
+        # Local kind demo only: anyone who reaches Backstage signs in as guest.
+        guest:
+          dangerouslyAllowOutsideDevelopment: true
+
+    agentRemediation:
+      namespace: remediation
+      argoWorkflows:
+        baseUrl: http://argo-workflows-server.argo.svc.cluster.local:2746
+        token: ${ARGO_WORKFLOWS_TOKEN}
+      kubernetes:
+        baseUrl: https://kubernetes.default.svc
   # Wait for PostgreSQL. If the backend starts first, its startup fails
   # (ECONNREFUSED on 5432) but the process keeps running: liveness stays 200 and
   # readiness 503 forever, so Kubernetes never restarts it. Uses the same image (node).

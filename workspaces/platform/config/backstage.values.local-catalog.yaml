@@ -1,0 +1,19 @@
+# Offline fallback: register the components from the working tree instead of GitHub.
+# Enable with BACKSTAGE_CATALOG=local (install-backstage.sh adds this file and creates
+# ConfigMap backstage-demo-catalog from workspaces/services/catalog-info.yaml).
+# Limit: the documentation entity is not registered, so TechDocs has no page in this mode.
+backstage:
+  extraVolumes:
+    - name: demo-catalog
+      configMap: {name: backstage-demo-catalog}
+  extraVolumeMounts:
+    - name: demo-catalog
+      mountPath: /demo-catalog
+      readOnly: true
+  appConfig:
+    catalog:
+      locations:
+        - type: file
+          target: /demo-catalog/services-catalog-info.yaml
+          rules:
+            - allow: [Component, System, Group]

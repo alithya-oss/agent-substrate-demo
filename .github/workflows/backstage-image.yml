@@ -8,11 +8,6 @@ on:
   pull_request:
     paths:
       - "workspaces/backstage/**"
-      - "workspaces/services/catalog-info.yaml"
-      - "workspaces/services/runbooks/**"
-      - "catalog-info.yaml"
-      - "mkdocs.yml"
-      - "docs/**"
       - "containers/backstage/**"
       - ".github/workflows/backstage-image.yml"
   push:
@@ -20,11 +15,6 @@ on:
     tags: ["v*"]
     paths:
       - "workspaces/backstage/**"
-      - "workspaces/services/catalog-info.yaml"
-      - "workspaces/services/runbooks/**"
-      - "catalog-info.yaml"
-      - "mkdocs.yml"
-      - "docs/**"
       - "containers/backstage/**"
       - ".github/workflows/backstage-image.yml"
 

@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 #
 # Backstage image of the demo: agent remediation card and LikeC4 in TechDocs.
-# Build from the repository root (the image ships the demo catalog and docs):
+# Build from the repository root (context of the workspace):
 #
 #   docker build -f containers/backstage/Dockerfile -t agent-substrate-demo/backstage .
 
@@ -86,14 +86,9 @@ RUN --mount=type=cache,target=/home/node/.yarn/berry,sharing=locked,uid=1000,gid
 
 COPY --from=build --chown=1000:1000 /home/node/app/packages/backend/dist/bundle/ ./
 COPY --from=build --chown=1000:1000 /home/node/app/app-config.yaml /home/node/app/app-config.production.yaml ./
-COPY --from=build --chown=1000:1000 /home/node/app/examples ./examples
 
-# Demo catalog: the services and the documentation of this repository.
-COPY --chown=1000:1000 catalog-info.yaml mkdocs.yml ./demo/
-COPY --chown=1000:1000 docs ./demo/docs
-# Full LikeC4 viewer, embedded on the Architecture page of TechDocs.
-RUN sh ./demo/docs/architecture/build-viewer.sh ./demo/docs/architecture/viewer
-COPY --chown=1000:1000 workspaces/services/catalog-info.yaml workspaces/services/runbooks ./demo/services/
+# No demo content: the catalog and the docs are read from GitHub at run time (see the
+# Helm values). TechDocs builds them here with mkdocs, mkdocs-likec4 and the likec4 CLI.
 
 ENV NODE_ENV=production
 EXPOSE 7007

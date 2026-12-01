@@ -21,7 +21,7 @@ TESTS="monitoring argo rbac" task test
 | Agent Substrate | `scripts/install-substrate.sh` follows its [quickstart](https://github.com/agent-substrate/substrate/blob/main/docs/get-started/quickstart.md), ref `SUBSTRATE_REF` (default `v1.0.1`). It creates the kind cluster. | `ate-system` |
 | kube-prometheus-stack | Helm, values in `config/` | `monitoring` |
 | Argo Workflows | Helm, workflows run in `remediation` | `argo`, `remediation` |
-| Backstage | Official Helm chart running the demo image of `workspaces/backstage/` (agent card, LikeC4 TechDocs, demo catalog). `install-backstage.sh` builds it and loads it into kind. Set `BACKSTAGE_IMAGE_REPOSITORY` and `BACKSTAGE_IMAGE_TAG` to use a prebuilt image instead. | `backstage` |
+| Backstage | Official Helm chart running the image of `containers/backstage/` (agent card, LikeC4 TechDocs). Configuration in `config/backstage.values.yaml`; components and docs read from GitHub. `install-backstage.sh` builds the image and loads it into kind. Set `BACKSTAGE_IMAGE_REPOSITORY` and `BACKSTAGE_IMAGE_TAG` to use a prebuilt image instead. | `backstage` |
 | MetalLB | `scripts/install-metallb.sh` runs the `kind-metallb` scripts of the repository (`.task/kind-metallb`): pools from the kind Docker network. | `metallb-system` |
 
 ## LoadBalancer addresses
@@ -46,8 +46,8 @@ those two Services after Helm.
 `ClusterIP`; use `kubectl port-forward`.
 
 Backstage `app.baseUrl` and `backend.baseUrl` point at the static NodePort,
-`http://localhost:32007` (set `BACKSTAGE_BASE_URL` to change it), through ConfigMap
-`backstage/backstage-demo-urls` (`APP_CONFIG_*` variables). Without MetalLB they stay
+`http://localhost:32007` (set `BACKSTAGE_BASE_URL` to change it), set as Helm values
+(`backstage.appConfig.app.baseUrl` and `backend.baseUrl`). Without MetalLB they stay
 `http://localhost:7007`. Both share an origin, so the frontend also works from another origin
 (the LoadBalancer address, a port-forward): it replaces them with the origin of the page.
 
@@ -123,11 +123,27 @@ The first publication creates the package as **private**. Pick one of these opti
 
 Verify the provenance and the SBOM of a published image with `docker buildx imagetools inspect ghcr.io/alithya-oss/agent-substrate-demo/backstage:latest --format '{{json .Provenance}}'` (use `.SBOM` for the SBOM).
 
+## Backstage configuration and catalog
+
+The whole configuration of Backstage is in the Helm values `config/backstage.values.yaml`
+(`backstage.appConfig`): base URLs, catalog locations, GitHub integration, TechDocs, guest
+sign-in, `agentRemediation`, the agent's static token. The image only keeps the listener and
+the database connection. Details and the variable sources: [`containers/backstage/README.md`](../../containers/backstage/README.md).
+
+The components are registered by URL from this repository on `main`
+(`workspaces/services/catalog-info.yaml`, `catalog-info.yaml`). The cluster must reach
+github.com. Options of `install-backstage.sh`:
+
+- `GITHUB_TOKEN=<read-only token>`: authenticated GitHub reads (optional for this public repository).
+- `BACKSTAGE_VALUES_FILES=<file>`: extra values, for example the locations of a branch.
+- `BACKSTAGE_CATALOG=local`: offline fallback, components from the working tree, no TechDocs page.
+
 ## Backstage secrets
 
 `install-backstage.sh` creates Secret `backstage/backstage-demo-tokens`, never written to the repository:
 
 - `ARGO_WORKFLOWS_TOKEN`: copy of the `backstage` ServiceAccount token (`remediation/backstage-token`).
+- `GITHUB_TOKEN`: only when `GITHUB_TOKEN` is set at install; kept across reinstalls.
 - `AGENT_CATALOG_TOKEN`: random static token (`openssl rand`), kept across reinstalls, restricted to `catalog.entity.read`. `task ate:up` copies it into `agent-demo/catalog-token` as the agent `CATALOG_TOKEN`, with `CATALOG_URL=http://backstage.backstage.svc.cluster.local:7007`.
 
 ## Demo-only settings

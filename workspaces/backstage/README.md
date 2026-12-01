@@ -64,6 +64,9 @@ Kubernetes plugin). The demo does not use that tab: the card reads
 
 ## Configuration
 
+On the kind cluster this block, like the rest of the deployed configuration, is in the Helm
+values `workspaces/platform/config/backstage.values.yaml` (`backstage.appConfig`).
+
 ```yaml
 agentRemediation:
   namespace: remediation            # default

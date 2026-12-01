@@ -1,29 +1,13 @@
-app:
-  # Should be the same as backend.baseUrl when using the `app-backend` plugin.
-  baseUrl: http://localhost:7007
+# Production defaults baked into the image. Only what does not depend on the environment:
+# the listener and the database connection, read from the variables the Backstage Helm
+# chart sets. Everything else (URLs, catalog locations, TechDocs, auth, agent-remediation,
+# the agent token) comes from the Helm values: workspaces/platform/config/backstage.values.yaml.
 
 backend:
-  # Note that the baseUrl should be the URL that the browser and other clients
-  # should use when communicating with the backend, i.e. it needs to be
-  # reachable not just from within the backend host, but from all of your
-  # callers. When its value is "http://localhost:7007", it's strictly private
-  # and can't be reached by others.
-  baseUrl: http://localhost:7007
   # Object form: the Backstage Helm chart sets APP_CONFIG_backend_listen_port, which
   # fails against the string form (':7007').
   listen:
     port: 7007
-
-  auth:
-    # Static token of the remediation agent: read-only access to the catalog.
-    externalAccess:
-      - type: static
-        options:
-          token: ${AGENT_CATALOG_TOKEN}
-          subject: agent-demo
-        accessRestrictions:
-          - plugin: catalog
-            permission: catalog.entity.read
 
   # config options: https://node-postgres.com/apis/client
   database:
@@ -33,55 +17,7 @@ backend:
       port: ${POSTGRES_PORT}
       user: ${POSTGRES_USER}
       password: ${POSTGRES_PASSWORD}
-      # https://node-postgres.com/features/ssl
-      # you can set the sslmode configuration option via the `PGSSLMODE` environment variable
-      # see https://www.postgresql.org/docs/current/libpq-ssl.html Table 33.1. SSL Mode Descriptions (e.g. require)
-      # ssl:
-      #   ca: # if you have a CA file and want to verify it you can uncomment this section
-      #     $file: <file-path>/ca/server.crt
 
-auth:
-  providers:
-    # Local kind demo only: anyone reaching the port signs in as guest.
-    guest:
-      dangerouslyAllowOutsideDevelopment: true
-
+# No catalog location in the image: the deployment registers them (see the Helm values).
 catalog:
-  # Overrides the default list locations from app-config.yaml as these contain example data.
-  # See https://backstage.io/docs/features/software-catalog/#adding-components-to-the-catalog for more details
-  # on how to get entities into the catalog.
-  locations:
-    # Local example data, replace this with your production config, these are intended for demo use only.
-    # File locations are relative to the backend process, typically in a deployed context, such as in a Docker container, this will be the root
-    - type: file
-      target: ./examples/entities.yaml
-
-    # Local example template
-    - type: file
-      target: ./examples/template/template.yaml
-      rules:
-        - allow: [Template]
-
-    # Local example organizational data
-    - type: file
-      target: ./examples/org.yaml
-      rules:
-        - allow: [User, Group]
-
-    # Demo services (orders is the faulty one) and the demo documentation
-    - type: file
-      target: ./demo/services/catalog-info.yaml
-      rules:
-        - allow: [Component, System, Group]
-    - type: file
-      target: ./demo/catalog-info.yaml
-
-# In the cluster: Argo Workflows server of the platform workspace, and the
-# Kubernetes API for the reasoning ConfigMaps. Start the backend with
-# NODE_EXTRA_CA_CERTS=/var/run/secrets/kubernetes.io/serviceaccount/ca.crt.
-agentRemediation:
-  argoWorkflows:
-    baseUrl: ${ARGO_WORKFLOWS_URL}
-    token: ${ARGO_WORKFLOWS_TOKEN}
-  kubernetes:
-    baseUrl: https://kubernetes.default.svc
+  locations: []

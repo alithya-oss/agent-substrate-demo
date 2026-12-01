@@ -9,6 +9,13 @@
 #   BACKSTAGE_IMAGE_TAG=<commit SHA> | latest | v<version>
 # The image is pulled on the host (so `docker login ghcr.io` covers a private package)
 # and loaded into kind. If the host cannot pull it, the nodes pull it themselves.
+#
+# Configuration: config/backstage.values.yaml (backstage.appConfig). Optional:
+#   GITHUB_TOKEN            read-only GitHub token, stored in Secret backstage-demo-tokens
+#                           (kept across reinstalls; GITHUB_TOKEN= with an empty value keeps it)
+#   BACKSTAGE_CATALOG       github (default: catalog read from GitHub) or local (offline:
+#                           components from the working tree, no TechDocs page)
+#   BACKSTAGE_VALUES_FILES  extra values files, space separated (e.g. catalog on a branch)
 set -euo pipefail
 # shellcheck source=lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -43,9 +50,16 @@ argo_token="$(kubectl -n remediation get secret backstage-token -o jsonpath='{.d
 [[ -n "$argo_token" ]] || { echo "Secret remediation/backstage-token is empty: install argo first" >&2; exit 1; }
 agent_token="$(kubectl -n "$ns" get secret backstage-demo-tokens -o jsonpath='{.data.AGENT_CATALOG_TOKEN}' 2>/dev/null | base64 -d || true)"
 [[ -n "$agent_token" ]] || agent_token="$(openssl rand -hex 24)"
-kubectl -n "$ns" create secret generic backstage-demo-tokens \
-  --from-literal=ARGO_WORKFLOWS_TOKEN="$argo_token" \
-  --from-literal=AGENT_CATALOG_TOKEN="$agent_token" \
+github_token="${GITHUB_TOKEN:-}"
+[[ -n "$github_token" ]] || github_token="$(kubectl -n "$ns" get secret backstage-demo-tokens -o jsonpath='{.data.GITHUB_TOKEN}' 2>/dev/null | base64 -d || true)"
+token_args=(--from-literal=ARGO_WORKFLOWS_TOKEN="$argo_token" --from-literal=AGENT_CATALOG_TOKEN="$agent_token")
+if [[ -n "$github_token" ]]; then
+  token_args+=(--from-literal=GITHUB_TOKEN="$github_token")
+  log "GitHub: authenticated reads (token in Secret backstage-demo-tokens)"
+else
+  log "GitHub: anonymous reads (public repository; set GITHUB_TOKEN to raise the API limit)"
+fi
+kubectl -n "$ns" create secret generic backstage-demo-tokens "${token_args[@]}" \
   --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 
 # PostgreSQL passwords, generated once and kept, so `helm upgrade` is repeatable.
@@ -56,9 +70,22 @@ if ! kubectl -n "$ns" get secret backstage-postgresql-auth >/dev/null 2>&1; then
     --from-literal=user-password="$(openssl rand -hex 24)" >/dev/null
 fi
 
-# app.baseUrl and backend.baseUrl: the static NodePort with MetalLB (BACKSTAGE_BASE_URL
-# overrides it), otherwise localhost:7007 for `kubectl port-forward`. Both share an origin,
-# so the frontend still works from another origin (it replaces them with the page origin).
+values=()   # extra -f files, after config/backstage.values.yaml
+case "${BACKSTAGE_CATALOG:-github}" in
+  github) ;;
+  local)
+    log "catalog: local files (offline fallback, no TechDocs page)"
+    kubectl -n "$ns" create configmap backstage-demo-catalog \
+      --from-file=services-catalog-info.yaml="$REPO_ROOT/workspaces/services/catalog-info.yaml" \
+      --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+    values+=(-f "$ROOT/config/backstage.values.local-catalog.yaml") ;;
+  *) echo "BACKSTAGE_CATALOG must be github or local" >&2; exit 1 ;;
+esac
+for f in ${BACKSTAGE_VALUES_FILES:-}; do values+=(-f "$f"); done
+
+# app.baseUrl and backend.baseUrl (Helm values): the static NodePort with MetalLB
+# (BACKSTAGE_BASE_URL overrides it), otherwise the default of the values file
+# (localhost:7007 for `kubectl port-forward`).
 extra=()
 base_url="http://localhost:7007"
 if lb_enabled; then
@@ -70,12 +97,12 @@ if lb_enabled; then
     --set-string "service.nodePorts.backend=$BACKSTAGE_NODE_PORT")
 fi
 log "Backstage app.baseUrl and backend.baseUrl: $base_url"
-kubectl -n "$ns" create configmap backstage-demo-urls \
-  --from-literal=APP_CONFIG_app_baseUrl="$base_url" \
-  --from-literal=APP_CONFIG_backend_baseUrl="$base_url" \
-  --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+# Replaced by Helm values; remove the ConfigMap of earlier installs.
+kubectl -n "$ns" delete configmap backstage-demo-urls --ignore-not-found >/dev/null
 helm_install backstage backstage https://backstage.github.io/charts \
-  backstage "$ns" "$BACKSTAGE_CHART_VERSION" "$ROOT/config/backstage.values.yaml" \
+  backstage "$ns" "$BACKSTAGE_CHART_VERSION" "$ROOT/config/backstage.values.yaml" "${values[@]}" \
+  --set-string "backstage.appConfig.app.baseUrl=$base_url" \
+  --set-string "backstage.appConfig.backend.baseUrl=$base_url" \
   --set "backstage.image.registry=$registry" \
   --set "backstage.image.repository=$repository" \
   --set "backstage.image.tag=$tag" \
