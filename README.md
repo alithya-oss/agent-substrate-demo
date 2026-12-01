@@ -3,3 +3,27 @@
 Local kind demo: self-healing infrastructure with Agent Substrate, Argo Workflows, Backstage and kube-prometheus.
 
 Content arrives through pull requests (platform workspace, microservices workspace, docs).
+
+## Tasks
+
+[Task](https://taskfile.dev) is the entry point. The root `Taskfile.yml` includes every workspace under its own namespace (`platform:`, `services:`, `agent:`, `backstage:`, `demo:`) and the AWS lifecycle under `aws:`. `task --list` shows them all.
+
+### AWS resources (Bedrock)
+
+The LLM mode of the agent calls Amazon Bedrock. `task aws:*` manages what it needs in the demo account (`106523918134`, region `ca-central-1`): an IAM user `agent-substrate-demo-bedrock` tagged `project=agent-substrate-demo`, an inline policy limited to the `ca.anthropic.claude-haiku-5-5` inference profile, and a time-limited Bedrock API key.
+
+Prerequisites: `task`, AWS CLI v2, an SSO session on the `florianjudith-adm` profile (`aws sso login --profile florianjudith-adm`). Override with `AWS_PROFILE`, `AWS_REGION`, `BEDROCK_MODEL_ID`, `KEY_DAYS` and the other variables listed in `.task/aws/Taskfile.yml`.
+
+Order of use:
+
+1. `task aws:whoami` shows the identity and fails if the account is not `106523918134`. Every admin task runs this check.
+2. `task aws:up` creates or updates the user and the policy. It can be re-run.
+3. `task aws:key:rotate` issues a 7-day key into `~/.config/agent-substrate-demo/bedrock.env` (mode 600, outside the repository). The previous key stays valid. IAM allows two keys per user: add `REVOKE_OLD=true` to delete the others.
+4. `task aws:test` makes one Converse call with the key alone.
+5. `cd agent && AGENT_MODE=llm task up` reloads the cluster Secret from that file.
+6. `task aws:status` lists the user, policy, keys and expiry without printing any secret.
+7. `task aws:down` deletes the user, its keys, its policy and the local key file, after a confirmation prompt. It only deletes a user tagged `project=agent-substrate-demo`.
+
+Before the demo: the current key expires on **2026-12-07 20:09 (Montreal time)**, 2026-12-08 01:09 UTC. Run `task aws:status` the week before, then `task aws:key:rotate` and reload the Secret if the expiry is close. Run `task aws:down` after the demo.
+
+Scripts live in `.task/aws/scripts` and are covered by the ShellCheck and yamllint hooks (`task lint`, or `prek run --all-files`).

@@ -1,0 +1,29 @@
+version: "3"
+
+# AWS resources of the demo: the Bedrock IAM user, its inline policy and a time-limited API key.
+# Override on the command line or in the environment, e.g.
+#   AWS_PROFILE=other-profile task aws:status
+# Variables: AWS_PROFILE, AWS_REGION, BEDROCK_MODEL_ID, EXPECTED_ACCOUNT, IAM_USER, POLICY_NAME,
+# MODEL_REGIONS, KEY_DAYS (default 7), ENV_FILE, REVOKE_OLD, DRY_RUN.
+# No secret is printed. The key only goes to ENV_FILE (mode 600, outside the repository).
+# Scripts read these from the environment; Task passes it through.
+tasks:
+  whoami:
+    desc: Show the AWS identity and refuse any account other than the demo account
+    cmds: [scripts/whoami.sh]
+  status:
+    desc: List the user, policy, API keys and expiry (read only, no secret)
+    cmds: [scripts/status.sh]
+  up:
+    desc: Create or update the IAM user and policy (idempotent)
+    cmds: [scripts/up.sh]
+  "key:rotate":
+    desc: Issue a new time-limited API key into ENV_FILE (REVOKE_OLD=true drops the others)
+    cmds: [scripts/key-rotate.sh]
+  test:
+    desc: One Converse call with the API key alone
+    cmds: [scripts/test.sh]
+  down:
+    desc: Delete the user, keys, policy and local key file (asks for confirmation)
+    prompt: This deletes the demo's AWS IAM user, its API keys and policy, and the local key file. Continue?
+    cmds: [scripts/down.sh]

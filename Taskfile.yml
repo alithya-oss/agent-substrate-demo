@@ -1,0 +1,33 @@
+version: "3"
+
+# Entry point: `task --list` shows the workspaces. Each workspace keeps its own Taskfile and
+# is reachable under its namespace, for instance `task platform:up` or `task agent:test`.
+# Run a workspace task from the root only through these namespaces; their tasks are not repeated here.
+includes:
+  aws:
+    taskfile: .task/aws/Taskfile.yml
+    dir: .task/aws
+  platform:
+    taskfile: platform/Taskfile.yml
+    dir: platform
+  services:
+    taskfile: services/Taskfile.yml
+    dir: services
+  agent:
+    taskfile: agent/Taskfile.yml
+    dir: agent
+  backstage:
+    taskfile: backstage/Taskfile.yml
+    dir: backstage
+  demo:
+    taskfile: demo/Taskfile.yml
+    dir: demo
+
+tasks:
+  default:
+    desc: List the available tasks
+    silent: true
+    cmds: [task --list]
+  lint:
+    desc: Run every Prek hook (ShellCheck, yamllint, gitleaks, markdownlint, hadolint) on all files
+    cmds: ["prek run --all-files"]
