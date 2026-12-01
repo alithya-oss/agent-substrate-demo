@@ -117,7 +117,7 @@ reasoning_has_action() {
 
 latest_workflow() {
   "${K[@]}" -n remediation get workflow -l 'agent-substrate.io/managed-by=agent' \
-    --sort-by=.metadata.creationTimestamp -o name | tail -1
+    --sort-by=.metadata.creationTimestamp -o name | tail -1 | grep .
 }
 
 approval_running() {
