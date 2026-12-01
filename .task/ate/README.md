@@ -33,9 +33,10 @@ every time, with the alert posted 104 to 136 s after the start.
 
 With `AGENT_RUNTIME=actor`, `task ate:run` first suspends the actor `agent-demo/alert-receiver`, prints its state
 before and after the alert (`SUSPENDED`, then `RUNNING`), and `task ate:reset` leaves it suspended. The rest
-(workflow, approval, restart) is unchanged. Actor mode needs two admin decisions on the cluster, checked by
-`workspaces/agent/scripts/up-actor.sh`: the router allowlist entry (`SUBSTRATE_EXTRA_INGRESS_SPIFFE_IDS`)
-and the credential grant, see `workspaces/agent/README.md`.
+(workflow, approval, restart) is unchanged. Actor mode needs two admin decisions on the cluster:
+the router allowlist entry (`SUBSTRATE_EXTRA_INGRESS_SPIFFE_IDS`) and the credential grant, see
+`workspaces/agent/README.md`. `AGENT_RUNTIME=actor task ate:up` applies both, so it works on a new
+cluster: `task ate:down`, then `SUBSTRATE_SANDBOX_CLASSES=gvisor AGENT_RUNTIME=actor task ate:up`.
 Prerequisites: Docker, Go, kind, kubectl, helm, curl, openssl, python3. On a Docker host with
 `userns-remap`, set `SUBSTRATE_SANDBOX_CLASSES=gvisor` (the microVM asset upload of
 `ate-setup` fails there).

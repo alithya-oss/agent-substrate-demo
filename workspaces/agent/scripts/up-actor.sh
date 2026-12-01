@@ -2,7 +2,8 @@
 # Actor mode of up.sh (AGENT_RUNTIME=actor): run the agent as an Agent Substrate actor (sandbox
 # class gvisor), suspended until Alertmanager wakes it through alert-relay and atenet-router.
 # Called by up.sh after the image is built and the shared objects (namespace, ServiceAccount,
-# Secrets, ConfigMaps) are applied. Prerequisites that need an admin decision are checked, not applied:
+# Secrets, ConfigMaps) are applied. Prerequisites that need an admin decision are checked, not applied
+# (AGENT_RUNTIME=actor task ate:up applies them):
 #   - router allowlist: SUBSTRATE_EXTRA_INGRESS_SPIFFE_IDS=spiffe://cluster.local/ns/agent-demo/sa/alert-relay
 #   - credential grant: atespace agent-demo may read Secrets of namespace agent-demo
 set -euo pipefail
@@ -19,7 +20,7 @@ relay_id=spiffe://cluster.local/ns/agent-demo/sa/alert-relay
   || { echo "router does not allow $relay_id. Fix: SUBSTRATE_EXTRA_INGRESS_SPIFFE_IDS=$relay_id SUBSTRATE_SANDBOX_CLASSES=gvisor workspaces/platform/scripts/install-substrate.sh" >&2; exit 1; }
 "${K[@]}" -n ate-system get cm k8s-credential-provider-namespace-policy -o jsonpath='{.data.namespace-policy\.yaml}' \
   | grep -q 'atespace: agent-demo' \
-  || { echo "atespace agent-demo may not read Secrets: add {atespace: agent-demo, allowedNamespaces: [agent-demo]} to ate-system/k8s-credential-provider-namespace-policy, then kubectl -n ate-system rollout restart deployment/k8s-credential-provider" >&2; exit 1; }
+  || { echo "atespace agent-demo may not read Secrets: apply workspaces/agent/k8s/actor-grants/namespace-policy.yaml, then kubectl -n ate-system rollout restart deployment/k8s-credential-provider" >&2; exit 1; }
 render=(sed)
 if [[ "$mode" == llm ]]; then
   env_file="${BEDROCK_ENV_FILE:-$HOME/.config/agent-substrate-demo/bedrock.env}"

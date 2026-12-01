@@ -1,0 +1,15 @@
+# Credential grant of the agent actor mode, applied by `AGENT_RUNTIME=actor task ate:up`.
+# Actors of atespace agent-demo may have the egress gateway inject Secrets of namespace
+# agent-demo (catalog-token, bedrock-credentials), and nothing else. The provider loads this
+# file at startup: restart deployment/k8s-credential-provider after a change.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: k8s-credential-provider-namespace-policy
+  namespace: ate-system
+data:
+  namespace-policy.yaml: |
+    policies:
+    - atespace: agent-demo
+      allowedNamespaces:
+      - agent-demo

@@ -29,11 +29,11 @@ ServiceAccount token: its outbound calls go through the egress gateway, which al
 and `agent-kube-proxy` (a narrow proxy: ConfigMaps, Workflows and WorkflowTemplates of `remediation`, as the
 `agent` ServiceAccount, RBAC unchanged), and in `llm` mode Bedrock. The gateway injects the Backstage token
 and the Bedrock key from Secrets, so neither is in the template or the actor. Manifests: `k8s/actor/`.
-Needs `kubectl-ate` (`~/go/bin`), `CATALOG_URL` and `CATALOG_TOKEN`, and two admin decisions that `scripts/up-actor.sh`
-checks and does not apply:
+Needs `kubectl-ate` (`~/go/bin`), `CATALOG_URL` and `CATALOG_TOKEN`, and two admin decisions. `AGENT_RUNTIME=actor task ate:up`
+applies both; `scripts/up-actor.sh` alone only checks them:
 
 1. Router allowlist: `SUBSTRATE_EXTRA_INGRESS_SPIFFE_IDS=spiffe://cluster.local/ns/agent-demo/sa/alert-relay SUBSTRATE_SANDBOX_CLASSES=gvisor workspaces/platform/scripts/install-substrate.sh`.
-2. Credential grant: in `ate-system/k8s-credential-provider-namespace-policy` set `policies: [{atespace: agent-demo, allowedNamespaces: [agent-demo]}]`, then `kubectl -n ate-system rollout restart deployment/k8s-credential-provider`.
+2. Credential grant: in `ate-system/k8s-credential-provider-namespace-policy` set `policies: [{atespace: agent-demo, allowedNamespaces: [agent-demo]}]` (`k8s/actor-grants/namespace-policy.yaml`; `task ate:up` applies it only over the install default, never over other grants), then `kubectl -n ate-system rollout restart deployment/k8s-credential-provider`.
 
 `task up` without `AGENT_RUNTIME=actor` removes the actor objects; `task down` removes both runtimes.
 The `microvm` class is not used: Docker runs with `userns-remap` on the reference host, which breaks the microVM asset upload.
