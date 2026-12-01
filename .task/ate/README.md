@@ -8,6 +8,7 @@ task ate:run                # real alert, about 1.5 to 3.5 min after the orders 
 ALERT=synthetic task ate:run                    # immediate, for a quick check
 ALERT=synthetic DECISION=cancel task ate:run    # Cancel path
 AGENT_MODE=llm task ate:up                      # agent decides with Amazon Bedrock
+ALERT=synthetic WAIT_FOR_LEAK=true task ate:run  # wait for a visible leak first (reproducible llm run)
 task ate:status             # what runs on the cluster
 task ate:down
 ```
@@ -18,6 +19,14 @@ task ate:down
 `card-pending.png` and `card-after.png` to `.task/ate/out/`. `APPROVE_VIA=api` calls the Argo
 API directly instead. With `approve` it checks that the workflow succeeded and the orders
 pod was replaced.
+
+When the agent picks a read-only template (`collect-diagnostics`, possible in `llm` mode on a
+fresh pod with little memory), there is no `human-approval` step: `task ate:run` prints the
+choice and the reasoning, waits for the workflow to finish, says nothing is to be approved, and
+exits successfully. `WAIT_FOR_LEAK=true` (with `ALERT=synthetic`) first waits until Prometheus
+has 2 minutes of samples for the orders pod and a working set of at least `LEAK_MIN_MIB` (80 by
+default), so the LLM sees the trend. Over 4 runs on 2026-11-30 it chose `diagnose-and-restart`
+every time, with the alert posted 104 to 136 s after the start.
 
 Prerequisites: Docker, Go, kind, kubectl, helm, curl, openssl, python3. On a Docker host with
 `userns-remap`, set `SUBSTRATE_SANDBOX_CLASSES=gvisor` (the microVM asset upload of
