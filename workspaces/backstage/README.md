@@ -81,15 +81,7 @@ and adds what TechDocs needs to generate docs in the container: mkdocs,
 `mkdocs-techdocs-core`, `mkdocs-likec4`, the `likec4` CLI and graphviz. It
 ships the demo catalog (`workspaces/services/catalog-info.yaml`, the documentation entity).
 
-Environment of the container:
-
-| Variable | Value in the cluster |
-|---|---|
-| `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | set by the Backstage chart |
-| `ARGO_WORKFLOWS_URL` | URL of the Argo Workflows server service |
-| `ARGO_WORKFLOWS_TOKEN` | `token` of Secret `remediation/backstage-token` |
-| `NODE_EXTRA_CA_CERTS` | `/var/run/secrets/kubernetes.io/serviceaccount/ca.crt` |
-| `AGENT_CATALOG_TOKEN` | static token of the agent (below), 8 characters or more |
+Environment variables and start commands of the image: [`containers/backstage/README.md`](../../containers/backstage/README.md).
 
 ### Catalog access for the agent
 
