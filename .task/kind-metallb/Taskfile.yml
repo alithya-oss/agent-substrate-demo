@@ -4,7 +4,10 @@ version: "3"
 # Override on the command line or in the environment, e.g.
 #   METALLB_VERSION=v0.16.2 task kind-metallb:setup
 # Variables: METALLB_VERSION, KIND_CLUSTER_NAME (Docker network of kind),
-# IP_POOL_START_OFFSET, IP_POOL_END_OFFSET.
+# IP_POOL_START_OFFSET, IP_POOL_END_OFFSET (pool kind-pool, automatic, default x.y.255.210-250),
+# FIXED_POOL_START_OFFSET, FIXED_POOL_END_OFFSET (pool kind-fixed, on request only,
+# default x.y.255.200-209, used by the platform for Prometheus, Argo and Backstage).
+# The platform installs MetalLB with these scripts (STACK component "metallb").
 # kubectl uses the current context.
 # Scripts read these from the environment; Task passes it through.
 tasks:
