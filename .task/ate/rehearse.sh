@@ -3,6 +3,7 @@
 #
 #   task ate:up     (.task/ate/rehearse.sh up)     build the whole stack (platform, services, agent)
 #   task ate:run    (.task/ate/rehearse.sh run)    play the scenario, with timings
+#   task ate:alert  (.task/ate/rehearse.sh alert)  send one synthetic alert to the agent, nothing else (no approval)
 #   task ate:reset  (.task/ate/rehearse.sh reset)  back to a clean state between two runs
 #   task ate:down   (.task/ate/rehearse.sh down)   delete the cluster
 #
@@ -255,6 +256,34 @@ cmd_run() {
   say "OK"
 }
 
+# Send one synthetic ServiceMemoryLeak alert to the agent and stop there: no approval, no checks.
+# For a live demo: the audience then watches the card, and a human clicks Approve or Cancel.
+# The fingerprint is new at each call (the agent ignores a repeated one). The orders pod is detected.
+# DRY_RUN=true prints the payload and sends nothing. ALERT_PROXY_PORT (default 18002) is the local proxy port.
+cmd_alert() {
+  local pod stamp port="${ALERT_PROXY_PORT:-18002}" payload resp inc
+  "${K[@]}" get ns agent-demo >/dev/null 2>&1 || die "cluster kind-$CLUSTER_NAME not reachable (CLUSTER_NAME=$CLUSTER_NAME)"
+  pod="$(orders_pod)" || true
+  [[ -n "$pod" ]] || die "no running orders pod in namespace shop"
+  stamp="$(date -u +%s)"
+  payload="{\"version\":\"4\",\"status\":\"firing\",\"alerts\":[{\"status\":\"firing\",\"fingerprint\":\"live-$stamp\",\"startsAt\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\",\"labels\":{\"alertname\":\"ServiceMemoryLeak\",\"severity\":\"critical\",\"remediation\":\"restart-or-heapdump\",\"pod\":\"$pod\"},\"annotations\":{\"summary\":\"$pod uses more than 60% of its memory limit\",\"catalog_entity\":\"component:default/orders\"}}]}"
+  if [[ "${DRY_RUN:-false}" == "true" ]]; then
+    say "DRY RUN, nothing sent. Payload for pod $pod:"
+    echo "$payload"
+    return 0
+  fi
+  "${K[@]}" proxy --port "$port" >/dev/null 2>&1 &
+  cleanup_pids+=("$!")
+  wait_for "kubectl proxy" 30 curl -sf "http://127.0.0.1:$port/healthz"
+  resp="$(curl -sf -X POST -H 'Content-Type: application/json' -d "$payload" \
+    "http://127.0.0.1:$port/api/v1/namespaces/agent-demo/services/alert-receiver:http/proxy/alert")" \
+    || die "POST /alert failed"
+  inc="$(printf '%s' "$resp" | sed -n 's/.*"\(inc-[0-9a-f]*\)".*/\1/p')"
+  say "alert sent for $pod, receiver answered: $resp"
+  [[ -n "$inc" ]] && say "incident $inc: reasoning in ConfigMap incident-$inc-reasoning, workflow waits at human-approval (card on orders)"
+  return 0
+}
+
 # Back to a clean state between two runs, on the existing cluster (nothing is rebuilt):
 #   - deletes the agent workflows (suspended or not) of namespace remediation,
 #   - deletes the incident reasoning ConfigMaps, so the Backstage card starts empty,
@@ -292,7 +321,8 @@ cmd_down() { CLUSTER_NAME="$CLUSTER_NAME" "$ROOT/workspaces/platform/scripts/dow
 case "${1:-}" in
   up) cmd_up ;;
   run) cmd_run ;;
+  alert) cmd_alert ;;
   reset) cmd_reset ;;
   down) cmd_down ;;
-  *) echo "usage: $0 up|run|reset|down" >&2; exit 2 ;;
+  *) echo "usage: $0 up|run|alert|reset|down" >&2; exit 2 ;;
 esac
