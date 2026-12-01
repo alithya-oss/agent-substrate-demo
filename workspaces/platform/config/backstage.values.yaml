@@ -9,6 +9,40 @@ backstage:
     pullPolicy: IfNotPresent   # image loaded into kind, never pulled
   command: ["node", "packages/backend"]
   args: ["--config", "app-config.yaml", "--config", "app-config.production.yaml"]
+  # Deployment-specific config, rendered by the chart into ConfigMap backstage-app-config and
+  # loaded after the two files of the image: changing it needs no image rebuild (the pod
+  # restarts on the checksum annotation). ${VAR} is resolved by Backstage, not by Helm.
+  appConfig:
+    backend:
+      csp:
+        # Plain HTTP on the LoadBalancer address: without this, browsers upgrade every asset
+        # request of http://<lb-ip>:7007 to HTTPS and the app does not load.
+        upgrade-insecure-requests: false
+    # Kubernetes plugin (entity tab): the API server of this cluster, with the in-cluster token
+    # of the pod ServiceAccount backstage/backstage (read-only in `shop`, see
+    # manifests/backstage/rbac-kubernetes.yaml). Entities select their objects with
+    # backstage.io/kubernetes-id and backstage.io/kubernetes-namespace.
+    kubernetes:
+      serviceLocatorMethod:
+        type: multiTenant
+      clusterLocatorMethods:
+        - type: config
+          clusters:
+            - name: kind
+              url: https://kubernetes.default.svc
+              authProvider: serviceAccount
+              caFile: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+              # kind has no metrics-server: without this, every entity shows a metrics error.
+              skipMetricsLookup: true
+    # Argo Workflows tab (@backstage-community/plugin-argo-workflows, patched to read
+    # argoworkflows.argoproj.io/namespace): same Argo server and token as the
+    # agent-remediation card (remediation/backstage). The tab only reads.
+    argoWorkflows:
+      defaultInstance: main
+      instances:
+        - name: main
+          baseUrl: ${ARGO_WORKFLOWS_URL}
+          token: ${ARGO_WORKFLOWS_TOKEN}
   extraEnvVars:
     - name: ARGO_WORKFLOWS_URL
       value: http://argo-workflows-server.argo.svc.cluster.local:2746
@@ -63,6 +97,11 @@ backstage:
     httpGet: {path: /.backstage/health/v1/liveness, port: 7007, scheme: HTTP}
     periodSeconds: 5
     failureThreshold: 60
+# Created by install-backstage.sh (manifests/backstage/rbac-kubernetes.yaml): read-only in
+# `shop` for the Kubernetes plugin, which uses the in-cluster token of the pod.
+serviceAccount:
+  create: false
+  name: backstage
 postgresql:
   enabled: true
   auth:

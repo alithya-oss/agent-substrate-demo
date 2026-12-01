@@ -73,6 +73,13 @@ Alertmanager sends alerts that carry a `remediation` label to
 | `agent-demo/agent` (pod in `agent-demo`) | get WorkflowTemplates, create/get/list workflows, write ConfigMaps | anything in `shop` |
 | `remediator` (runs the workflow pods) | patch Deployments and read pods/logs/events in `shop` | anything else |
 
+Outside `remediation`: `backstage/backstage` is the ServiceAccount of the Backstage pod
+(`manifests/backstage/rbac-kubernetes.yaml`, applied by `install-backstage.sh`). The
+Kubernetes plugin uses its in-cluster token to read pods, logs, Services, ConfigMaps and
+workloads in `shop`, read-only. It cannot read Secrets or anything outside `shop`. The
+demo services carry the label `backstage.io/kubernetes-id: <name>` that the entity
+annotation of the same name selects.
+
 Kubernetes RBAC cannot separate Argo `resume` and `stop` from other workflow updates (`retry`, `terminate`, `set`), so `backstage` holds `update` and `patch` on workflows. It cannot submit or delete.
 
 **Accepted risk (demo):** with `update`/`patch`, a holder of the `backstage` token can also `retry`, `terminate` or `set` workflows in `remediation`. This was accepted for the local demo. For production, put an authorizing proxy (or the Backstage backend permission `agent.remediation.approve`) in front of the Argo API and use short-lived tokens.

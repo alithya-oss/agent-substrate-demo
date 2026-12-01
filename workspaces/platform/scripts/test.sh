@@ -71,6 +71,12 @@ test_rbac() {
 
 test_backstage() {
   kubectl -n backstage wait --for=condition=Available deploy --all --timeout=300s
+  # The pod identity (Kubernetes plugin) reads `shop`, nothing else, and writes nothing.
+  can_i yes backstage:backstage list pods shop
+  can_i yes backstage:backstage list deployments.apps shop
+  can_i no backstage:backstage get secrets shop
+  can_i no backstage:backstage patch deployments.apps shop
+  can_i no backstage:backstage list pods remediation
   # The agent token reads the catalog (orders is there with its selector), and nothing else.
   local token code body
   body="$(mktemp)"

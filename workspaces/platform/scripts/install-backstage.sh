@@ -34,6 +34,10 @@ fi
 
 ns=backstage
 kubectl create namespace "$ns" --dry-run=client -o yaml | kubectl apply -f -
+# ServiceAccount of the pod and its read-only Role in `shop` (Kubernetes plugin).
+# 'shop' may not exist yet when the platform runs alone; the Role needs it.
+kubectl create namespace shop --dry-run=client -o yaml | kubectl apply -f -
+kubectl apply -f "$ROOT/manifests/backstage/rbac-kubernetes.yaml"
 
 # Tokens, never written to the repository:
 # - ARGO_WORKFLOWS_TOKEN: token of ServiceAccount remediation/backstage (Argo auth-mode client).

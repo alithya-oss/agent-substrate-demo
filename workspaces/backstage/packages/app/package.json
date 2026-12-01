@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@alithya-oss/plugin-agent-remediation": "workspace:^",
+    "@backstage-community/plugin-argo-workflows": "patch:@backstage-community/plugin-argo-workflows@npm%3A0.3.1#~/.yarn/patches/@backstage-community-plugin-argo-workflows-npm-0.3.1-ed34314f24.patch",
     "@backstage/cli": "^0.36.8",
     "@backstage/core-components": "^0.18.16",
     "@backstage/core-plugin-api": "^1.13.0",

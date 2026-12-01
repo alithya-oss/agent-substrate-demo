@@ -1,0 +1,14 @@
+diff --git a/dist/components/Router.esm.js b/dist/components/Router.esm.js
+index bccb27e00f62e916d101e4d2055a64d908d75786..ac96788124ee34eae92571934c372182039afd45 100644
+--- a/dist/components/Router.esm.js
++++ b/dist/components/Router.esm.js
+@@ -35,7 +35,8 @@ const Router = () => {
+     );
+   }
+   const instanceName = annotations[ArgoWorkflowsAnnotations.INSTANCE_NAME];
+-  const namespace = annotations[ArgoWorkflowsAnnotations.KUBERNETES_NAMESPACE];
++  // Patched (agent-substrate-demo): workflows may run in another namespace than the workloads.
++  const namespace = annotations["argoworkflows.argoproj.io/namespace"] ?? annotations[ArgoWorkflowsAnnotations.KUBERNETES_NAMESPACE];
+   return /* @__PURE__ */ jsx(
+     WorkflowRunsTable,
+     {

@@ -10,14 +10,14 @@ kind: Deployment
 metadata:
   name: orders
   namespace: shop
-  labels: {app.kubernetes.io/name: orders, app.kubernetes.io/part-of: shop}
+  labels: {app.kubernetes.io/name: orders, app.kubernetes.io/part-of: shop, backstage.io/kubernetes-id: orders}
 spec:
   replicas: 1
   selector:
     matchLabels: {app.kubernetes.io/name: orders}
   template:
     metadata:
-      labels: {app.kubernetes.io/name: orders, app.kubernetes.io/part-of: shop}
+      labels: {app.kubernetes.io/name: orders, app.kubernetes.io/part-of: shop, backstage.io/kubernetes-id: orders}
     spec:
       serviceAccountName: orders
       automountServiceAccountToken: false
@@ -49,7 +49,7 @@ kind: Service
 metadata:
   name: orders
   namespace: shop
-  labels: {app.kubernetes.io/name: orders}
+  labels: {app.kubernetes.io/name: orders, backstage.io/kubernetes-id: orders}
 spec:
   selector: {app.kubernetes.io/name: orders}
   ports:

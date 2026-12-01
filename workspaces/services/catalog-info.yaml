@@ -7,6 +7,9 @@ metadata:
     github.com/project-slug: alithya-oss/agent-substrate-demo
     backstage.io/kubernetes-id: orders
     argoworkflows.argoproj.io/workflow-selector: app=orders
+    # Remediation workflows run in `remediation`, not next to the workloads (`shop`).
+    # Read by the patched Argo Workflows tab (workspaces/backstage/.yarn/patches).
+    argoworkflows.argoproj.io/namespace: remediation
     backstage.io/kubernetes-namespace: shop
     prometheus.io/rule: ServiceMemoryLeak
   links:
@@ -22,14 +25,14 @@ apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: catalog
-  annotations: {backstage.io/kubernetes-id: catalog, argoworkflows.argoproj.io/workflow-selector: app=catalog, backstage.io/kubernetes-namespace: shop}
+  annotations: {backstage.io/kubernetes-id: catalog, argoworkflows.argoproj.io/workflow-selector: app=catalog, argoworkflows.argoproj.io/namespace: remediation, backstage.io/kubernetes-namespace: shop}
 spec: {type: service, lifecycle: experimental, owner: group:default/platform-team, system: shop}
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: payments
-  annotations: {backstage.io/kubernetes-id: payments, argoworkflows.argoproj.io/workflow-selector: app=payments, backstage.io/kubernetes-namespace: shop}
+  annotations: {backstage.io/kubernetes-id: payments, argoworkflows.argoproj.io/workflow-selector: app=payments, argoworkflows.argoproj.io/namespace: remediation, backstage.io/kubernetes-namespace: shop}
 spec: {type: service, lifecycle: experimental, owner: group:default/platform-team, system: shop}
 ---
 apiVersion: backstage.io/v1alpha1
