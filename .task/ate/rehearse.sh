@@ -15,6 +15,9 @@
 #   APPROVE_VIA    card | api. card clicks the button of the Backstage card in headless
 #                  Chromium (Playwright container) and saves screenshots to OUT;
 #                  api calls the Argo API like the card backend does (default: card)
+#   WAIT_FOR_LEAK  true | false. With ALERT=synthetic, first wait until the orders pod shows a
+#                  memory trend in Prometheus (2 min of samples, working set >= LEAK_MIN_MIB, default
+#                  80), so the llm mode decides on a real leak (default: false)
 #   OUT            screenshot directory (default: .task/ate/out)
 set -euo pipefail
 
@@ -25,6 +28,8 @@ STACK="${STACK:-substrate monitoring argo backstage}"
 ALERT="${ALERT:-real}"
 DECISION="${DECISION:-approve}"
 APPROVE_VIA="${APPROVE_VIA:-card}"
+WAIT_FOR_LEAK="${WAIT_FOR_LEAK:-false}"
+LEAK_MIN_MIB="${LEAK_MIN_MIB:-80}"
 OUT="${OUT:-$HERE/out}"
 PLAYWRIGHT_IMAGE="${PLAYWRIGHT_IMAGE:-mcr.microsoft.com/playwright:v1.65.1-noble}"
 export CLUSTER_NAME STACK
@@ -115,6 +120,55 @@ reasoning_has_action() {
     | grep -q '"step": "action"'
 }
 
+# Prometheus instant query through the API server proxy; prints the first value, or nothing.
+prom_value() {
+  local q
+  q="$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "$1")"
+  "${K[@]}" get --raw "/api/v1/namespaces/monitoring/services/kps-prometheus:http-web/proxy/api/v1/query?query=$q" \
+    | python3 -c '
+import json, sys
+r = json.load(sys.stdin)["data"]["result"]
+print(r[0]["value"][1] if r else "")'
+}
+
+# True when the orders pod has 2 min of memory samples and a working set >= LEAK_MIN_MIB.
+leak_visible() {
+  local pod sel now before
+  pod="$(orders_pod)"
+  sel="namespace=\"shop\",pod=\"$pod\",container=\"app\""
+  now="$(prom_value "max(container_memory_working_set_bytes{$sel}) / 2^20")"
+  before="$(prom_value "max(container_memory_working_set_bytes{$sel} offset 2m) / 2^20")"
+  [[ -n "$now" && -n "$before" ]] || return 1
+  python3 -c 'import sys; sys.exit(0 if float(sys.argv[1]) >= float(sys.argv[2]) else 1)' "$now" "$LEAK_MIN_MIB"
+}
+
+# Approval level of a workflow: the value of its "approval" parameter, empty when it has none.
+workflow_approval() {
+  "${K[@]}" -n remediation get "$1" \
+    -o jsonpath='{.spec.arguments.parameters[?(@.name=="approval")].value}'
+}
+
+print_reasoning() {
+  echo "--- agent reasoning ---"
+  "${K[@]}" -n remediation get configmap "incident-$1-reasoning" -o jsonpath='{.data.reasoning\.json}' \
+    | python3 -c '
+import json, sys
+for step in json.load(sys.stdin):
+    print("  [%s] %s" % (step["step"], step["text"]))'
+  echo "-----------------------"
+}
+
+workflow_finished() {
+  [[ "$("${K[@]}" -n remediation get "$1" -o jsonpath='{.status.phase}')" =~ ^(Succeeded|Failed|Error)$ ]]
+}
+
+# True when the newest agent workflow differs from the one given (empty: any workflow).
+new_workflow() {
+  local latest
+  latest="$(latest_workflow)"
+  [[ -n "$latest" && "$latest" != "$1" ]]
+}
+
 latest_workflow() {
   "${K[@]}" -n remediation get workflow -l 'agent-substrate.io/managed-by=agent' \
     --sort-by=.metadata.creationTimestamp -o name | tail -1
@@ -126,9 +180,18 @@ approval_running() {
 }
 
 cmd_run() {
-  local before_pod wf inc phase
+  local before_pod wf inc phase template baseline_wf
   before_pod="$(orders_pod)"
+  # Workflows that existed before this run must not be mistaken for the new one.
+  baseline_wf="$(latest_workflow)"
   say "orders pod before: $before_pod"
+
+  if [[ "$ALERT" == "synthetic" && "$WAIT_FOR_LEAK" == "true" ]]; then
+    say "waiting for a memory trend on orders (2 min of samples, >= $LEAK_MIN_MIB MiB)"
+    wait_for "the orders memory trend" 600 leak_visible
+    before_pod="$(orders_pod)"
+    say "trend visible on $before_pod"
+  fi
 
   if [[ "$ALERT" == "synthetic" ]]; then
     say "posting a synthetic ServiceMemoryLeak alert to the receiver"
@@ -144,20 +207,28 @@ cmd_run() {
     say "alert firing in Prometheus, Alertmanager is notifying the receiver"
   fi
 
-  wait_for "the agent workflow" 120 latest_workflow
+  wait_for "the agent workflow" 120 new_workflow "$baseline_wf"
   wf="$(latest_workflow)"
-  wait_for "human-approval to wait" 120 approval_running "$wf"
   inc="$("${K[@]}" -n remediation get "$wf" -o jsonpath='{.metadata.labels.agent-substrate\.io/incident}')"
-  say "agent submitted $wf for incident $inc, suspended at human-approval"
   # The agent writes the action step right after submitting the workflow.
   wait_for "the reasoning action step" 60 reasoning_has_action "$inc"
-  echo "--- agent reasoning ---"
-  "${K[@]}" -n remediation get configmap "incident-$inc-reasoning" -o jsonpath='{.data.reasoning\.json}' \
-    | python3 -c '
-import json, sys
-for step in json.load(sys.stdin):
-    print("  [%s] %s" % (step["step"], step["text"]))'
-  echo "-----------------------"
+  template="$("${K[@]}" -n remediation get "$wf" -o jsonpath='{.spec.workflowTemplateRef.name}')"
+
+  if [[ "$(workflow_approval "$wf")" != "required" ]]; then
+    # Read-only decision (e.g. collect-diagnostics): nothing for a human to approve.
+    say "agent submitted $wf ($template) for incident $inc: no human approval needed"
+    print_reasoning "$inc"
+    wait_for "workflow end" 180 workflow_finished "$wf"
+    phase="$("${K[@]}" -n remediation get "$wf" -o jsonpath='{.status.phase}')"
+    say "workflow phase: $phase; nothing to approve, orders left running ($(orders_pod))"
+    [[ "$phase" == "Succeeded" ]] || die "read-only workflow did not succeed"
+    say "OK (read-only decision)"
+    return 0
+  fi
+
+  wait_for "human-approval to wait" 120 approval_running "$wf"
+  say "agent submitted $wf ($template) for incident $inc, suspended at human-approval"
+  print_reasoning "$inc"
 
   say "human decision: $DECISION via $APPROVE_VIA"
   if [[ "$APPROVE_VIA" == "card" ]]; then
@@ -166,7 +237,7 @@ for step in json.load(sys.stdin):
     decide_with_api "$wf"
   fi
 
-  wait_for "workflow end" 180 bash -c "[[ \"\$(${K[*]} -n remediation get $wf -o jsonpath='{.status.phase}')\" =~ ^(Succeeded|Failed|Error)\$ ]]"
+  wait_for "workflow end" 180 workflow_finished "$wf"
   phase="$("${K[@]}" -n remediation get "$wf" -o jsonpath='{.status.phase}')"
   say "workflow phase: $phase"
 
