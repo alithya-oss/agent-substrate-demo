@@ -62,7 +62,7 @@ model {
     workloads = container 'Demo microservices' {
       description 'Three microservices registered in the catalog. One is faulty (e.g. memory leak).'
       technology 'Kubernetes'
-      style { icon ./icons/kubernetes-icon-color.svg }
+      style { icon bootstrap:box-seam }
 
       microservice catalog 'catalog' {
         description 'Product catalog. Healthy.'
