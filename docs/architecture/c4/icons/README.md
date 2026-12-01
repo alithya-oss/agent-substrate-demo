@@ -24,9 +24,20 @@ The model references them by relative path (`./icons/...`). LikeC4 inlines them
 as `data:` URIs when it builds the diagrams, so TechDocs and the Slidev deck
 need no network access to show them.
 
+## AWS logo
+
+| File | Service | Source |
+| --- | --- | --- |
+| `amazon-bedrock-64.svg` | Amazon Bedrock | `Architecture-Service-Icons_07312026/Arch_Artificial-Intelligence/64/Arch_Amazon-Bedrock_64.svg` of the AWS Architecture Icons asset package (July 2026 release), <https://aws.amazon.com/architecture/icons/> |
+
+Copied unmodified. The icon identifies the AWS service in the diagrams. AWS
+and Amazon Bedrock are trademarks of Amazon.com, Inc. or its affiliates, and
+this use does not mean that AWS sponsors or endorses the demo. Follow the usage
+terms on the AWS icons page.
+
 ## Elements without a CNCF logo
 
-Agent Substrate, the remediation agent, the demo platform and the demo
+Agent Substrate, the remediation agent, the policy table, the demo platform and the demo
 microservices have no logo in `cncf/artwork`. They use generic icons of the
 [Bootstrap Icons](https://icons.getbootstrap.com/) set (MIT license) that ships
 with LikeC4:

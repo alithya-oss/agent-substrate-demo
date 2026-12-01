@@ -48,6 +48,10 @@ The demo bridges that gap on its own:
   `remediation` (key `reasoning.json`);
 - the Backstage card reads that ConfigMap with the `backstage` ServiceAccount.
 
+The agent reaches Amazon Bedrock (`llm` mode only) by plain HTTPS from its own
+Deployment, with the key of Secret `agent-demo/bedrock-credentials`. The
+substrate is not involved in that call either.
+
 Moving the agent onto the substrate is a possible next step and is not part of
 this demo. The diagram shows the agent next to `ate-system` with no link to it
 for that reason.

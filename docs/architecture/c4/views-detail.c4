@@ -20,7 +20,7 @@ views {
     description 'What install-substrate.sh deploys, and where the remediation agent stands.'
     include *
     include substrateRepo, lab.host.ateSetup, lab.host.localRegistry, lab.host.task
-    include lab.cluster.counterSample, lab.cluster.agentDemo.alertReceiver
+    include lab.cluster.counterSample, lab.cluster.agentDemo.alertReceiver, bedrock
     autoLayout LeftRight
   }
 
