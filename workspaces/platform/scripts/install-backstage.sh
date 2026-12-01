@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Backstage from the official Helm chart, running the demo image of backstage/.
+# Backstage from the official Helm chart, running the demo image of workspaces/backstage/.
 #
 # Default (offline): build the image from the repository and load it into kind.
 # Published image: set BACKSTAGE_IMAGE_REPOSITORY and BACKSTAGE_IMAGE_TAG, and
@@ -15,7 +15,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need helm; need kubectl; need docker; need openssl
 use_context
 
-REPO_ROOT="$(cd "$ROOT/.." && pwd)"
+REPO_ROOT="$(cd "$ROOT/../.." && pwd)"
 registry="${BACKSTAGE_IMAGE_REGISTRY:-docker.io}"
 repository="${BACKSTAGE_IMAGE_REPOSITORY:-agent-substrate-demo/backstage}"
 tag="${BACKSTAGE_IMAGE_TAG:-dev}"
@@ -23,8 +23,8 @@ image="$repository:$tag"
 [[ "$registry" != "docker.io" ]] && image="$registry/$image"
 
 if [[ -z "${BACKSTAGE_IMAGE_REPOSITORY:-}" ]]; then
-  log "building $image from backstage/ (several minutes the first time)"
-  docker build -f "$REPO_ROOT/backstage/Dockerfile" -t "$image" "$REPO_ROOT"
+  log "building $image from workspaces/backstage/ (several minutes the first time)"
+  docker build -f "$REPO_ROOT/workspaces/backstage/Dockerfile" -t "$image" "$REPO_ROOT"
 fi
 if docker image inspect "$image" >/dev/null 2>&1 || docker pull "$image"; then
   load_image "$image"

@@ -2,7 +2,7 @@
 
 `alert-receiver` (namespace `agent-demo`, Service port 8080, route `POST /alert`) receives
 Alertmanager webhooks and runs the remediation agent. It needs the platform cluster
-(Argo Workflows and the `remediation` RBAC); `STACK=argo task up` in `platform/` is enough.
+(Argo Workflows and the `remediation` RBAC); `STACK=argo task up` in `workspaces/platform/` is enough.
 
 ```bash
 task unit    # unit tests, no cluster
@@ -38,13 +38,13 @@ nothing in `shop`.
 | Approval level | Fixed by the agent (`TEMPLATES` in `agent.py`) | Same: the model cannot change it |
 | On stage | Deterministic | Varies between runs; any error, timeout (20 s), or answer outside the allow-list falls back to `policy`, and the reasoning says so |
 
-Pre-approved WorkflowTemplates (`platform/manifests/remediation`):
+Pre-approved WorkflowTemplates (`workspaces/platform/manifests/remediation`):
 
 | Template | Approval | Steps |
 | --- | --- | --- |
 | `rolling-restart` | required | `human-approval`, restart, verify |
 | `collect-diagnostics` | none (read-only) | pod status, logs, events |
-| `diagnose-and-restart` | required | collect-diagnostics, `human-approval`, restart, verify (the order of `services/runbooks/memory-leak.md`) |
+| `diagnose-and-restart` | required | collect-diagnostics, `human-approval`, restart, verify (the order of `workspaces/services/runbooks/memory-leak.md`) |
 
 ### Enabling `llm`
 
@@ -67,7 +67,7 @@ in Canada), IAM user `agent-substrate-demo-bedrock` limited to that model, 7-day
 | Part | Status |
 | --- | --- |
 | Prometheus rule, Alertmanager route, webhook call | Real |
-| Catalog read | Real when `CATALOG_URL` is set (`Catalog (backstage)`), else from `services/catalog-info.yaml` (`Catalog (file)`) |
+| Catalog read | Real when `CATALOG_URL` is set (`Catalog (backstage)`), else from `workspaces/services/catalog-info.yaml` (`Catalog (file)`) |
 | Memory trend | Real (Prometheus) |
 | Diagnosis and strategy | `policy`: fixed table. `llm`: real Bedrock call, validated against the allow-list |
 | Argo workflow submission, label, suspend at `human-approval` | Real |

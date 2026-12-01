@@ -34,4 +34,4 @@ spec:
           annotations:
             summary: "{{ $labels.pod }} uses more than 60% of its memory limit"
             catalog_entity: "component:default/orders"
-            runbook_url: "https://github.com/alithya-oss/agent-substrate-demo/blob/main/services/runbooks/memory-leak.md"
+            runbook_url: "https://github.com/alithya-oss/agent-substrate-demo/blob/main/workspaces/services/runbooks/memory-leak.md"

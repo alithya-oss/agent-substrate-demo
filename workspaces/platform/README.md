@@ -21,7 +21,7 @@ TESTS="monitoring argo rbac" task test
 | Agent Substrate | `scripts/install-substrate.sh` follows its [quickstart](https://github.com/agent-substrate/substrate/blob/main/docs/get-started/quickstart.md), ref `SUBSTRATE_REF` (default `v1.0.1`). It creates the kind cluster. | `ate-system` |
 | kube-prometheus-stack | Helm, values in `config/` | `monitoring` |
 | Argo Workflows | Helm, workflows run in `remediation` | `argo`, `remediation` |
-| Backstage | Official Helm chart running the demo image of `backstage/` (agent card, LikeC4 TechDocs, demo catalog). `install-backstage.sh` builds it and loads it into kind. Set `BACKSTAGE_IMAGE_REPOSITORY` and `BACKSTAGE_IMAGE_TAG` to use a prebuilt image instead. | `backstage` |
+| Backstage | Official Helm chart running the demo image of `workspaces/backstage/` (agent card, LikeC4 TechDocs, demo catalog). `install-backstage.sh` builds it and loads it into kind. Set `BACKSTAGE_IMAGE_REPOSITORY` and `BACKSTAGE_IMAGE_TAG` to use a prebuilt image instead. | `backstage` |
 
 ## Remediation contract
 
@@ -63,7 +63,7 @@ The agent updates the same ConfigMap as it reasons. Backstage reads it with the 
 
 ## Backstage image
 
-`install-backstage.sh` builds `backstage/Dockerfile` locally and loads it into kind by default, which works offline. To use the published image instead:
+`install-backstage.sh` builds `workspaces/backstage/Dockerfile` locally and loads it into kind by default, which works offline. To use the published image instead:
 
 ```bash
 BACKSTAGE_IMAGE_REGISTRY=ghcr.io \

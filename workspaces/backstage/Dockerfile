@@ -3,7 +3,7 @@
 # Backstage image of the demo: agent remediation card and LikeC4 in TechDocs.
 # Build from the repository root (the image ships the demo catalog and docs):
 #
-#   docker build -f backstage/Dockerfile -t agent-substrate-demo/backstage .
+#   docker build -f workspaces/backstage/Dockerfile -t agent-substrate-demo/backstage .
 
 ARG NODE_VERSION=24
 # Multi-arch index digest of node:24-trixie-slim (amd64 and arm64). Update both together.
@@ -25,7 +25,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 USER 1000:1000
 WORKDIR /home/node/app
 
-COPY --chown=1000:1000 backstage/ ./
+COPY --chown=1000:1000 workspaces/backstage/ ./
 RUN --mount=type=cache,target=/home/node/.yarn/berry,sharing=locked,uid=1000,gid=1000 \
     yarn install --immutable
 
@@ -53,7 +53,7 @@ LABEL org.opencontainers.image.title="agent-substrate-demo/backstage" \
       org.opencontainers.image.created="${BUILD_DATE}" \
       org.opencontainers.image.source="https://github.com/alithya-oss/agent-substrate-demo" \
       org.opencontainers.image.url="https://github.com/alithya-oss/agent-substrate-demo" \
-      org.opencontainers.image.documentation="https://github.com/alithya-oss/agent-substrate-demo/tree/main/backstage" \
+      org.opencontainers.image.documentation="https://github.com/alithya-oss/agent-substrate-demo/tree/main/workspaces/backstage" \
       org.opencontainers.image.authors="Alithya OSS" \
       org.opencontainers.image.vendor="Alithya" \
       org.opencontainers.image.licenses="Apache-2.0"
@@ -91,7 +91,7 @@ COPY --from=build --chown=1000:1000 /home/node/app/examples ./examples
 # Demo catalog: the services and the documentation of this repository.
 COPY --chown=1000:1000 catalog-info.yaml mkdocs.yml ./demo/
 COPY --chown=1000:1000 docs ./demo/docs
-COPY --chown=1000:1000 services/catalog-info.yaml services/runbooks ./demo/services/
+COPY --chown=1000:1000 workspaces/services/catalog-info.yaml workspaces/services/runbooks ./demo/services/
 
 ENV NODE_ENV=production
 EXPOSE 7007

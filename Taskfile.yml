@@ -8,17 +8,17 @@ includes:
     taskfile: .task/aws/Taskfile.yml
     dir: .task/aws
   platform:
-    taskfile: platform/Taskfile.yml
-    dir: platform
+    taskfile: workspaces/platform/Taskfile.yml
+    dir: workspaces/platform
   services:
-    taskfile: services/Taskfile.yml
-    dir: services
+    taskfile: workspaces/services/Taskfile.yml
+    dir: workspaces/services
   agent:
-    taskfile: agent/Taskfile.yml
-    dir: agent
+    taskfile: workspaces/agent/Taskfile.yml
+    dir: workspaces/agent
   backstage:
-    taskfile: backstage/Taskfile.yml
-    dir: backstage
+    taskfile: workspaces/backstage/Taskfile.yml
+    dir: workspaces/backstage
   demo:
     taskfile: demo/Taskfile.yml
     dir: demo

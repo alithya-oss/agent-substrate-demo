@@ -18,7 +18,7 @@ task test      # unit tests (CI=true yarn test)
 task tsc lint
 task e2e       # the card in the real app, against e2e/fake-argo.mjs
 task start     # http://localhost:3000 (card disabled without agentRemediation config)
-task image     # docker build -f backstage/Dockerfile . from the repository root
+task image     # docker build -f workspaces/backstage/Dockerfile . from the repository root
 ```
 
 `task e2e` starts the app with `e2e/app-config.e2e.yaml`, opens
@@ -41,7 +41,7 @@ The card polls every 3 s while the workflow is pending or running.
 
 Calls to Argo and Kubernetes use the token of the `backstage` ServiceAccount
 (Secret `backstage-token` in `remediation`); the Argo server runs with
-`--auth-mode=client`, so the RBAC of `platform/manifests/remediation/rbac-backstage.yaml`
+`--auth-mode=client`, so the RBAC of `workspaces/platform/manifests/remediation/rbac-backstage.yaml`
 applies. The browser never talks to Argo.
 
 The backend checks, for each decision:
@@ -53,7 +53,7 @@ The backend checks, for each decision:
 
 Each decision is an audit event (`agent-remediation.remediation-decision`).
 The Kubernetes RBAC cannot tell `resume` and `stop` from other updates of a
-workflow: see "Accepted risk (demo)" in `platform/README.md`.
+workflow: see "Accepted risk (demo)" in `workspaces/platform/README.md`.
 
 ### Argo Workflows tab
 
@@ -79,7 +79,7 @@ agentRemediation:
 `Dockerfile` (context: repository root) builds the app on `node:24-trixie-slim`
 and adds what TechDocs needs to generate docs in the container: mkdocs,
 `mkdocs-techdocs-core`, `mkdocs-likec4`, the `likec4` CLI and graphviz. It
-ships the demo catalog (`services/catalog-info.yaml`, the documentation entity).
+ships the demo catalog (`workspaces/services/catalog-info.yaml`, the documentation entity).
 
 Environment of the container:
 

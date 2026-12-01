@@ -8,7 +8,7 @@ metadata:
 apiVersion: v1
 kind: ServiceAccount
 metadata: {name: agent, namespace: agent-demo}
-# Permissions are granted in `remediation` by platform/manifests/remediation/rbac-agent.yaml.
+# Permissions are granted in `remediation` by workspaces/platform/manifests/remediation/rbac-agent.yaml.
 ---
 apiVersion: apps/v1
 kind: Deployment

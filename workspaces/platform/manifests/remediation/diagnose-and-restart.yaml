@@ -1,4 +1,4 @@
-# Pre-approved remediation following services/runbooks/memory-leak.md: collect the
+# Pre-approved remediation following workspaces/services/runbooks/memory-leak.md: collect the
 # evidence first (read-only), then wait for a human, then restart and verify.
 # Reuses the steps of collect-diagnostics and rolling-restart (templateRef).
 apiVersion: argoproj.io/v1alpha1

@@ -106,7 +106,7 @@ Un seul cluster kind. Workspaces indépendants : platform, services, agent, back
 
 - `orders` fuit **512 KiB/s** (`LEAK_BYTES_PER_SEC`).
 - Limite mémoire : **128Mi**, atteinte en environ **3 minutes**.
-- Alerte `ServiceMemoryLeak`. Runbook : `services/runbooks/memory-leak.md`.
+- Alerte `ServiceMemoryLeak`. Runbook : `workspaces/services/runbooks/memory-leak.md`.
 
 ---
 

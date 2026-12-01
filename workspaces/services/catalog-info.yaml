@@ -10,7 +10,7 @@ metadata:
     backstage.io/kubernetes-namespace: shop
     prometheus.io/rule: ServiceMemoryLeak
   links:
-    - {url: https://github.com/alithya-oss/agent-substrate-demo/blob/main/services/runbooks/memory-leak.md, title: Runbook}
+    - {url: https://github.com/alithya-oss/agent-substrate-demo/blob/main/workspaces/services/runbooks/memory-leak.md, title: Runbook}
 spec:
   type: service
   lifecycle: experimental

@@ -23,7 +23,7 @@ Prerequisites: Docker, Go, kind, kubectl, helm, curl, openssl, python3. On a Doc
 
 ## Result of a full run (kind, 16 CPU, 31 GiB, 2026-11-30)
 
-- `task up` with `SUBSTRATE_SANDBOX_CLASSES=gvisor` and the image of `backstage/`: all smoke
+- `task up` with `SUBSTRATE_SANDBOX_CLASSES=gvisor` and the image of `workspaces/backstage/`: all smoke
   tests pass (`substrate`, `monitoring`, `argo`, `rbac`, `backstage`). The `backstage` test
   reads `component:default/orders` with the agent token.
 - `task run` (real alert, card): alert firing at 191 s, workflow suspended at
@@ -40,5 +40,5 @@ The alert time depends on how long the orders pod has already been running (leak
 ## Limits
 
 - The agent is a Deployment, not an actor on Agent Substrate. Its diagnosis is a fixed
-  policy table (see `agent/README.md`).
-- Guest sign-in: local demo only (see `platform/README.md`).
+  policy table (see `workspaces/agent/README.md`).
+- Guest sign-in: local demo only (see `workspaces/platform/README.md`).

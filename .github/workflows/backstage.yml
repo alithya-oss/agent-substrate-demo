@@ -3,10 +3,10 @@ name: backstage
 on:
   workflow_dispatch:
   pull_request:
-    paths: ["backstage/**", "services/catalog-info.yaml", "catalog-info.yaml", "mkdocs.yml", "docs/**", ".github/workflows/backstage.yml"]
+    paths: ["workspaces/backstage/**", "workspaces/services/catalog-info.yaml", "catalog-info.yaml", "mkdocs.yml", "docs/**", ".github/workflows/backstage.yml"]
   push:
     branches: [main]
-    paths: ["backstage/**", "services/catalog-info.yaml", "catalog-info.yaml", "mkdocs.yml", "docs/**", ".github/workflows/backstage.yml"]
+    paths: ["workspaces/backstage/**", "workspaces/services/catalog-info.yaml", "catalog-info.yaml", "mkdocs.yml", "docs/**", ".github/workflows/backstage.yml"]
 
 permissions:
   contents: read
@@ -18,7 +18,7 @@ concurrency:
 
 defaults:
   run:
-    working-directory: backstage
+    working-directory: workspaces/backstage
 
 jobs:
   verify:
@@ -60,7 +60,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: backstage-e2e
-          path: backstage/e2e/out
+          path: workspaces/backstage/e2e/out
           if-no-files-found: ignore
 
   image:
@@ -71,8 +71,8 @@ jobs:
       - name: Hadolint
         uses: hadolint/hadolint-action@v3.1.0
         with:
-          dockerfile: backstage/Dockerfile
+          dockerfile: workspaces/backstage/Dockerfile
       - uses: docker/setup-buildx-action@v3
       - name: Build
         working-directory: .
-        run: docker build -f backstage/Dockerfile -t agent-substrate-demo/backstage:ci .
+        run: docker build -f workspaces/backstage/Dockerfile -t agent-substrate-demo/backstage:ci .

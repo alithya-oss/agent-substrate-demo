@@ -1,4 +1,4 @@
-# Official Backstage chart running the demo image built from backstage/
+# Official Backstage chart running the demo image built from workspaces/backstage/
 # (agent remediation card, LikeC4 in TechDocs, demo catalog).
 # install-backstage.sh sets the image and creates the Secret below.
 backstage:

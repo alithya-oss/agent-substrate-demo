@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build the agent image, load it into kind and deploy it. Needs the platform cluster
-# (Argo Workflows and its remediation RBAC: `STACK=argo task up` in platform/ is enough).
+# (Argo Workflows and its remediation RBAC: `STACK=argo task up` in workspaces/platform/ is enough).
 # Optional: CATALOG_URL (+ CATALOG_TOKEN) to read the real Backstage catalog.
 # Optional: AGENT_MODE=llm with BEDROCK_ENV_FILE (default ~/.config/agent-substrate-demo/bedrock.env),
 # a file with AWS_REGION, BEDROCK_MODEL_ID and AWS_BEARER_TOKEN_BEDROCK, turned into Secret

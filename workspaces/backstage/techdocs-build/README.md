@@ -4,7 +4,7 @@
 `mkdocs-likec4` 1.2.2, `likec4` and `@techdocs/cli` (pinned), `graphviz`. Runs as UID 1000 (`node`).
 
 ```bash
-backstage/techdocs-build/build.sh [output-dir]   # needs Docker only
+workspaces/backstage/techdocs-build/build.sh [output-dir]   # needs Docker only
 ```
 
 The script builds the image, generates the site from a copy of the repository (the generator

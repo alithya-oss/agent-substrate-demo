@@ -31,5 +31,5 @@ tasks:
     cmds: [yarn start]
   image:
     desc: Build the image (context is the repository root)
-    dir: ..
-    cmds: ["docker build -f backstage/Dockerfile -t {{.IMAGE}} ."]
+    dir: ../..
+    cmds: ["docker build -f workspaces/backstage/Dockerfile -t {{.IMAGE}} ."]

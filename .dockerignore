@@ -1,9 +1,9 @@
-# Docker build context of backstage/Dockerfile (repository root).
+# Docker build context of workspaces/backstage/Dockerfile (repository root).
 **/node_modules
 **/dist
 **/dist-types
-backstage/.yarn/cache
-backstage/.yarn/install-state.gz
+workspaces/backstage/.yarn/cache
+workspaces/backstage/.yarn/install-state.gz
 **/*.local.yaml
 .git
-backstage/e2e/out
+workspaces/backstage/e2e/out
