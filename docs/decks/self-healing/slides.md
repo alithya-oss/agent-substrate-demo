@@ -70,7 +70,7 @@ Seul système externe appelé par l'agent : **Amazon Bedrock** (mode `llm`, rég
 
 # Conteneurs
 
-<C4View id="containers" height="420px" />
+<C4View id="containers" height="350px" />
 
 <div class="text-sm mt-2">
 
