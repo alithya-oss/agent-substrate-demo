@@ -12,6 +12,7 @@ import hashlib
 import json
 import logging
 import os
+import signal
 import ssl
 import urllib.error
 import urllib.request
@@ -253,5 +254,6 @@ def make_handler(kube: Kube):
 
 
 if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, lambda *_: os._exit(0))  # PID 1: exit on pod deletion
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     ThreadingHTTPServer(("0.0.0.0", PORT), make_handler(Kube())).serve_forever()
