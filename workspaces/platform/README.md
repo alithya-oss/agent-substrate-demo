@@ -24,6 +24,9 @@ TESTS="monitoring argo rbac" task test
 | Backstage | Official Helm chart running the demo image of `workspaces/backstage/` (agent card, LikeC4 TechDocs, demo catalog). `install-backstage.sh` builds it and loads it into kind. Set `BACKSTAGE_IMAGE_REPOSITORY` and `BACKSTAGE_IMAGE_TAG` to use a prebuilt image instead. | `backstage` |
 | MetalLB | `scripts/install-metallb.sh` runs the `kind-metallb` scripts of the repository (`.task/kind-metallb`): pools from the kind Docker network. | `metallb-system` |
 
+Optional install variables of `install-substrate.sh`:
+- `SUBSTRATE_SANDBOX_CLASSES`: sandbox classes to install (empty = `gvisor,microvm`). Use `gvisor` where Docker runs with `userns-remap`.
+- `SUBSTRATE_EXTRA_INGRESS_SPIFFE_IDS`: comma-separated SPIFFE IDs added to the `atenet-router` ingress allowlist (default: only `atenet-client`). The agent actor mode needs `spiffe://cluster.local/ns/agent-demo/sa/alert-relay`; changing it restarts `atenet-router`.
 ## LoadBalancer addresses
 
 With `metallb` in `STACK` (the default), Prometheus, Argo Workflows and Backstage are
