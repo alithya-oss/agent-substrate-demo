@@ -1,0 +1,89 @@
+import http.client
+import json
+import threading
+import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import relay
+
+
+class Router(BaseHTTPRequestHandler):
+    seen = []
+    status = 200
+
+    def do_POST(self):  # noqa: N802
+        body = self.rfile.read(int(self.headers["Content-Length"]))
+        Router.seen.append((self.path, self.headers.get("ate-target-actor"), body))
+        out = json.dumps({"incident": "inc-1"}).encode()
+        self.send_response(Router.status)
+        self.send_header("Content-Length", str(len(out)))
+        self.end_headers()
+        self.wfile.write(out)
+
+    def log_message(self, *args):
+        pass
+
+
+def serve(handler):
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv
+
+
+class RelayTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.router = serve(Router)
+        cls.relay = serve(relay.Handler)
+        relay.ROUTER_URL = f"http://127.0.0.1:{cls.router.server_port}"
+        relay.ACTOR_TARGET = "agent-demo/alert-receiver"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.router.shutdown()
+        cls.relay.shutdown()
+
+    def setUp(self):
+        Router.seen.clear()
+        Router.status = 200
+
+    def request(self, method, path, body=None, headers=None):
+        conn = http.client.HTTPConnection("127.0.0.1", self.relay.server_port, timeout=5)
+        conn.request(method, path, body=body, headers=headers or {})
+        resp = conn.getresponse()
+        return resp.status, resp.read()
+
+    def test_forwards_alert_with_configured_target(self):
+        status, body = self.request("POST", "/alert", b'{"a":1}', {"ate-target-actor": "evil/other"})
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body), {"incident": "inc-1"})
+        self.assertEqual(Router.seen, [("/alert", "agent-demo/alert-receiver", b'{"a":1}')])
+
+    def test_relays_server_errors(self):
+        Router.status = 503
+        self.assertEqual(self.request("POST", "/alert", b"{}")[0], 503)
+
+    def test_healthz_does_not_reach_router(self):
+        self.assertEqual(self.request("GET", "/healthz")[0], 200)
+        self.assertEqual(Router.seen, [])
+
+    def test_other_paths_rejected(self):
+        self.assertEqual(self.request("POST", "/other", b"{}")[0], 404)
+        self.assertEqual(self.request("GET", "/alert")[0], 404)
+        self.assertEqual(Router.seen, [])
+
+    def test_body_limit(self):
+        self.assertEqual(self.request("POST", "/alert", b"x" * (relay.MAX_BODY + 1))[0], 413)
+        self.assertEqual(Router.seen, [])
+
+    def test_router_down_gives_502(self):
+        old = relay.ROUTER_URL
+        relay.ROUTER_URL = "http://127.0.0.1:1"
+        try:
+            self.assertEqual(self.request("POST", "/alert", b"{}")[0], 502)
+        finally:
+            relay.ROUTER_URL = old
+
+
+if __name__ == "__main__":
+    unittest.main()

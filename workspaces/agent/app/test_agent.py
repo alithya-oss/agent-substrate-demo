@@ -3,6 +3,7 @@ import os
 import tempfile
 import urllib.error
 import unittest
+import unittest.mock
 
 os.environ.setdefault("ALLOWED_TARGET_NAMESPACES", "shop")
 import agent  # noqa: E402
@@ -288,6 +289,64 @@ class ActiveWorkflowGuardTest(unittest.TestCase):
         kube = self.kube_with("Succeeded")
         agent.handle_alert(kube, ALERT)
         self.assertEqual(len(kube.workflows), 1)
+
+
+class KubeOverrideTest(unittest.TestCase):
+    """KUBE_API_URL (actor mode): plain HTTP to agent-kube-proxy, no token, no CA."""
+
+    @classmethod
+    def setUpClass(cls):
+        import threading
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+        outer = cls
+        cls.seen = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def _do(self):
+                outer.seen.append((self.command, self.path, self.headers.get("Authorization")))
+                code = {"/missing": 404, "/dup": 409}.get(self.path, 200)
+                self.send_response(code)
+                self.send_header("Content-Length", "2")
+                self.end_headers()
+                self.wfile.write(b"{}")
+
+            do_GET = do_POST = _do
+
+            def log_message(self, *args):
+                pass
+
+        cls.srv = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.shutdown()
+
+    def setUp(self):
+        self.seen.clear()
+        os.environ["KUBE_API_URL"] = f"http://127.0.0.1:{self.srv.server_port}/"
+        self.addCleanup(os.environ.pop, "KUBE_API_URL", None)
+
+    def test_no_authorization_header(self):
+        kube = agent.Kube()
+        self.assertEqual(kube.call("GET", "/ok"), {})
+        self.assertEqual(self.seen, [("GET", "/ok", None)])
+
+    def test_404_returns_none(self):
+        self.assertIsNone(agent.Kube().call("GET", "/missing"))
+
+    def test_409_still_raises(self):
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            agent.Kube().call("POST", "/dup", {})
+        self.assertEqual(ctx.exception.code, 409)
+
+    def test_default_path_needs_in_cluster_env(self):
+        os.environ.pop("KUBE_API_URL")
+        with unittest.mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("KUBERNETES_SERVICE_HOST", None)
+            with self.assertRaises(KeyError):
+                agent.Kube()
 
 
 if __name__ == "__main__":
