@@ -3,10 +3,10 @@ name: platform
 on:
   workflow_dispatch:
   pull_request:
-    paths: ["workspaces/platform/**", ".github/workflows/platform.yml"]
+    paths: ["workspaces/platform/**", "containers/backstage/**", ".github/workflows/platform.yml"]
   push:
     branches: [main]
-    paths: ["workspaces/platform/**", ".github/workflows/platform.yml"]
+    paths: ["workspaces/platform/**", "containers/backstage/**", ".github/workflows/platform.yml"]
 
 permissions:
   contents: read

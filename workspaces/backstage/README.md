@@ -18,7 +18,7 @@ task test      # unit tests (CI=true yarn test)
 task tsc lint
 task e2e       # the card in the real app, against e2e/fake-argo.mjs
 task start     # http://localhost:3000 (card disabled without agentRemediation config)
-task image     # docker build -f workspaces/backstage/Dockerfile . from the repository root
+task image     # docker build -f containers/backstage/Dockerfile . from the repository root
 ```
 
 `task e2e` starts the app with `e2e/app-config.e2e.yaml`, opens
@@ -76,7 +76,7 @@ agentRemediation:
 
 ## Image and cluster
 
-`Dockerfile` (context: repository root) builds the app on `node:24-trixie-slim`
+`containers/backstage/Dockerfile` (context: repository root) builds the app on `node:24-trixie-slim`
 and adds what TechDocs needs to generate docs in the container: mkdocs,
 `mkdocs-techdocs-core`, `mkdocs-likec4`, the `likec4` CLI and graphviz. It
 ships the demo catalog (`workspaces/services/catalog-info.yaml`, the documentation entity).

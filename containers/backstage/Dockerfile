@@ -3,7 +3,7 @@
 # Backstage image of the demo: agent remediation card and LikeC4 in TechDocs.
 # Build from the repository root (the image ships the demo catalog and docs):
 #
-#   docker build -f workspaces/backstage/Dockerfile -t agent-substrate-demo/backstage .
+#   docker build -f containers/backstage/Dockerfile -t agent-substrate-demo/backstage .
 
 ARG NODE_VERSION=24
 # Multi-arch index digest of node:24-trixie-slim (amd64 and arm64). Update both together.
@@ -53,7 +53,7 @@ LABEL org.opencontainers.image.title="agent-substrate-demo/backstage" \
       org.opencontainers.image.created="${BUILD_DATE}" \
       org.opencontainers.image.source="https://github.com/alithya-oss/agent-substrate-demo" \
       org.opencontainers.image.url="https://github.com/alithya-oss/agent-substrate-demo" \
-      org.opencontainers.image.documentation="https://github.com/alithya-oss/agent-substrate-demo/tree/main/workspaces/backstage" \
+      org.opencontainers.image.documentation="https://github.com/alithya-oss/agent-substrate-demo/tree/main/containers/backstage" \
       org.opencontainers.image.authors="Alithya OSS" \
       org.opencontainers.image.vendor="Alithya" \
       org.opencontainers.image.licenses="Apache-2.0"

@@ -17,7 +17,7 @@ VCS_REF="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo unknown)"
 docker build -t "$IMAGE" \
   --build-arg "VCS_REF=$VCS_REF" \
   --build-arg "BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-  "$ROOT"
+  -f "$REPO_ROOT/containers/demo-service/Dockerfile" "$REPO_ROOT"
 load_image "$IMAGE"
 
 log "deploying services"

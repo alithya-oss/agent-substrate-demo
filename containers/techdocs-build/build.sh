@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Build the TechDocs site of this repository in the techdocs-build image and check that
 # every LikeC4 view of the Markdown became a custom element, with its JS bundle.
-# Usage: workspaces/backstage/techdocs-build/build.sh [output-dir]   (default: ./site)
+# Usage: containers/techdocs-build/build.sh [output-dir]   (default: ./site)
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 IMAGE="${IMAGE:-techdocs-build:local}"
 OUT="${1:-$ROOT/site}"
 PROJECT="${LIKEC4_PROJECT:-agent-substrate-demo}"
@@ -15,7 +15,7 @@ chmod a+rwx "$OUT"
 docker build -t "$IMAGE" \
   --build-arg "VCS_REF=$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo unknown)" \
   --build-arg "BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-  "$ROOT/workspaces/backstage/techdocs-build"
+  -f "$ROOT/containers/techdocs-build/Dockerfile" "$ROOT"
 
 # The generator rewrites mkdocs.yml when it removes plugins, so work on a copy.
 # --defaultPlugin keeps the likec4 plugin that is not on the TechDocs allow-list.
