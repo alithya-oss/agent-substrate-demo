@@ -2,9 +2,11 @@
 controller:
   workflowNamespaces: [remediation]
 server:
-  # client: every call uses the caller's bearer token, so Kubernetes RBAC applies.
-  # (`server` mode would run every request with the server's identity.)
-  authModes: [client]
+  # server: requests without a token (the UI, no login page) run with the identity of the
+  # server ServiceAccount, like the Argo tutorials. client: requests with a bearer token
+  # use that token, so the Backstage card keeps the RBAC of remediation/backstage.
+  # Local demo only: see "Accepted risk (demo)" in README.md.
+  authModes: [server, client]
   extraArgs: []
 workflow:
   serviceAccount:

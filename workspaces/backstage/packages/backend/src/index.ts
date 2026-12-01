@@ -69,5 +69,7 @@ backend.add(import('@backstage/plugin-signals-backend'));
 // mcp actions plugin
 backend.add(import('@backstage/plugin-mcp-actions-backend'));
 
+// argo workflows plugin (entity tab, read-only)
+backend.add(import('@backstage-community/plugin-argo-workflows-backend'));
 backend.add(import('@alithya-oss/plugin-agent-remediation-backend'));
 backend.start();

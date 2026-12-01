@@ -14,7 +14,8 @@ The six views of the LikeC4 model rendered on screen in headless Chromium.
 | Plugin ignored, views shown as raw text | The TechDocs generator removes MkDocs plugins that are not allow-listed and **rewrites `mkdocs.yml` on disk** for `dir:` locations | `techdocs.generator.mkdocs.dangerouslyAllowAdditionalPlugins: ['likec4']` |
 | Views not rendered | The plugin finds `likec4.config.json` only in the page's own directory or above it. `docs/architecture/index.md` sits above `docs/architecture/c4` | Add `project=agent-substrate-demo` to each fence |
 | Custom elements removed | DOMPurify in the TechDocs reader | `techdocs.sanitizer.allowedCustomElement*RegExp` |
-| Elements empty | The reader removes the plugin's `<script>` tag | The addon (`../packages/app/src/modules/likec4/`) fetches the script from the docs site of the current entity and runs it once |
+| Elements empty | The reader removes the plugin's `<script>` tag | The addon (`../packages/app/src/modules/likec4/`) loads the script by URL from the docs site of the current entity, once |
+| Elements empty in the deployed app only | The backend CSP (`script-src 'self' 'unsafe-eval'`) refuses `blob:` scripts; the dev server sends no CSP | Load the script by its same-origin URL (the TechDocs cookie authenticates it), not from a `blob:` |
 
 Plugin name in `mkdocs.yml` is `likec4` (the PyPI README says `mkdocs-likec4`,
 which MkDocs rejects).

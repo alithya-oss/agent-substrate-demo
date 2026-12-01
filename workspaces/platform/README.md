@@ -73,11 +73,28 @@ Alertmanager sends alerts that carry a `remediation` label to
 | `agent-demo/agent` (pod in `agent-demo`) | get WorkflowTemplates, create/get/list workflows, write ConfigMaps | anything in `shop` |
 | `remediator` (runs the workflow pods) | patch Deployments and read pods/logs/events in `shop` | anything else |
 
+Outside `remediation`: `backstage/backstage` is the ServiceAccount of the Backstage pod
+(`manifests/backstage/rbac-kubernetes.yaml`, applied by `install-backstage.sh`). The
+Kubernetes plugin uses its in-cluster token to read pods, logs, Services, ConfigMaps and
+workloads in `shop`, read-only. It cannot read Secrets or anything outside `shop`. The
+demo services carry the label `backstage.io/kubernetes-id: <name>` that the entity
+annotation of the same name selects.
+
 Kubernetes RBAC cannot separate Argo `resume` and `stop` from other workflow updates (`retry`, `terminate`, `set`), so `backstage` holds `update` and `patch` on workflows. It cannot submit or delete.
 
 **Accepted risk (demo):** with `update`/`patch`, a holder of the `backstage` token can also `retry`, `terminate` or `set` workflows in `remediation`. This was accepted for the local demo. For production, put an authorizing proxy (or the Backstage backend permission `agent.remediation.approve`) in front of the Argo API and use short-lived tokens.
 
-The Argo server runs with `--auth-mode=client`: each call uses the caller's bearer token. Argo UI users paste a token.
+The Argo server runs with `--auth-mode=server --auth-mode=client`. A call with a bearer token uses
+that token (client mode), so the Backstage card keeps the RBAC above. A call without a token, such as
+the Argo UI, runs as the server ServiceAccount `argo/argo-workflows-server` (server mode): no login
+page, as in the Argo tutorials.
+
+**Accepted risk (demo):** in server mode, anyone who reaches the Argo server acts as
+`argo-workflows-server`, which can create, update and delete workflows and templates in every
+namespace, delete pods and read Secrets. They can also resume the `human-approval` step
+without Backstage. The server is reachable only from the Docker host (LoadBalancer and NodePort on
+the kind network, and any local proxy to them). For anything shared, keep `authModes: [client]`
+or use SSO.
 
 ## Agent reasoning (source of the Backstage card)
 
