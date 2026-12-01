@@ -54,6 +54,39 @@ Frontend: the addon is in `../packages/app/src/modules/likec4/`, registered
 as `likeC4Module` in `features` of `App.tsx`. The settings above are in
 `../app-config.yaml`.
 
+## Full LikeC4 viewer
+
+The Architecture page embeds the whole LikeC4 viewer (`likec4 build` of the
+same model): list of views, navigation between views, search, element details,
+zoom and pan. The Markdown only holds a placeholder:
+
+```html
+<div data-likec4-viewer="architecture/viewer/index.html" data-likec4-title="..."></div>
+```
+
+`docs/architecture/build-viewer.sh` builds the viewer into
+`docs/architecture/viewer/` before the TechDocs build (CI:
+`containers/techdocs-build/build.sh`; Backstage image: at image build). It is
+not committed (`.gitignore`).
+
+The viewer cannot be framed by URL: TechDocs serves every HTML file of a docs
+site as `text/plain` (XSS mitigation in `@backstage/plugin-techdocs-node`), and
+the reader removes iframes whose host is not in `allowedIframeHosts` and does
+not rebase their URL. So the addon fetches `index.html` with `fetchApi`, points
+its `./assets/` URLs at the docs site of the current entity, and renders it in
+an iframe with `srcdoc` and `sandbox="allow-scripts allow-same-origin"`.
+
+- The frame keeps the CSP of the Backstage page. The viewer loads only module
+  scripts, styles and fonts from the docs site (`'self'`), nothing inline and
+  nothing external: no change to `backend.csp` or the sanitizer is needed.
+- Its assets load with `crossorigin="use-credentials"` and the TechDocs
+  cookie, so the same code works when the frontend and the backend share an
+  origin (production image) and in `yarn start` (ports 3000 and 7007).
+- Only paths inside the docs site of the current entity are accepted
+  (relative, no `..`, ending in `.html`).
+- Not possible: a direct link to one view of the viewer from another page
+  (the frame has no URL of its own). The view pages keep their inline views.
+
 ## Content Security Policy
 
 The addon runs the generated script from a `blob:` URL. If the app sets a CSP,

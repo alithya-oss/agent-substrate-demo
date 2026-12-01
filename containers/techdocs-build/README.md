@@ -21,7 +21,9 @@ docker build -f containers/techdocs-build/Dockerfile -t techdocs-build:local .
 
 `build.sh` generates the site from a copy of the repository (the generator rewrites `mkdocs.yml`)
 and fails if the LikeC4 bundle is missing or if the number of rendered `<agent-substrate-demo-view>`
-elements differs from the number of `likec4-view` blocks in `docs/`. CI:
+elements differs from the number of `likec4-view` blocks in `docs/`. Before the build it generates
+the full LikeC4 viewer with `docs/architecture/build-viewer.sh` into `docs/architecture/viewer/`, and
+fails if the viewer, its scripts or its placeholder on the Architecture page are missing. CI:
 `.github/workflows/techdocs.yml` (uploads the site as an artifact).
 
 `--defaultPlugin likec4` is required: the TechDocs CLI removes plugins that are not on its

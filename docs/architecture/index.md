@@ -2,8 +2,18 @@
 
 The views are rendered from the LikeC4 model in `docs/architecture/c4` (architecture as code).
 
-Click a view to open it full screen in the LikeC4 browser: zoom with the mouse
-wheel, a pinch or the `+` / `-` buttons, drag to pan, and press `Esc` to close.
+## Viewer
+
+The full LikeC4 viewer: list of views on the left, navigation between views,
+search (`Ctrl` + `K`), element details, zoom and pan.
+
+<div data-likec4-viewer="architecture/viewer/index.html" data-likec4-title="LikeC4 viewer of the self-healing platform"></div>
+
+## Views
+
+One page per view. Click a view to open it full screen in the LikeC4 browser:
+zoom with the mouse wheel, a pinch or the `+` / `-` buttons, drag to pan, and
+press `Esc` to close.
 
 - [Context](context.md)
 - [Containers](containers.md)

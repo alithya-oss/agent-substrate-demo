@@ -4,6 +4,8 @@ Backstage app of the demo (`workspaces/backstage`, Node 24): the agent remediati
 (`agent-remediation`), LikeC4 views in TechDocs, and the demo catalog (`catalog-info.yaml`,
 `workspaces/services/catalog-info.yaml`, the runbook). It also contains what TechDocs needs to build
 docs in the container: mkdocs, `mkdocs-techdocs-core`, `mkdocs-likec4`, the `likec4` CLI and graphviz.
+The full LikeC4 viewer of the Architecture page is generated at image build
+(`docs/architecture/build-viewer.sh`).
 
 - Base: `node:24-trixie-slim`, pinned by its multi-arch index digest. User `1000:1000`. Port `7007`.
 - Published by `.github/workflows/backstage-image.yml` to `ghcr.io/alithya-oss/agent-substrate-demo/backstage`

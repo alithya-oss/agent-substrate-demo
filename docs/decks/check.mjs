@@ -36,6 +36,7 @@ const ignored = /Wake Lock/
 if (!total) throw new Error(`No slides in ${entry}`)
 
 let views = 0
+let viewers = 0
 // Slide whose zoom is saved as zoom-before.png / zoom-after.png.
 const zoomSlide = Number(process.env.ZOOM_SLIDE ?? 6)
 const failures = []
@@ -89,12 +90,25 @@ for (let n = 1; n <= total; n++) {
     await view.locator('.react-flow__node').first().waitFor({ timeout: 20000 })
     await page.waitForTimeout(800)
   }
+  // Full LikeC4 viewer in an iframe: it loads and draws its overview.
+  for (const handle of await page.locator('iframe[data-likec4-viewer]').elementHandles()) {
+    // Slidev keeps the neighbour slides in the DOM, hidden.
+    if (!(await handle.isVisible())) continue
+    const frame = await handle.contentFrame()
+    const drawn = await frame
+      .locator('.react-flow__node')
+      .first()
+      .waitFor({ timeout: 30000 })
+      .then(() => true, () => false)
+    if (!drawn) failures.push(`slide ${n}: LikeC4 viewer not drawn`)
+    viewers++
+  }
   await page.screenshot({ path: path.join(out, `slide-${String(n).padStart(2, '0')}.png`) })
 }
 await browser.close()
 server.close()
 
-console.log(`${total} slides, ${views} LikeC4 views, screenshots in ${out}`)
+console.log(`${total} slides, ${views} LikeC4 views, ${viewers} LikeC4 viewer(s), screenshots in ${out}`)
 const real = errors.filter(e => !ignored.test(e))
 if (real.length) console.log('page errors:\n' + real.join('\n'))
 if (failures.length || real.length) {

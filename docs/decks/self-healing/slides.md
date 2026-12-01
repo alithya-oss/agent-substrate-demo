@@ -307,6 +307,28 @@ Dépôt : `github.com/alithya-oss/agent-substrate-demo`
 
 ---
 
+# Explorer l'architecture
+
+<iframe
+  src="./viewer/index.html"
+  title="Visualiseur LikeC4"
+  data-likec4-viewer
+  class="w-full h-96 rounded border border-gray-300"
+></iframe>
+
+<div class="text-xs mt-1 opacity-70">
+
+Visualiseur LikeC4 complet : liste des vues, navigation, recherche (`Ctrl` + `K`), détails des éléments, zoom.
+Cliquer hors du cadre pour reprendre la navigation des slides au clavier.
+
+</div>
+
+<!--
+Pour les questions : ouvrir la vue demandée dans le visualiseur.
+-->
+
+---
+
 ```yaml
 layout: center
 ```
