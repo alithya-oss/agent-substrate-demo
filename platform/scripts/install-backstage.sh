@@ -48,6 +48,14 @@ kubectl -n "$ns" create secret generic backstage-demo-tokens \
   --from-literal=AGENT_CATALOG_TOKEN="$agent_token" \
   --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 
+# PostgreSQL passwords, generated once and kept, so `helm upgrade` is repeatable.
+# (keys: the chart defaults of postgresql.auth.secretKeys)
+if ! kubectl -n "$ns" get secret backstage-postgresql-auth >/dev/null 2>&1; then
+  kubectl -n "$ns" create secret generic backstage-postgresql-auth \
+    --from-literal=admin-password="$(openssl rand -hex 24)" \
+    --from-literal=user-password="$(openssl rand -hex 24)" >/dev/null
+fi
+
 helm_install backstage backstage https://backstage.github.io/charts \
   backstage "$ns" "$BACKSTAGE_CHART_VERSION" "$ROOT/config/backstage.values.yaml" \
   --set "backstage.image.registry=$registry" \
