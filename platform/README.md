@@ -61,6 +61,40 @@ Agent Substrate (v1.0.1) manages actor lifecycle (create, suspend, resume, routi
 
 The agent updates the same ConfigMap as it reasons. Backstage reads it with the `backstage` identity.
 
+## Backstage image
+
+`install-backstage.sh` builds `backstage/Dockerfile` locally and loads it into kind by default, which works offline. To use the published image instead:
+
+```bash
+BACKSTAGE_IMAGE_REGISTRY=ghcr.io \
+BACKSTAGE_IMAGE_REPOSITORY=alithya-oss/agent-substrate-demo/backstage \
+BACKSTAGE_IMAGE_TAG=latest \
+STACK=backstage task up
+```
+
+The script pulls the image on the host and loads it into kind. If the host cannot pull it, the nodes pull it themselves.
+
+### Publishing
+
+`.github/workflows/backstage-image.yml` builds `linux/amd64` and `linux/arm64` on native runners and scans each image with Trivy. The job fails on CRITICAL CVEs that have a fix. On a push to `main` or a `v*` tag, it also pushes to `ghcr.io/alithya-oss/agent-substrate-demo/backstage` with provenance (`mode=max`) and an SBOM, then creates the multi-arch index. Pull requests build and scan only.
+
+| Trigger | Tags |
+| --- | --- |
+| push to `main` | full commit SHA, `latest` |
+| tag `v1.2.3` | full commit SHA, `v1.2.3` |
+
+To publish a release: `git tag v1.2.3 && git push origin v1.2.3`. The workflow uses `GITHUB_TOKEN` with `packages: write`, so no secret is stored in the repository.
+
+### Making the GHCR package readable by the cluster
+
+The first publication creates the package as **private**. Pick one of these options:
+
+- **Public package** (simplest for the demo): on GitHub, go to the organization, then *Packages*, `agent-substrate-demo/backstage`, *Package settings*, *Change visibility*, *Public*. Anyone can then pull it.
+- **Private package, pulled on the host:** run `docker login ghcr.io -u <user>` on the host with a token that has `read:packages`. `install-backstage.sh` pulls on the host and loads the image into kind, so the cluster needs no credential.
+- **Private package, pulled by the nodes:** create the Secret yourself, outside the repository, with `kubectl -n backstage create secret docker-registry ghcr-pull --docker-server=ghcr.io --docker-username=<user> --docker-password=<token with read:packages>`. Then add `--set 'global.imagePullSecrets[0]=ghcr-pull'` to the Helm install.
+
+Verify the provenance and the SBOM of a published image with `docker buildx imagetools inspect ghcr.io/alithya-oss/agent-substrate-demo/backstage:latest --format '{{json .Provenance}}'` (use `.SBOM` for the SBOM).
+
 ## Backstage secrets
 
 `install-backstage.sh` creates Secret `backstage/backstage-demo-tokens`, never written to the repository:
