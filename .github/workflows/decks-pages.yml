@@ -1,0 +1,53 @@
+name: decks-pages
+
+# Publishes the self-healing deck to GitHub Pages. Needs Settings > Pages >
+# Source = "GitHub Actions" (a repository setting, not set by this workflow).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["docs/decks/**", "docs/architecture/c4/**", ".github/workflows/decks-pages.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  # A deployment in progress is never cancelled: the next one waits.
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: docs/decks
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: docs/decks/package-lock.json
+      - run: npm ci
+      - name: Build with the base path of the Pages site
+        env:
+          REPO: ${{ github.event.repository.name }}
+        run: npm run build -- --base "/${REPO}/"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs/decks/self-healing/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
