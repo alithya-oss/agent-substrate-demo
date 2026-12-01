@@ -14,7 +14,7 @@ model {
     }
 
     substrate = container 'Agent Substrate' {
-      description 'Runs the remediation agent. Receives alerts, reasons, selects a strategy and submits a workflow.'
+      description 'Agent Substrate (v1.0.1) installed on the kind cluster. The remediation agent that receives alerts, reasons and submits a workflow is a plain Deployment next to it, not an actor on the substrate yet.'
       technology 'Agent Substrate'
       style { icon bootstrap:cpu }
       component agent 'Remediation agent' {

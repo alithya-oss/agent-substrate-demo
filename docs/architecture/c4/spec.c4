@@ -39,10 +39,33 @@ specification {
     }
   }
 
+  // Kinds of the detailed views (lab, Agent Substrate in kind, agent delivery pipeline).
+  element host {
+    notation "Docker host"
+    style { shape rectangle  color slate  iconSize xl }
+  }
+  element namespace {
+    notation "Kubernetes namespace"
+    style { shape rectangle  color indigo  iconSize xl }
+  }
+  element workload {
+    notation "Workload"
+    style { iconSize xl }
+  }
+  element tool {
+    notation "Tool"
+    style { color gray  iconSize xl }
+  }
+  element artifact {
+    notation "Artifact"
+    style { shape document  color amber  iconSize xl }
+  }
+
   relationship async {
     line dashed
   }
 
   tag faulty
   tag human-in-the-loop
+  tag plain-deployment
 }

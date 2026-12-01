@@ -1,0 +1,204 @@
+// Detailed model of the lab: what runs on the Docker host and in the kind cluster,
+// taken from workspaces/*, .task/* and containers/*. Referenced by the views of views-detail.c4.
+model {
+  bedrock = external 'Amazon Bedrock' {
+    description 'Converse API, called by the agent only in llm mode (forced tool call decide_remediation).'
+    style { icon bootstrap:cloud }
+  }
+
+  substrateRepo = external 'agent-substrate/substrate' {
+    description 'Source of Agent Substrate, checked out at SUBSTRATE_REF (default v1.0.1) in ~/.cache/agent-substrate-demo/substrate.'
+    style { icon bootstrap:github }
+  }
+
+  developer = person 'Agent developer' {
+    description 'Changes the agent, its manifests or its image, then delivers it to the cluster.'
+  }
+
+  lab = system 'Demo lab' {
+    description 'One Docker host running one kind cluster (agent-substrate-demo) with the whole demo.'
+    style { icon ./icons/kubernetes-icon-color.svg }
+
+    host = host 'Docker host' {
+      description 'Linux or WSL2. The MetalLB LoadBalancer addresses and the NodePorts are reachable from this host only.'
+      style { icon bootstrap:pc-display }
+
+      task = tool 'Task' {
+        description 'Entry point of the repository: task ate:up / ate:run / ate:down, plus the platform:, services:, agent:, backstage: and aws: namespaces.'
+        technology 'Taskfile.yml, scripts/*.sh'
+        style { icon bootstrap:terminal }
+      }
+      docker = tool 'Docker and kind CLI' {
+        description 'Builds the images of containers/ and loads them into every node (kind load docker-image, ctr import as a fallback).'
+        technology 'Docker, kind'
+        style { icon bootstrap:hammer }
+      }
+      ateSetup = tool 'ate-setup and kubectl-ate' {
+        description 'Go programs of the substrate repository, run by install-substrate.sh: ate-setup deploy ate-system, ate-setup deploy demo counter, go install of kubectl-ate.'
+        technology 'Go'
+        style { icon bootstrap:tools }
+      }
+      localRegistry = tool 'Local registry' {
+        description 'Created with the kind cluster by hack/create-kind-cluster.sh of Agent Substrate.'
+        style { icon bootstrap:box }
+      }
+      playwright = tool 'Playwright container' {
+        description 'Headless Chromium of task ate:run: clicks Approve or Cancel on the Backstage card and saves card-pending.png and card-after.png.'
+        technology '.task/ate/card.mjs'
+        style { icon bootstrap:window }
+      }
+      bedrockEnv = datastore 'bedrock.env' {
+        description '~/.config/agent-substrate-demo/bedrock.env, mode 600, outside the repository: AWS_REGION, BEDROCK_MODEL_ID, AWS_BEARER_TOKEN_BEDROCK.'
+        style { icon bootstrap:key }
+      }
+    }
+
+    cluster = cluster 'kind cluster agent-substrate-demo' {
+      description 'Created by the Agent Substrate quickstart scripts (kind config of workspaces/platform otherwise).'
+      style { icon ./icons/kubernetes-icon-color.svg }
+
+      ateSystem = namespace 'ate-system' {
+        description 'Agent Substrate: control plane, PostgreSQL and snapshot storage, deployed by ate-setup.'
+        style { icon bootstrap:cpu }
+
+        controlPlane = workload 'Substrate control plane' {
+          description 'Deployed by ate-setup deploy ate-system with the credential provider k8s.io. Ingress is allowed for the SPIFFE id spiffe://cluster.local/ns/ate-system/sa/atenet-client.'
+          style { icon bootstrap:cpu }
+        }
+        postgres = workload 'PostgreSQL' {
+          description 'Database of the substrate, deployed by ate-setup.'
+          style { icon bootstrap:database }
+        }
+        snapshots = workload 'Snapshot storage' {
+          description 'Snapshot storage of the substrate, deployed by ate-setup.'
+          style { icon bootstrap:hdd-network }
+        }
+        sandboxClasses = workload 'Sandbox classes' {
+          description 'gvisor and microvm by default. SUBSTRATE_SANDBOX_CLASSES=gvisor on Docker hosts with userns-remap, where the microVM asset upload fails.'
+          style { icon bootstrap:shield-check }
+        }
+      }
+
+      counterSample = workload 'counter sample' {
+        description 'Sample of the Agent Substrate quickstart (ate-setup deploy demo counter), the smoke test of the substrate.'
+        style { icon bootstrap:play-circle }
+      }
+
+      metallbSystem = namespace 'metallb-system' {
+        description 'MetalLB with the kind-fixed pool x.y.255.200-209 taken from the kind Docker network: Prometheus .201, Argo server .202, Backstage .203.'
+        style { icon bootstrap:diagram-3 }
+      }
+
+      monitoring = namespace 'monitoring' {
+        description 'kube-prometheus-stack (Helm, release kube-prometheus-stack, fullnameOverride kps).'
+        style { icon ./icons/prometheus-icon-color.svg }
+
+        prometheus = workload 'Prometheus' {
+          description 'kps-prometheus, port 9090, 6 h retention. Picks up the PodMonitor and the PrometheusRule of the shop namespace.'
+          technology 'kube-prometheus-stack'
+          style { icon ./icons/prometheus-icon-color.svg }
+        }
+        alertmanager = workload 'Alertmanager' {
+          description 'Routes alerts that carry a remediation label to the receiver agent (webhook, send_resolved).'
+          technology 'kube-prometheus-stack'
+          style { icon ./icons/prometheus-icon-color.svg }
+        }
+      }
+
+      argo = namespace 'argo' {
+        description 'Argo Workflows (Helm). The controller runs workflows in remediation only (workflowNamespaces).'
+        style { icon ./icons/argo-icon-color.svg }
+
+        server = workload 'Argo server' {
+          description 'authModes server and client: a call with a bearer token (Backstage) keeps its RBAC, a call without token (the UI) acts as argo-workflows-server. Port 2746.'
+          technology 'Argo Workflows'
+          style { icon ./icons/argo-icon-color.svg }
+        }
+        controller = workload 'Workflow controller' {
+          description 'Runs the Workflows of the remediation namespace.'
+          technology 'Argo Workflows'
+          style { icon ./icons/argo-icon-color.svg }
+        }
+      }
+
+      remediation = namespace 'remediation' {
+        description 'Where remediation workflows run. ServiceAccounts: backstage, agent (from agent-demo) and remediator.'
+        style { icon ./icons/argo-icon-color.svg }
+
+        templates = workload 'WorkflowTemplates' {
+          description 'Pre-approved: rolling-restart, collect-diagnostics, diagnose-and-restart. Critical ones suspend at the human-approval step.'
+          style { icon ./icons/argo-icon-color.svg }
+        }
+        workflows = workload 'Workflows' {
+          description 'One per incident, labelled agent-substrate.io/incident and app=<service>. Run with the remediator ServiceAccount.'
+          style { icon ./icons/argo-icon-color.svg }
+        }
+        reasoning = datastore 'incident-<id>-reasoning' {
+          description 'ConfigMap written by the agent, key reasoning.json (diagnosis, strategy, action). Source of the Backstage card.'
+          style { icon bootstrap:clipboard-data }
+        }
+      }
+
+      backstageNs = namespace 'backstage' {
+        description 'Official Helm chart running the demo image built from workspaces/backstage. Port 7007, NodePort 32007.'
+        style { icon ./icons/backstage-icon-color.svg }
+
+        backstage = workload 'Backstage' {
+          description 'Catalog with the demo components, agent-remediation card (reasoning, Argo DAG, Approve / Cancel) and TechDocs with LikeC4.'
+          technology 'Backstage'
+          style { icon ./icons/backstage-icon-color.svg }
+        }
+      }
+
+      shop = namespace 'shop' {
+        description 'The three microservices catalog, payments and orders (orders leaks memory on purpose, 128Mi limit). Carries the PodMonitor and the PrometheusRule ServiceMemoryLeak.'
+        style { icon ./icons/kubernetes-icon-color.svg }
+      }
+
+      agentDemo = namespace 'agent-demo' {
+        description 'Namespace of the agent, Pod Security restricted. A NetworkPolicy accepts traffic from the monitoring namespace only.'
+        style { icon bootstrap:robot }
+
+        alertReceiver = workload 'alert-receiver' {
+          #plain-deployment
+          description 'The remediation agent: Deployment alert-receiver, route POST /alert, port 8080, image alert-receiver-agent:dev. A plain Deployment, not an actor on Agent Substrate.'
+          technology 'Python 3.13'
+          style { icon bootstrap:robot }
+        }
+      }
+    }
+  }
+
+  // Relationships of the lab
+  lab.host.task -> lab.cluster 'task ate:up, platform:up, agent:up (kubectl, helm)'
+  lab.host.task -> lab.host.docker 'Builds and loads images'
+  lab.host.task -> lab.host.ateSetup 'install-substrate.sh'
+  lab.host.task -> lab.cluster.ateSystem 'Smoke test: all Deployments Available'
+  lab.host.docker -> lab.cluster 'kind load docker-image'
+  lab.host.playwright -> lab.cluster.backstageNs.backstage 'Clicks Approve on the card'
+  lab.host.bedrockEnv -> lab.cluster.agentDemo 'Becomes Secret bedrock-credentials (llm mode)'
+
+  lab.cluster.monitoring.prometheus -> lab.cluster.shop 'Scrapes /metrics (PodMonitor), evaluates ServiceMemoryLeak'
+  lab.cluster.monitoring.prometheus -> lab.cluster.monitoring.alertmanager 'Fires ServiceMemoryLeak'
+  lab.cluster.monitoring.alertmanager -> lab.cluster.agentDemo.alertReceiver 'Webhook POST /alert'
+  lab.cluster.agentDemo.alertReceiver -> lab.cluster.monitoring.prometheus 'Reads the memory trend'
+  lab.cluster.agentDemo.alertReceiver -> lab.cluster.backstageNs.backstage 'Reads component:default/orders'
+  lab.cluster.agentDemo.alertReceiver -> lab.cluster.remediation.templates 'Reads WorkflowTemplates'
+  lab.cluster.agentDemo.alertReceiver -> lab.cluster.remediation.workflows 'Submits the Workflow'
+  lab.cluster.agentDemo.alertReceiver -> lab.cluster.remediation.reasoning 'Writes the reasoning'
+  lab.cluster.agentDemo.alertReceiver -> bedrock 'Converse API (llm mode only)'
+  lab.cluster.argo.controller -> lab.cluster.remediation.workflows 'Runs the steps'
+  lab.cluster.remediation.workflows -> lab.cluster.shop 'restart and verify as remediator'
+  lab.cluster.backstageNs.backstage -> lab.cluster.remediation.reasoning 'Reads the reasoning'
+  lab.cluster.backstageNs.backstage -> lab.cluster.argo.server 'Reads the DAG, resumes or stops human-approval'
+  lab.cluster.backstageNs.backstage -> lab.cluster.shop 'Kubernetes plugin, read only'
+
+  // Agent Substrate installation
+  substrateRepo -> lab.host.ateSetup 'cmd/ate-setup, cmd/kubectl-ate'
+  substrateRepo -> lab.host.localRegistry 'hack/create-kind-cluster.sh'
+  lab.host.ateSetup -> lab.cluster.ateSystem.controlPlane 'deploy ate-system'
+  lab.host.ateSetup -> lab.cluster.ateSystem.postgres 'deploy ate-system'
+  lab.host.ateSetup -> lab.cluster.ateSystem.snapshots 'deploy ate-system'
+  lab.host.ateSetup -> lab.cluster.ateSystem.sandboxClasses 'deploy ate-system'
+  lab.host.ateSetup -> lab.cluster.counterSample 'deploy demo counter'
+}

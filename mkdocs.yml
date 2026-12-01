@@ -16,5 +16,8 @@ nav:
       - Backstage components: architecture/backstage-components.md
       - Argo Workflows components: architecture/argo-components.md
       - Workloads: architecture/workloads.md
+      - Lab architecture: architecture/lab-architecture.md
+      - Agent Substrate in kind: architecture/substrate-in-kind.md
+      - Agent delivery pipeline: architecture/agent-delivery-pipeline.md
   - Guides:
       - Configure the LLM with Amazon Bedrock: guides/bedrock-llm.md
