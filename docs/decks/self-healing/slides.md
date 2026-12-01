@@ -115,17 +115,46 @@ Un seul cluster kind. Workspaces indépendants : platform, services, agent, back
 1. Reçoit l'alerte d'Alertmanager (`POST /alert`, namespace `agent-demo`).
 2. Lit `component:default/orders` dans le catalogue : propriétaire, `dependsOn`, runbook.
 3. Écrit son raisonnement, étape par étape : ConfigMap `incident-<id>-reasoning`.
-4. Soumet `rolling-restart` avec `approval=required`, label `app=orders`.
+4. Soumet un workflow pré-approuvé avec `approval=required`, label `app=orders`.
 
 Le workflow s'arrête sur l'étape `human-approval`.
 
 <div class="mt-6 p-3 border-l-4 border-amber-500 bg-amber-500/10">
 
-**Raisonnement simulé.** Dans cette démo, le diagnostic vient d'une table de politique fixe
-(`ServiceMemoryLeak` → `rolling-restart`), sans modèle de langage. L'agent tourne comme un
-Deployment, pas encore comme acteur de l'Agent Substrate.
+**Deux modes de décision** (`AGENT_MODE`) : `policy` par défaut, table fixe et déterministe,
+ou `llm`, un modèle Amazon Bedrock. L'agent tourne comme un Deployment, pas encore comme
+acteur de l'Agent Substrate.
 
 </div>
+
+---
+
+# Deux modes de décision
+
+<div class="text-sm">
+
+| | `policy` (défaut) | `llm` |
+| --- | --- | --- |
+| Qui décide | Table fixe : `ServiceMemoryLeak` → `rolling-restart` | Amazon Bedrock, Claude Haiku, région `ca-central-1` |
+| Faits fournis | Alerte, catalogue | Alerte, catalogue, tendance mémoire Prometheus |
+| Choix possibles | `rolling-restart` | `rolling-restart`, `collect-diagnostics`, `diagnose-and-restart`, ou escalade |
+| Niveau d'approbation | Fixé par l'agent | Fixé par l'agent : le modèle ne peut pas le changer |
+| Sur scène | Déterministe | Varie d'un passage à l'autre |
+
+</div>
+
+<div class="mt-3 text-sm">
+
+En mode `llm`, toute erreur, tout délai (20 s) ou toute réponse hors liste retombe sur `policy`,
+et le raisonnement le dit. **`policy` reste le mode sûr pour la scène.** Le profil `ca.` garde
+les données au Canada.
+
+</div>
+
+<!--
+Nouveau template pré-approuvé diagnose-and-restart : diagnostic (pods, logs, événements), puis
+human-approval, puis redémarrage et vérification, dans l'ordre du runbook.
+-->
 
 ---
 
@@ -134,6 +163,7 @@ Deployment, pas encore comme acteur de l'Agent Substrate.
 <C4View id="argo-components" height="300px" />
 
 - `rolling-restart` : `human-approval` (suspend), puis `restart`, puis `verify`.
+- `diagnose-and-restart` (mode `llm`) : `pods`, `logs`, `events`, puis `human-approval`, `restart`, `verify`.
 - Le ServiceAccount de Backstage peut `resume` et `stop`, pas soumettre ni supprimer.
 
 ---
@@ -203,9 +233,29 @@ Capture prise sur le cluster kind de la répétition (`demo/`, 30/11).
 
 ---
 
+# Sur kind, mode `llm` : le modèle garde la preuve
+
+<div class="grid grid-cols-2 gap-4 items-start">
+
+<img src="/demo/kind-llm-card-pending.png" alt="Carte Self-healing en mode llm, en attente d'approbation" class="rounded shadow max-h-90 mx-auto" />
+
+<img src="/demo/kind-llm-card-approved.png" alt="Carte Self-healing en mode llm, après Approve" class="rounded shadow max-h-90 mx-auto" />
+
+</div>
+
+<div class="text-xs mt-2">
+
+Haiku lit 58,3 puis 117,6 MiB pour 128 MiB et choisit `diagnose-and-restart` : diagnostic d'abord,
+puis Approve dans la carte. Alerte à 89 s, workflow suspendu à 99 s (2 s de Bedrock, puis le
+diagnostic), `orders` remplacé à 160 s. Un autre passage peut choisir autrement.
+
+</div>
+
+---
+
 # Démo en direct
 
-Répétée de bout en bout sur kind le 30/11 (`demo/`, `task up` puis `task run`).
+Répétée de bout en bout sur kind le 30/11 (`demo/`, `task up` puis `task run`), en mode `policy`, le mode prévu pour la scène.
 
 | Étape | Temps depuis le lancement de `task run` |
 | --- | --- |
@@ -229,6 +279,8 @@ Plan B si la démo échoue : revenir aux deux slides « Sur kind » (captures de
 
 # Ce qui est réel, ce qui est simulé
 
+<div class="text-sm">
+
 | Partie | Statut |
 | --- | --- |
 | Règle Prometheus, route Alertmanager, webhook | Réel |
@@ -236,14 +288,17 @@ Plan B si la démo échoue : revenir aux deux slides « Sur kind » (captures de
 | Approve / Cancel depuis la carte Backstage, audit | Réel |
 | Lecture du catalogue Backstage | Réel (jeton statique restreint à `catalog.entity.read`) |
 | Raisonnement dans une ConfigMap | Réel |
-| Diagnostic et stratégie | **Simulés** (table de politique fixe, pas de LLM) |
+| Diagnostic et stratégie, mode `policy` (défaut) | **Simulés** (table de politique fixe) |
+| Diagnostic et stratégie, mode `llm` | Réels (Bedrock), validés contre la liste autorisée, **non déterministes** |
 | Agent comme acteur de l'Agent Substrate | **Pas encore fait** (Deployment ordinaire) |
+
+</div>
 
 ---
 
 # À retenir
 
-- L'agent propose, un workflow pré-approuvé exécute, un humain décide.
+- L'agent propose, un workflow pré-approuvé exécute, un humain décide, quel que soit le mode.
 - Le catalogue Backstage donne à l'agent le contexte du service.
 - Les droits sont étroits : l'agent ne touche pas `shop`, Backstage ne peut que reprendre ou arrêter.
 - Tout est en code : workflows, RBAC, diagrammes LikeC4, ce deck.

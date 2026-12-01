@@ -1,5 +1,6 @@
 // Renders every slide of a built deck in headless Chromium and checks that each
-// LikeC4 view is drawn (custom element upgraded, non-empty SVG).
+// LikeC4 view is drawn, that the wheel zooms it and a drag pans it, and that
+// neither changes the slide.
 // Usage: node check.mjs <deck slides.md> <built deck dir>   (screenshots in <deck>/check/)
 import http from 'node:http'
 import fs from 'node:fs'
@@ -35,22 +36,58 @@ const ignored = /Wake Lock/
 if (!total) throw new Error(`No slides in ${entry}`)
 
 let views = 0
+// Slide whose zoom is saved as zoom-before.png / zoom-after.png.
+const zoomSlide = Number(process.env.ZOOM_SLIDE ?? 6)
 const failures = []
 for (let n = 1; n <= total; n++) {
   await page.goto(`${base}/${n}`)
   await page.waitForLoadState('networkidle')
   await page.waitForTimeout(1000)
-  const ids = await page.locator('likec4-demo-view').evaluateAll(els =>
-    els.filter(e => e.getBoundingClientRect().width > 0).map(e => e.getAttribute('view-id')))
+  const ids = await page.locator('.c4-view').evaluateAll(els =>
+    els.filter(e => e.getBoundingClientRect().width > 0).map(e => e.dataset.viewId))
   for (const id of ids) {
     views++
-    // Playwright locators pierce the open shadow roots of the web component.
-    const drawn = await page
-      .locator(`likec4-demo-view[view-id="${id}"] .react-flow__node`)
+    const view = page.locator(`.c4-view[data-view-id="${id}"]`)
+    // Playwright locators pierce the open shadow roots of the view.
+    const drawn = await view
+      .locator('.react-flow__node')
       .first()
       .waitFor({ timeout: 20000 })
       .then(() => true, () => false)
-    if (!drawn) failures.push(`slide ${n}: view ${id} not drawn`)
+    if (!drawn) {
+      failures.push(`slide ${n}: view ${id} not drawn`)
+      continue
+    }
+    const viewport = view.locator('.react-flow__viewport').first()
+    const transform = () => viewport.evaluate(e => getComputedStyle(e).transform)
+    const box = await view.boundingBox()
+    const cx = box.x + box.width / 2
+    const cy = box.y + box.height / 2
+    const before = await transform()
+    if (n === zoomSlide) {
+      await page.screenshot({ path: path.join(out, `zoom-before.png`) })
+    }
+    await page.mouse.move(cx, cy)
+    await page.mouse.wheel(0, -400)
+    await page.waitForTimeout(500)
+    const zoomed = await transform()
+    await page.mouse.down()
+    await page.mouse.move(cx + 120, cy + 60, { steps: 8 })
+    await page.mouse.up()
+    await page.waitForTimeout(300)
+    const panned = await transform()
+    if (n === zoomSlide) {
+      await page.screenshot({ path: path.join(out, `zoom-after.png`) })
+    }
+    const slide = new URL(page.url()).pathname
+    if (zoomed === before) failures.push(`slide ${n}: view ${id} does not zoom`)
+    if (panned === zoomed) failures.push(`slide ${n}: view ${id} does not pan`)
+    if (slide !== `/${n}`) failures.push(`slide ${n}: zoom or pan changed the slide to ${slide}`)
+    // Back to the fitted view for the screenshot of the slide.
+    await page.goto(`${base}/${n}`)
+    await page.waitForLoadState('networkidle')
+    await view.locator('.react-flow__node').first().waitFor({ timeout: 20000 })
+    await page.waitForTimeout(800)
   }
   await page.screenshot({ path: path.join(out, `slide-${String(n).padStart(2, '0')}.png`) })
 }

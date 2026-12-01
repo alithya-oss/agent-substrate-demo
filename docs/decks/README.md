@@ -5,7 +5,7 @@ Slidev decks of the demo, in French. Each deck is a folder with its
 
 | Deck | Length | Entry |
 | --- | --- | --- |
-| Remédiation autonome d'incidents | 10 to 15 min, 16 slides | `self-healing/slides.md` |
+| Remédiation autonome d'incidents | 10 to 15 min, 18 slides | `self-healing/slides.md` |
 
 ## Run
 
@@ -19,14 +19,18 @@ npm run check    # renders every slide of the build, fails if a LikeC4 view is n
 npm run export   # PDF (needs playwright-chromium)
 ```
 
-`npm run check` needs Chromium: `npx playwright install --with-deps chromium`.
+`npm run check` also zooms and pans each view and fails if the view does not
+move or the slide changes (`ZOOM_SLIDE` sets the slide whose before / after
+screenshots are kept). It needs Chromium: `npx playwright install --with-deps chromium`.
 It writes one screenshot per slide to `self-healing/check/`.
 
 ## LikeC4 views
 
 `shared/` loads the LikeC4 model of `docs/architecture/c4` (the same one as
-TechDocs) through the LikeC4 Vite plugin, and registers the views as the web
-component `<likec4-demo-view>`. In a slide:
+TechDocs) through the LikeC4 Vite plugin. `<C4View>` renders the React view of
+the plugin with pan and zoom: mouse wheel, pinch or double click zooms, drag
+pans. The events stop at the view, so they never change the slide. Leave and
+come back to the slide to fit the view again. In a slide:
 
 ```md
 <C4View id="self-healing-flow" height="420px" />
@@ -45,5 +49,11 @@ headmatter, and add its scripts to `package.json`.
 - The live demo slide and the two card slides use the kind rehearsal of
   2026-11-30 (`demo/`): timings and screenshots in `self-healing/public/demo/`.
   Update them after a new rehearsal.
-- The agent reasoning is presented as simulated (fixed policy table, no LLM)
-  until decided otherwise.
+- The agent has two modes (`agent/README.md`): `policy` (default, fixed
+  table, deterministic) and `llm` (Amazon Bedrock, `ca-central-1`). The deck
+  presents both; `policy` is the mode for the live demo. The `llm` slide uses
+  the kind run of 2026-12-01 (`kind-llm-card-*.png`); the model may choose
+  differently on another run.
+- The Bedrock API key expires on 2026-12-07 20:09 (Montréal): see
+  `task aws:status` and `task aws:key:rotate` before a later talk.
+- The agent is not an actor on Agent Substrate yet; the deck says so.
