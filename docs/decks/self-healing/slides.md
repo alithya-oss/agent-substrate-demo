@@ -84,30 +84,50 @@ Un seul cluster kind. Workspaces indépendants : platform, services, agent, back
 
 ---
 
-# Le lab : un hôte Docker, un cluster kind
+# Agent Substrate : ce que c'est
 
-<C4View id="lab-architecture" height="470px" />
+<div class="text-sm">
+
+| Fonctionnalité | En une phrase |
+| --- | --- |
+| Acteurs et workers | Un grand nombre d'acteurs (agents) sont répartis sur un petit pool de pods workers déjà démarrés. |
+| Suspend / resume | Un acteur inactif est suspendu, sa mémoire et son système de fichiers sont sauvegardés en snapshot. Une requête le reprend. |
+| Sandboxes | Chaque acteur tourne dans gVisor ou une microVM, jamais dans un conteneur Linux simple. |
+| Identité | Un certificat SPIFFE de courte durée par acteur actif. |
+| Zéro identifiant dans le sandbox | La passerelle de sortie `atenet-egress` injecte les identifiants hors du sandbox. |
+| Réseau | Refus par défaut. Entrée uniquement par le routeur `atenet-router`. |
+
+</div>
+
+<div class="mt-3 text-xs opacity-70">
+
+Source : documentation officielle du substrate (`README.md`, `docs/concepts/architecture.md`). Ce que la démo en utilise : les deux slides suivantes.
+
+</div>
 
 <!--
-~1 min. Diagramme dense : le montrer en plein écran (zoom à la molette). Un seul hôte, un cluster `agent-substrate-demo`, huit namespaces ; suivre le flux d'un incident. Bedrock (en bas) : clé du fichier `bedrock.env` hors dépôt, Secret `bedrock-credentials`, `envFrom` dans `alert-receiver`.
+~1 min. Présenter ce que le substrate apporte, d'après sa documentation. Ne pas laisser croire que la démo exécute l'agent dessus.
 -->
 
 ---
 
 # Agent Substrate dans kind
 
-<div class="grid grid-cols-[3fr_2fr] gap-6 items-center">
+<div class="grid grid-cols-[5fr_6fr] gap-5 items-center">
 
 <C4View id="substrate-in-kind" height="400px" />
 
 <div class="text-sm">
 
-- `install-substrate.sh` suit le quickstart, version `v1.0.1` par défaut.
-- Il déploie le plan de contrôle, PostgreSQL et le stockage de snapshots dans `ate-system`.
-- Classes de sandbox : `gvisor` et `microvm`.
-- Test de fumée : l'exemple `counter` et le plugin `kubectl-ate`.
-- L'agent est un Deployment ordinaire, **à côté** de `ate-system`, sans lien avec lui.
-- Amazon Bedrock est appelé par l'agent, pas par le substrate.
+`install-substrate.sh` suit le quickstart, version `v1.0.1` par défaut :
+
+1. Cluster kind et registre local (`hack/create-kind-cluster.sh`), sauf si le cluster existe.
+2. Plan de contrôle, PostgreSQL et stockage de snapshots dans `ate-system` (`ate-setup deploy ate-system`).
+3. Classes de sandbox : `gvisor` et `microvm` par défaut.
+4. Fournisseur d'identifiants `k8s.io` et ingress limité à une identité SPIFFE.
+5. Test de fumée : exemple `counter` et plugin `kubectl-ate`.
+
+L'agent est un Deployment ordinaire, **à côté** de `ate-system`, sans lien avec lui. Amazon Bedrock est appelé par l'agent, pas par le substrate.
 
 </div>
 
@@ -115,6 +135,28 @@ Un seul cluster kind. Workspaces indépendants : platform, services, agent, back
 
 <!--
 ~1 min. Être clair : l'agent n'est pas encore un acteur de l'Agent Substrate.
+-->
+
+---
+
+# Ce que la démo utilise du substrate
+
+<div class="text-sm">
+
+| Fonctionnalité | Dans la démo |
+| --- | --- |
+| Cluster kind et registre local | **Exercé** (`install-substrate.sh`) |
+| Plan de contrôle, PostgreSQL, stockage de snapshots | **Exercé** : déployés, Deployments `Available` (`task platform:test`) |
+| Classes de sandbox `gvisor`, `microvm` | **Installées** (`gvisor` seul sur la répétition du 30/11) |
+| Fournisseur d'identifiants `k8s.io` | **Installé**, politique par défaut en refus, aucun identifiant injecté |
+| Ingress limité à une identité SPIFFE | **Configuré** à l'installation |
+| Exemple `counter`, plugin `kubectl-ate` | **Déployé / installé**, aucun acteur créé par la démo |
+| Suspend / resume, snapshots, routage, passerelle de sortie, identité par acteur | **Non exercé** : l'agent est un Deployment ordinaire |
+
+</div>
+
+<!--
+~1 min. Sources : workspaces/platform/scripts/install-substrate.sh, docs/architecture/substrate-in-kind.md, .task/ate/README.md. Passer l'agent sur le substrate est une suite possible, hors de cette démo.
 -->
 
 ---
@@ -176,35 +218,6 @@ acteur de l'Agent Substrate.
 
 ---
 
-# Deux modes de décision
-
-<div class="text-sm">
-
-| | `policy` (défaut) | `llm` |
-| --- | --- | --- |
-| Qui décide | Table fixe : `ServiceMemoryLeak` → `rolling-restart` | Amazon Bedrock, Claude Haiku, région `ca-central-1` |
-| Faits fournis | Alerte, catalogue | Alerte, catalogue, tendance mémoire Prometheus |
-| Choix possibles | `rolling-restart` | `rolling-restart`, `collect-diagnostics`, `diagnose-and-restart`, ou escalade |
-| Niveau d'approbation | Fixé par l'agent | Fixé par l'agent : le modèle ne peut pas le changer |
-| Sur scène | Déterministe | Varie d'un passage à l'autre |
-
-</div>
-
-<div class="mt-3 text-sm">
-
-En mode `llm`, toute erreur, tout délai (20 s) ou toute réponse hors liste retombe sur `policy`,
-et le raisonnement le dit. **`policy` reste le mode sûr pour la scène.** Le profil `ca.` garde
-les données au Canada. Appel Converse en HTTPS avec un outil forcé `decide_remediation` : le modèle renvoie un choix, il n'exécute rien.
-
-</div>
-
-<!--
-Nouveau template pré-approuvé diagnose-and-restart : diagnostic (pods, logs, événements), puis
-human-approval, puis redémarrage et vérification, dans l'ordre du runbook.
--->
-
----
-
 # Argo Workflows : l'action pré-approuvée
 
 <C4View id="argo-components" height="300px" />
@@ -221,101 +234,6 @@ human-approval, puis redémarrage et vérification, dans l'ordre du runbook.
 
 Carte **Self-healing** sur la page de `orders` : raisonnement de l'agent, DAG du workflow,
 boutons **Approve / Cancel**. Permission `agent-remediation.approve`, chaque décision est auditée.
-
----
-
-# Livrer l'agent dans le cluster
-
-<C4View id="agent-delivery-pipeline" height="300px" />
-
-<div class="text-sm">
-
-- **Avant** : Prek (ShellCheck, Hadolint, yamllint, gitleaks, markdownlint), puis le workflow GitHub Actions `agent` : lint, tests unitaires, e2e sur kind.
-- **`task agent:up`** : build local, `kind load` sur chaque nœud, `kubectl apply -k`, configuration, `rollout restart`.
-- **`task agent:test`** : alerte synthétique, vérification de la ConfigMap de raisonnement et du workflow.
-- Pas de registre pour l'agent : l'image `alert-receiver-agent:dev` est chargée directement.
-
-</div>
-
-<!--
-~1 min. Contraste avec l'image Backstage, publiée sur GHCR.
--->
-
----
-
-# Sur kind : la carte attend un humain
-
-<div class="flex gap-6 items-start">
-
-<img src="/demo/kind-card-pending.png" alt="Carte Self-healing sur kind, en attente d'approbation" class="w-150 rounded shadow" />
-
-<div class="text-sm">
-
-- Alerte **réelle** `ServiceMemoryLeak` sur `orders`.
-- Raisonnement de l'agent, avec `Catalog (backstage)` : il a lu le vrai catalogue.
-- `rolling-restart` suspendu sur `human-approval`.
-
-</div>
-
-</div>
-
-<div class="mt-3 text-xs opacity-70">
-
-Capture prise sur le cluster kind de la répétition (`task ate:run`, 30/11).
-
-</div>
-
----
-
-# Sur kind : Approve, puis Cancel
-
-<div class="grid grid-cols-2 gap-4 items-start">
-
-<div>
-
-<img src="/demo/kind-card-approved.png" alt="Carte Self-healing sur kind après Approve" class="rounded shadow" />
-
-<div class="text-xs mt-2">
-
-**Approve** : `human-approval` repris par `system:serviceaccount:remediation:backstage`, puis `restart` et `verify` en `Succeeded`. Audit `remediation-decision`.
-
-</div>
-
-</div>
-
-<div>
-
-<img src="/demo/kind-card-cancelled.png" alt="Carte Self-healing sur kind après Cancel" class="rounded shadow" />
-
-<div class="text-xs mt-2">
-
-**Cancel** (alerte synthétique) : workflow arrêté (`Failed`), `orders` intact.
-
-</div>
-
-</div>
-
-</div>
-
----
-
-# Sur kind, mode `llm` : le modèle garde la preuve
-
-<div class="grid grid-cols-2 gap-4 items-start">
-
-<img src="/demo/kind-llm-card-pending.png" alt="Carte Self-healing en mode llm, en attente d'approbation" class="rounded shadow max-h-90 mx-auto" />
-
-<img src="/demo/kind-llm-card-approved.png" alt="Carte Self-healing en mode llm, après Approve" class="rounded shadow max-h-90 mx-auto" />
-
-</div>
-
-<div class="text-xs mt-2">
-
-Haiku lit 58,3 puis 117,6 MiB pour 128 MiB et choisit `diagnose-and-restart` : diagnostic d'abord,
-puis Approve dans la carte. Alerte à 89 s, workflow suspendu à 99 s (2 s de Bedrock, puis le
-diagnostic), `orders` remplacé à 160 s. Un autre passage peut choisir autrement.
-
-</div>
 
 ---
 
@@ -338,7 +256,7 @@ la fuite est de 512 KiB/s et l'alerte se déclenche à 60 % de 128Mi pendant 1 m
 
 <!--
 ~4 à 5 min. Lancer task ate:run environ 3 min avant cette slide, ou ALERT=synthetic task ate:run pour une alerte immédiate.
-Plan B si la démo échoue : revenir aux deux slides « Sur kind » (captures de la répétition).
+Plan B si la démo échoue : aller aux slides d'annexe « Sur kind » (captures de la répétition).
 -->
 
 ---
@@ -373,7 +291,149 @@ Dépôt : `github.com/alithya-oss/agent-substrate-demo`
 
 ---
 
-# Explorer l'architecture
+```yaml
+layout: center
+```
+
+# Questions ?
+
+---
+
+# Annexe : Le lab : un hôte Docker, un cluster kind
+
+<C4View id="lab-architecture" height="470px" />
+
+<!--
+~1 min. Diagramme dense : le montrer en plein écran (zoom à la molette). Un seul hôte, un cluster `agent-substrate-demo`, huit namespaces ; suivre le flux d'un incident. Bedrock (en bas) : clé du fichier `bedrock.env` hors dépôt, Secret `bedrock-credentials`, `envFrom` dans `alert-receiver`.
+-->
+
+---
+
+# Annexe : Livrer l'agent dans le cluster
+
+<C4View id="agent-delivery-pipeline" height="300px" />
+
+<div class="text-sm">
+
+- **Avant** : Prek (ShellCheck, Hadolint, yamllint, gitleaks, markdownlint), puis le workflow GitHub Actions `agent` : lint, tests unitaires, e2e sur kind.
+- **`task agent:up`** : build local, `kind load` sur chaque nœud, `kubectl apply -k`, configuration, `rollout restart`.
+- **`task agent:test`** : alerte synthétique, vérification de la ConfigMap de raisonnement et du workflow.
+- Pas de registre pour l'agent : l'image `alert-receiver-agent:dev` est chargée directement.
+
+</div>
+
+<!--
+~1 min. Contraste avec l'image Backstage, publiée sur GHCR.
+-->
+
+---
+
+# Annexe : Deux modes de décision
+
+<div class="text-sm">
+
+| | `policy` (défaut) | `llm` |
+| --- | --- | --- |
+| Qui décide | Table fixe : `ServiceMemoryLeak` → `rolling-restart` | Amazon Bedrock, Claude Haiku, région `ca-central-1` |
+| Faits fournis | Alerte, catalogue | Alerte, catalogue, tendance mémoire Prometheus |
+| Choix possibles | `rolling-restart` | `rolling-restart`, `collect-diagnostics`, `diagnose-and-restart`, ou escalade |
+| Niveau d'approbation | Fixé par l'agent | Fixé par l'agent : le modèle ne peut pas le changer |
+| Sur scène | Déterministe | Varie d'un passage à l'autre |
+
+</div>
+
+<div class="mt-3 text-sm">
+
+En mode `llm`, toute erreur, tout délai (20 s) ou toute réponse hors liste retombe sur `policy`,
+et le raisonnement le dit. **`policy` reste le mode sûr pour la scène.** Le profil `ca.` garde
+les données au Canada. Appel Converse en HTTPS avec un outil forcé `decide_remediation` : le modèle renvoie un choix, il n'exécute rien.
+
+</div>
+
+<!--
+Nouveau template pré-approuvé diagnose-and-restart : diagnostic (pods, logs, événements), puis
+human-approval, puis redémarrage et vérification, dans l'ordre du runbook.
+-->
+
+---
+
+# Annexe : Sur kind, mode `llm` : le modèle garde la preuve
+
+<div class="grid grid-cols-2 gap-4 items-start">
+
+<img src="/demo/kind-llm-card-pending.png" alt="Carte Self-healing en mode llm, en attente d'approbation" class="rounded shadow max-h-90 mx-auto" />
+
+<img src="/demo/kind-llm-card-approved.png" alt="Carte Self-healing en mode llm, après Approve" class="rounded shadow max-h-90 mx-auto" />
+
+</div>
+
+<div class="text-xs mt-2">
+
+Haiku lit 58,3 puis 117,6 MiB pour 128 MiB et choisit `diagnose-and-restart` : diagnostic d'abord,
+puis Approve dans la carte. Alerte à 89 s, workflow suspendu à 99 s (2 s de Bedrock, puis le
+diagnostic), `orders` remplacé à 160 s. Un autre passage peut choisir autrement.
+
+</div>
+
+---
+
+# Annexe : Sur kind : la carte attend un humain
+
+<div class="flex gap-6 items-start">
+
+<img src="/demo/kind-card-pending.png" alt="Carte Self-healing sur kind, en attente d'approbation" class="w-150 rounded shadow" />
+
+<div class="text-sm">
+
+- Alerte **réelle** `ServiceMemoryLeak` sur `orders`.
+- Raisonnement de l'agent, avec `Catalog (backstage)` : il a lu le vrai catalogue.
+- `rolling-restart` suspendu sur `human-approval`.
+
+</div>
+
+</div>
+
+<div class="mt-3 text-xs opacity-70">
+
+Capture prise sur le cluster kind de la répétition (`task ate:run`, 30/11).
+
+</div>
+
+---
+
+# Annexe : Sur kind : Approve, puis Cancel
+
+<div class="grid grid-cols-2 gap-4 items-start">
+
+<div>
+
+<img src="/demo/kind-card-approved.png" alt="Carte Self-healing sur kind après Approve" class="rounded shadow" />
+
+<div class="text-xs mt-2">
+
+**Approve** : `human-approval` repris par `system:serviceaccount:remediation:backstage`, puis `restart` et `verify` en `Succeeded`. Audit `remediation-decision`.
+
+</div>
+
+</div>
+
+<div>
+
+<img src="/demo/kind-card-cancelled.png" alt="Carte Self-healing sur kind après Cancel" class="rounded shadow" />
+
+<div class="text-xs mt-2">
+
+**Cancel** (alerte synthétique) : workflow arrêté (`Failed`), `orders` intact.
+
+</div>
+
+</div>
+
+</div>
+
+---
+
+# Annexe : Explorer l'architecture
 
 <iframe
   src="./viewer/index.html"
@@ -392,11 +452,3 @@ Cliquer hors du cadre pour reprendre la navigation des slides au clavier.
 <!--
 Pour les questions : ouvrir la vue demandée dans le visualiseur.
 -->
-
----
-
-```yaml
-layout: center
-```
-
-# Questions ?
