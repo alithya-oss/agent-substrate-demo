@@ -26,8 +26,10 @@ jobs:
       - name: Validate rendered values (helm template)
         run: |
           set -euo pipefail
-          helm repo add argo https://argoproj.github.io/argo-helm
-          helm template argo-workflows argo/argo-workflows -f platform/config/argo-workflows.values.yaml >/dev/null
+          # OCI chart: the GitHub release download of the classic repo fails intermittently
+          # with "618 jwt:expired".
+          helm template argo-workflows oci://ghcr.io/argoproj/argo-helm/argo-workflows \
+            -f platform/config/argo-workflows.values.yaml >/dev/null
 
   # kube-prometheus + Argo Workflows run on a plain kind cluster in CI.
   # Agent Substrate (builds Go images) and Backstage are validated by the nightly/manual job.
