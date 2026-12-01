@@ -13,6 +13,10 @@
 #                  the leak starts), synthetic posts an Alertmanager payload (default: real)
 #   DECISION       approve | cancel (default: approve)
 #   AGENT_MODE     policy | llm (Amazon Bedrock, see workspaces/agent/README.md), read by "up" (default: policy)
+#   AGENT_RUNTIME  deployment | actor. actor runs the agent as a suspended Agent Substrate actor (sandbox
+#                  class gvisor) woken by the alert through alert-relay and atenet-router; "up" needs the
+#                  router allowlist and the credential grant of workspaces/agent/README.md, "run" suspends the
+#                  actor first and prints its state before and after the alert (default: deployment)
 #   APPROVE_VIA    card | api. card clicks the button of the Backstage card in headless
 #                  Chromium (Playwright container) and saves screenshots to OUT;
 #                  api calls the Argo API like the card backend does (default: card)
@@ -35,7 +39,8 @@ WAIT_FOR_LEAK="${WAIT_FOR_LEAK:-false}"
 LEAK_MIN_MIB="${LEAK_MIN_MIB:-80}"
 OUT="${OUT:-$HERE/out}"
 PLAYWRIGHT_IMAGE="${PLAYWRIGHT_IMAGE:-mcr.microsoft.com/playwright:v1.65.1-noble}"
-export CLUSTER_NAME STACK
+AGENT_RUNTIME="${AGENT_RUNTIME:-deployment}"
+export CLUSTER_NAME STACK AGENT_RUNTIME
 K=(kubectl --context "kind-$CLUSTER_NAME")
 START="$(date +%s)"
 cleanup_pids=()
@@ -94,6 +99,14 @@ cmd_up() {
   fi
 }
 
+# Actor mode helpers: kubectl-ate comes from `go install` of the substrate checkout.
+ate() { PATH="$PATH:$(go env GOPATH 2>/dev/null || echo "$HOME/go")/bin" kubectl-ate --context "kind-$CLUSTER_NAME" "$@" 2> >(grep -v '^Warning: no --token-file' >&2); }
+actor_state() { ate get actor alert-receiver -a agent-demo | awk '$2 == "alert-receiver" {print $4}'; }
+actor_suspended() { [[ "$(actor_state)" == *SUSPENDED* ]]; }
+suspend_actor() {
+  actor_suspended || ate suspend actor alert-receiver -a agent-demo >/dev/null
+  wait_for "the actor to be suspended" 60 actor_suspended
+}
 # Click the card button in headless Chromium, through a port-forward to Backstage.
 decide_with_card() {
   local port=17007
@@ -209,6 +222,10 @@ cmd_run() {
   # Workflows that existed before this run must not be mistaken for the new one.
   baseline_wf="$(latest_workflow)"
   say "orders pod before: $before_pod"
+  if [[ "$AGENT_RUNTIME" == "actor" ]]; then
+    suspend_actor
+    say "agent actor before the alert: $(actor_state)"
+  fi
 
   if [[ "$ALERT" == "synthetic" && "$WAIT_FOR_LEAK" == "true" ]]; then
     say "waiting for a memory trend on orders (2 min of samples, >= $LEAK_MIN_MIB MiB)"
@@ -236,6 +253,7 @@ cmd_run() {
   inc="$("${K[@]}" -n remediation get "$wf" -o jsonpath='{.metadata.labels.agent-substrate\.io/incident}')"
   # The agent writes the action step right after submitting the workflow.
   wait_for "the reasoning action step" 60 reasoning_has_action "$inc"
+  [[ "$AGENT_RUNTIME" != "actor" ]] || say "agent actor after the alert: $(actor_state)"
   template="$("${K[@]}" -n remediation get "$wf" -o jsonpath='{.spec.workflowTemplateRef.name}')"
 
   if [[ "$(workflow_approval "$wf")" != "required" ]]; then
@@ -306,6 +324,10 @@ cmd_reset() {
     "${K[@]}" -n shop rollout restart deployment/orders
     "${K[@]}" -n shop rollout status deployment/orders --timeout=120s
     say "orders pod: $(orders_pod). ServiceMemoryLeak fires in about 2 to 3.5 min."
+  fi
+  if [[ "$AGENT_RUNTIME" == "actor" ]]; then
+    suspend_actor
+    say "agent actor left suspended"
   fi
   say "OK: clean state. Next: task ate:run (or ALERT=synthetic task ate:run)"
 }
