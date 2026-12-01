@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Actor mode of up.sh (AGENT_RUNTIME=actor): run the agent as an Agent Substrate actor (sandbox
+# class gvisor), suspended until Alertmanager wakes it through alert-relay and atenet-router.
+# Called by up.sh after the image is built and the shared objects (namespace, ServiceAccount,
+# Secrets, ConfigMaps) are applied. Prerequisites that need an admin decision are checked, not applied:
+#   - router allowlist: SUBSTRATE_EXTRA_INGRESS_SPIFFE_IDS=spiffe://cluster.local/ns/agent-demo/sa/alert-relay
+#   - credential grant: atespace agent-demo may read Secrets of namespace agent-demo
+set -euo pipefail
+# shellcheck source=lib.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+need docker; need kubectl; need sed
+ate_path
+K=(kubectl --context "kind-$CLUSTER_NAME")
+mode="${AGENT_MODE:-policy}"
+relay_id=spiffe://cluster.local/ns/agent-demo/sa/alert-relay
+[[ -n "${CATALOG_URL:-}" && -n "${CATALOG_TOKEN:-}" ]] \
+  || { echo "actor mode needs CATALOG_URL and CATALOG_TOKEN (the actor has no catalog file)" >&2; exit 1; }
+"${K[@]}" -n ate-system get deploy atenet-router -o jsonpath='{.spec.template.spec.containers[0].args}' | grep -q "$relay_id" \
+  || { echo "router does not allow $relay_id. Fix: SUBSTRATE_EXTRA_INGRESS_SPIFFE_IDS=$relay_id SUBSTRATE_SANDBOX_CLASSES=gvisor workspaces/platform/scripts/install-substrate.sh" >&2; exit 1; }
+"${K[@]}" -n ate-system get cm k8s-credential-provider-namespace-policy -o jsonpath='{.data.namespace-policy\.yaml}' \
+  | grep -q 'atespace: agent-demo' \
+  || { echo "atespace agent-demo may not read Secrets: add {atespace: agent-demo, allowedNamespaces: [agent-demo]} to ate-system/k8s-credential-provider-namespace-policy, then kubectl -n ate-system rollout restart deployment/k8s-credential-provider" >&2; exit 1; }
+render=(sed)
+if [[ "$mode" == llm ]]; then
+  env_file="${BEDROCK_ENV_FILE:-$HOME/.config/agent-substrate-demo/bedrock.env}"
+  # Only the two non-secret keys are read, by name. The token line is never read here.
+  region="$(sed -n 's/^AWS_REGION=//p' "$env_file" | head -1)"
+  model="$(sed -n 's/^BEDROCK_MODEL_ID=//p' "$env_file" | head -1)"
+  render+=(-e "s|@AWS_REGION@|$region|g" -e "s|@BEDROCK_MODEL_ID@|$model|g")
+else
+  render+=(-e '/# llm-only$/d')
+fi
+render+=(-e "s|@AGENT_MODE@|$mode|g")
+
+log "push the image to $REGISTRY"
+docker tag "$IMAGE" "$REGISTRY/$IMAGE"
+docker push -q "$REGISTRY/$IMAGE" >/dev/null
+digest="$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$REGISTRY/$IMAGE" | grep "^$REGISTRY/" | head -1)"
+[[ -n "$digest" ]] || { echo "no registry digest for $REGISTRY/$IMAGE" >&2; exit 1; }
+
+log "apply relay, kube proxy and worker pool"
+"${K[@]}" apply -k "$ROOT/k8s/actor" >/dev/null
+"${K[@]}" -n agent-demo delete deployment/alert-receiver --ignore-not-found >/dev/null
+worker_image="$("${K[@]}" get workerpool -A -o jsonpath='{.items[?(@.spec.sandboxClasses[0].name=="gvisor")].spec.workerImage}' | awk '{print $1}')"
+[[ -n "$worker_image" ]] || { echo "no gvisor WorkerPool found to copy the worker image from" >&2; exit 1; }
+sed "s|@WORKER_IMAGE@|$worker_image|" "$ROOT/k8s/actor/workerpool.yaml.tmpl" | "${K[@]}" apply -f - >/dev/null
+for _ in $(seq 1 60); do
+  [[ "$("${K[@]}" -n agent-actors get workerpool agent -o jsonpath='{.status.readyReplicas}')" == 1 ]] && break
+  sleep 3
+done
+[[ "$("${K[@]}" -n agent-actors get workerpool agent -o jsonpath='{.status.readyReplicas}')" == 1 ]] \
+  || { echo "worker pool agent is not ready" >&2; exit 1; }
+"${K[@]}" -n agent-demo rollout status deployment/alert-relay deployment/agent-kube-proxy --timeout=120s
+
+log "create atespace, template and actor (gvisor)"
+ate create atespace "$ATESPACE" >/dev/null 2>&1 || true
+ate delete actor "$ACTOR_NAME" -a "$ATESPACE" >/dev/null 2>&1 || true
+ate delete actor-template "$ACTOR_NAME" -a "$ATESPACE" >/dev/null 2>&1 || true
+"${render[@]}" -e "s|@IMAGE_DIGEST@|$digest|g" "$ROOT/k8s/actor/actor-template.yaml.tmpl" \
+  | ate create actor-template -f - >/dev/null
+for _ in $(seq 1 60); do
+  out="$(ate get actor-template "$ACTOR_NAME" -a "$ATESPACE" -o json)"
+  grep -q '"goldenTag"' <<<"$out" && break
+  grep -q '"error"' <<<"$out" && { echo "golden snapshot failed: $out" >&2; exit 1; }
+  sleep 3
+done
+grep -q '"goldenTag"' <<<"$out" || { echo "golden snapshot not ready" >&2; exit 1; }
+ate create actor "$ACTOR_NAME" -a "$ATESPACE" --template "$ACTOR_NAME" >/dev/null
+"${render[@]}" "$ROOT/k8s/actor/egress-policy.yaml.tmpl" | ate create egress-policy "$ACTOR_NAME" -a "$ATESPACE" -f - >/dev/null
+log "actor $ATESPACE/$ACTOR_NAME ready (suspended until the first alert)"
+ate get actor "$ACTOR_NAME" -a "$ATESPACE"

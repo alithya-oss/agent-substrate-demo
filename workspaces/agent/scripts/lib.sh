@@ -24,3 +24,29 @@ load_image() {
     docker save "$image" | docker exec -i "$node" ctr --namespace=k8s.io images import --all-platforms -
   done
 }
+# Actor mode (AGENT_RUNTIME=actor): helpers shared by up.sh, up-actor.sh, down.sh and test.sh.
+ATESPACE="${ATESPACE:-agent-demo}"
+ACTOR_NAME="${ACTOR_NAME:-alert-receiver}"
+REGISTRY="${REGISTRY:-localhost:5001}"
+# kubectl-ate is installed by `go install` of the substrate checkout.
+ate_path() {
+  PATH="$PATH:$(go env GOPATH 2>/dev/null || echo "$HOME/go")/bin"
+  export PATH
+  need kubectl-ate
+}
+ate() { kubectl-ate --context "kind-$CLUSTER_NAME" "$@" 2> >(grep -v '^Warning: no --token-file' >&2); }
+runtime() {
+  local rt="${AGENT_RUNTIME:-deployment}"
+  case "$rt" in deployment | actor) echo "$rt" ;; *) echo "AGENT_RUNTIME must be deployment or actor, got $rt" >&2; return 1 ;; esac
+}
+# Remove everything actor mode created (the shared agent-demo objects stay).
+actor_cleanup() {
+  if command -v kubectl-ate >/dev/null 2>&1; then
+    ate delete actor "$ACTOR_NAME" -a "$ATESPACE" >/dev/null 2>&1 || true
+    ate delete actor-template "$ACTOR_NAME" -a "$ATESPACE" >/dev/null 2>&1 || true
+    ate delete atespace "$ATESPACE" >/dev/null 2>&1 || true
+  fi
+  kubectl -n agent-demo delete deployment/alert-relay deployment/agent-kube-proxy service/agent-kube-proxy \
+    networkpolicy/allow-egress-gateway serviceaccount/alert-relay --ignore-not-found >/dev/null
+  kubectl delete namespace agent-actors --ignore-not-found >/dev/null
+}
