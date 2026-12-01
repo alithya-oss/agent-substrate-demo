@@ -273,14 +273,20 @@ Plan B si la démo échoue : aller aux slides d'annexe « Sur kind » (captures 
 
 | Partie | Statut |
 | --- | --- |
-| Règle Prometheus, route Alertmanager, webhook | Réel |
-| Soumission du workflow, suspension sur `human-approval` | Réel |
-| Approve / Cancel depuis la carte Backstage, audit | Réel |
-| Lecture du catalogue Backstage | Réel (jeton statique restreint à `catalog.entity.read`) |
-| Raisonnement dans une ConfigMap | Réel |
-| Diagnostic et stratégie, mode `policy` (défaut) | **Simulés** (table de politique fixe) |
-| Diagnostic et stratégie, mode `llm` | Réels (Bedrock), validés contre la liste autorisée, **non déterministes** |
-| Agent comme acteur de l'Agent Substrate | **Pas encore fait** (Deployment ordinaire) |
+| Règle Prometheus, route Alertmanager, webhook | 🟢 Réel |
+| Soumission du workflow, suspension sur `human-approval` | 🟢 Réel |
+| Approve / Cancel depuis la carte Backstage, audit | 🟢 Réel |
+| Lecture du catalogue Backstage | 🟢 Réel (jeton statique restreint à `catalog.entity.read`) |
+| Raisonnement dans une ConfigMap | 🟢 Réel |
+| Diagnostic et stratégie, mode `policy` (défaut) | 🟠 Simulé (table de politique fixe) |
+| Diagnostic et stratégie, mode `llm` | 🟢 Réel (Bedrock), validé contre la liste autorisée, **non déterministe** |
+| Agent comme acteur de l'Agent Substrate | ⚪ Pas encore fait (Deployment ordinaire) |
+
+</div>
+
+<div class="text-xs mt-2 opacity-80">
+
+**Pourquoi un Deployment ?** Choix de périmètre, pas une limite du substrate. Alertmanager ne peut pas appeler un acteur directement : le routeur `atenet-router` exige un certificat client mTLS et l'en-tête `ate-target-actor: <atespace>/<acteur>`. La doc recommande un proxy inverse qui s'authentifie auprès du routeur et fixe cet en-tête. Le routeur réveille ensuite l'acteur suspendu. Passer à un acteur demande donc un proxy, un modèle d'acteur et des règles de sortie vers Argo, Kubernetes, Backstage et Bedrock. Cela reste à faire.
 
 </div>
 
