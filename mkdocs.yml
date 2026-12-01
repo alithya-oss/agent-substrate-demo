@@ -16,3 +16,5 @@ nav:
       - Backstage components: architecture/backstage-components.md
       - Argo Workflows components: architecture/argo-components.md
       - Workloads: architecture/workloads.md
+  - Guides:
+      - Configure the LLM with Amazon Bedrock: guides/bedrock-llm.md

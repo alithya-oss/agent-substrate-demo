@@ -11,6 +11,7 @@ Local kind demo: self-healing infrastructure with Agent Substrate, Argo Workflow
 | `.task/ate/` | Commands of the whole Agent Substrate demo (`task ate:*`): build everything on one kind cluster, play the scenario, tear down. |
 | `.task/aws/` | AWS resources of the LLM mode (`task aws:*`). |
 | `docs/architecture/c4/` | LikeC4 model, rendered in TechDocs (`docs/architecture/*.md`). |
+| `docs/guides/` | Guides, for example [configure the agent LLM with Amazon Bedrock](docs/guides/bedrock-llm.md). |
 | `docs/decks/` | Slidev decks. |
 
 ## Tasks

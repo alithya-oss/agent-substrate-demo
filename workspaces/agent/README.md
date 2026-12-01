@@ -60,7 +60,8 @@ without an AWS SDK.
 
 Demo setup: model `ca.anthropic.claude-haiku-5-5` in `ca-central-1` (the `ca.` inference profile keeps data
 in Canada), IAM user `agent-substrate-demo-bedrock` limited to that model, 7-day key. A call costs about
-1,300 input and 300 output tokens.
+1,300 input and 300 output tokens. Full guide (AWS prerequisites, credentials, troubleshooting):
+[`docs/guides/bedrock-llm.md`](../../docs/guides/bedrock-llm.md).
 
 ## Real and simulated
 
