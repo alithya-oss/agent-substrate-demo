@@ -44,6 +44,20 @@ The full LikeC4 viewer (`likec4 build` of the same model) is generated into
 first, and shown in an `<iframe src="./viewer/index.html">`. Keys and wheel
 events stay in the frame: click outside it to drive the slides again.
 
+## Publication on GitHub Pages
+
+The workflow `.github/workflows/decks-pages.yml` builds `self-healing` with
+`--base /<repository name>/` and deploys it with the official Pages actions
+(`upload-pages-artifact`, `deploy-pages`). It runs on a push to `main` that
+changes `docs/decks/**`, `docs/architecture/c4/**` or the workflow, and on
+`workflow_dispatch`.
+
+Expected URL: <https://alithya-oss.github.io/agent-substrate-demo/>
+
+Settings > Pages > Source must be **GitHub Actions** (repository setting,
+done once by an administrator). The `decks` workflow keeps checking the deck on
+pull requests; this one only publishes.
+
 ## Add a deck
 
 Create `<name>/slides.md` with `addons: [slidev-addon-likec4-demo]` in its
