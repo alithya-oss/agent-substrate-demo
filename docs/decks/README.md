@@ -19,14 +19,18 @@ npm run check    # renders every slide of the build, fails if a LikeC4 view is n
 npm run export   # PDF (needs playwright-chromium)
 ```
 
-`npm run check` needs Chromium: `npx playwright install --with-deps chromium`.
+`npm run check` also zooms and pans each view and fails if the view does not
+move or the slide changes (`ZOOM_SLIDE` sets the slide whose before / after
+screenshots are kept). It needs Chromium: `npx playwright install --with-deps chromium`.
 It writes one screenshot per slide to `self-healing/check/`.
 
 ## LikeC4 views
 
 `shared/` loads the LikeC4 model of `docs/architecture/c4` (the same one as
-TechDocs) through the LikeC4 Vite plugin, and registers the views as the web
-component `<likec4-demo-view>`. In a slide:
+TechDocs) through the LikeC4 Vite plugin. `<C4View>` renders the React view of
+the plugin with pan and zoom: mouse wheel, pinch or double click zooms, drag
+pans. The events stop at the view, so they never change the slide. Leave and
+come back to the slide to fit the view again. In a slide:
 
 ```md
 <C4View id="self-healing-flow" height="420px" />
