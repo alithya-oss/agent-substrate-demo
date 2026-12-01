@@ -20,3 +20,10 @@ only when `AGENT_MODE=llm`. The default mode is `policy`.
 The model only returns a choice. It runs nothing: Argo Workflows executes the
 pre-approved template, and a human approves the critical steps. Full guide:
 [Configure the agent LLM with Amazon Bedrock](../guides/bedrock-llm.md).
+
+## Agent Substrate and the agent
+
+Agent Substrate (`ate-system`) and the remediation agent are two separate
+containers with no link between them. The agent is a plain Deployment
+(`alert-receiver` in `agent-demo`), not an actor on the substrate, and it never
+calls it. See [Agent Substrate in kind](substrate-in-kind.md).

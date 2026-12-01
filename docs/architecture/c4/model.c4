@@ -14,17 +14,20 @@ model {
     }
 
     substrate = container 'Agent Substrate' {
-      description 'Agent Substrate (v1.0.1) installed on the kind cluster. The remediation agent that receives alerts, reasons and submits a workflow is a plain Deployment next to it, not an actor on the substrate yet.'
+      description 'Agent Substrate (v1.0.1) installed on the kind cluster in ate-system. The demo does not run the remediation agent on it: the agent is a plain Deployment (see Remediation agent).'
       technology 'Agent Substrate'
       style { icon bootstrap:cpu }
-      component agent 'Remediation agent' {
-        description 'Diagnoses the alert and chooses a remediation strategy. Decides with Amazon Bedrock (AGENT_MODE=llm) or with the policy table (default and fallback).'
-        style { icon bootstrap:robot }
-      }
-      component policyTable 'Policy table' {
-        description 'Fixed table: ServiceMemoryLeak gives rolling-restart. Decides in policy mode and when the LLM call fails, times out (20 s) or answers outside the allow-list.'
-        style { icon bootstrap:clipboard-data }
-      }
+    }
+
+    agent = container 'Remediation agent' {
+      description 'Deployment alert-receiver in namespace agent-demo (route POST /alert). Receives the alert, reads the catalog, decides with Amazon Bedrock (AGENT_MODE=llm) or with the policy table (default and fallback), and submits a pre-approved workflow. Not an actor on Agent Substrate.'
+      technology 'Python, Deployment'
+      style { icon bootstrap:robot }
+    }
+
+    component policyTable 'Policy table' {
+      description 'Fixed table of the agent: ServiceMemoryLeak gives rolling-restart. Decides in policy mode and when the LLM call fails, times out (20 s) or answers outside the allow-list.'
+      style { icon bootstrap:clipboard-data }
     }
 
     backstage = container 'Backstage' {
@@ -99,26 +102,26 @@ model {
 
   // Container level
   demo.monitoring -> demo.workloads 'Scrapes metrics'
-  demo.monitoring -> demo.substrate 'Sends alert (webhook)' {
+  demo.monitoring -> demo.agent 'Sends alert (webhook)' {
     technology 'Alertmanager webhook'
   }
-  demo.substrate -> demo.backstage 'Queries owner, dependencies, logs, runbooks'
-  demo.substrate -> demo.argo 'Submits pre-approved workflow'
+  demo.agent -> demo.backstage 'Queries owner, dependencies, logs, runbooks'
+  demo.agent -> demo.argo 'Submits pre-approved workflow'
   demo.backstage -> demo.argo 'Reads workflow status (DAG)'
   demo.argo -> kubeApi 'Executes remediation steps'
   kubeApi -> demo.workloads 'Applies change'
 
   // Boundary with the LLM (llm mode only)
-  demo.substrate.agent -> bedrock 'Converse call, forced tool decide_remediation (AGENT_MODE=llm)' {
+  demo.agent -> bedrock 'Converse call, forced tool decide_remediation (AGENT_MODE=llm)' {
     technology 'HTTPS, API key from Secret agent-demo/bedrock-credentials, ca-central-1'
   }
-  demo.substrate.agent -> demo.substrate.policyTable 'Decides in policy mode, or falls back on any LLM error'
+  demo.agent -> demo.policyTable 'Decides in policy mode, or falls back on any LLM error'
 
   // Component level
-  demo.substrate.agent -> demo.backstage.catalog 'Queries service metadata'
-  demo.substrate.agent -> demo.argo.templates 'Submits Workflow'
+  demo.agent -> demo.backstage.catalog 'Queries service metadata'
+  demo.agent -> demo.argo.templates 'Submits Workflow'
   demo.backstage.card -> demo.argo.approval 'Approve / Cancel'
-  demo.backstage.card -> demo.substrate.agent 'Reads reasoning'
+  demo.backstage.card -> demo.agent 'Reads reasoning'
   demo.backstage.card -> demo.argo 'Reads DAG status'
   demo.argo.templates -> demo.argo.approval 'Critical actions pause here'
 }

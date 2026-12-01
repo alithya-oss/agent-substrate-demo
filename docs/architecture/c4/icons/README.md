@@ -46,7 +46,7 @@ with LikeC4:
 | --- | --- |
 | Self-healing platform (`demo`) | `bootstrap:diagram-3` |
 | Agent Substrate (`demo.substrate`) | `bootstrap:cpu` |
-| Remediation agent (`demo.substrate.agent`) | `bootstrap:robot` |
+| Remediation agent (`demo.agent`) | `bootstrap:robot` |
 | Demo microservices (`demo.workloads`) | `bootstrap:box-seam` |
 | `catalog`, `payments`, `orders` (kind `microservice`) | `bootstrap:box-seam` |
 
