@@ -15,7 +15,7 @@ namespaces of the cluster and the flows of one incident.
 | Task | Entry point (`Taskfile.yml`). `task ate:up`, `ate:run` and `ate:down` run the whole demo. The `platform:`, `services:`, `agent:`, `backstage:` and `aws:` namespaces run one workspace each. |
 | Docker and kind CLI | Build the images of `containers/` and load them into every node (`kind load docker-image`, with a `ctr import` fallback when the kind CLI is older than the one that created the cluster). |
 | Playwright container | Used by `task ate:run`: headless Chromium opens the Backstage card of `orders`, clicks **Approve** or **Cancel** and saves `card-pending.png` and `card-after.png`. |
-| `bedrock.env` | `~/.config/agent-substrate-demo/bedrock.env` (mode 600, outside the repository). Only used by the `llm` mode of the agent. |
+| `bedrock.env` | `~/.config/agent-substrate-demo/bedrock.env` (mode 600, outside the repository). `task agent:up` turns it into Secret `agent-demo/bedrock-credentials`. Only used by the `llm` mode of the agent. |
 
 The MetalLB LoadBalancer addresses and the NodePorts of the cluster are
 reachable from this host only.
@@ -31,7 +31,7 @@ reachable from this host only.
 | `remediation` | The three pre-approved WorkflowTemplates, one Workflow per incident, the `incident-<id>-reasoning` ConfigMaps, ServiceAccounts `backstage`, `remediator` and the RBAC of `agent` | `install-argo.sh` and `manifests/remediation` |
 | `backstage` | Backstage (official Helm chart, demo image of `workspaces/backstage`, port 7007, NodePort 32007) | `install-backstage.sh` |
 | `shop` | `catalog`, `payments` and `orders` (leaks memory on purpose, 128Mi limit), a PodMonitor and the PrometheusRule `ServiceMemoryLeak` | `workspaces/services` |
-| `agent-demo` | The agent (`alert-receiver`), Pod Security `restricted` | `workspaces/agent` |
+| `agent-demo` | The agent (`alert-receiver`), Secret `bedrock-credentials` (`llm` mode only), Pod Security `restricted` | `workspaces/agent` |
 
 `STACK` selects the components of the platform (default
 `substrate metallb monitoring argo backstage`), so each workspace can be
@@ -50,8 +50,10 @@ installed and tested on its own. Without MetalLB the Services stay
    runbook). Without `CATALOG_URL` it reads `catalog-info.yaml` from a
    ConfigMap.
 4. It decides, writes its reasoning to a ConfigMap in `remediation` and submits
-   a pre-approved WorkflowTemplate. In `llm` mode the decision is a call to
-   Amazon Bedrock, validated against the allow-list of templates.
+   a pre-approved WorkflowTemplate. In `llm` mode the decision is a Converse
+   call to Amazon Bedrock (outside the cluster, `ca-central-1`, forced tool
+   `decide_remediation`, 20 s timeout), validated against the allow-list of
+   templates. On any error the policy table decides.
 5. Argo Workflows runs the steps with the `remediator` ServiceAccount, which
    can only patch Deployments and read pods, logs and events in `shop`.
 6. Backstage reads the reasoning and the workflow DAG. **Approve** resumes the

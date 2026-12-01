@@ -18,8 +18,12 @@ model {
       technology 'Agent Substrate'
       style { icon bootstrap:cpu }
       component agent 'Remediation agent' {
-        description 'Diagnoses the alert and chooses a remediation strategy.'
+        description 'Diagnoses the alert and chooses a remediation strategy. Decides with Amazon Bedrock (AGENT_MODE=llm) or with the policy table (default and fallback).'
         style { icon bootstrap:robot }
+      }
+      component policyTable 'Policy table' {
+        description 'Fixed table: ServiceMemoryLeak gives rolling-restart. Decides in policy mode and when the LLM call fails, times out (20 s) or answers outside the allow-list.'
+        style { icon bootstrap:clipboard-data }
       }
     }
 
@@ -80,6 +84,15 @@ model {
     style { icon ./icons/kubernetes-icon-color.svg }
   }
 
+  bedrock = external 'Amazon Bedrock' {
+    description '''
+      The LLM of the llm mode, outside the cluster. Region ca-central-1, inference profile
+      ca.anthropic.claude-haiku-5-5 (requests stay in Canada). Called only when AGENT_MODE=llm.
+    '''
+    technology 'Converse API'
+    style { icon ./icons/amazon-bedrock-64.svg }
+  }
+
   // Context level
   sre -> demo.backstage 'Views agent reasoning, approves or cancels'
   demo -> kubeApi 'Remediates workloads'
@@ -94,6 +107,12 @@ model {
   demo.backstage -> demo.argo 'Reads workflow status (DAG)'
   demo.argo -> kubeApi 'Executes remediation steps'
   kubeApi -> demo.workloads 'Applies change'
+
+  // Boundary with the LLM (llm mode only)
+  demo.substrate.agent -> bedrock 'Converse call, forced tool decide_remediation (AGENT_MODE=llm)' {
+    technology 'HTTPS, API key from Secret agent-demo/bedrock-credentials, ca-central-1'
+  }
+  demo.substrate.agent -> demo.substrate.policyTable 'Decides in policy mode, or falls back on any LLM error'
 
   // Component level
   demo.substrate.agent -> demo.backstage.catalog 'Queries service metadata'

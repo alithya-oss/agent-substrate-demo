@@ -1,11 +1,6 @@
 // Detailed model of the lab: what runs on the Docker host and in the kind cluster,
 // taken from workspaces/*, .task/* and containers/*. Referenced by the views of views-detail.c4.
 model {
-  bedrock = external 'Amazon Bedrock' {
-    description 'Converse API, called by the agent only in llm mode (forced tool call decide_remediation).'
-    style { icon bootstrap:cloud }
-  }
-
   substrateRepo = external 'agent-substrate/substrate' {
     description 'Source of Agent Substrate, checked out at SUBSTRATE_REF (default v1.0.1) in ~/.cache/agent-substrate-demo/substrate.'
     style { icon bootstrap:github }
@@ -159,6 +154,11 @@ model {
         description 'Namespace of the agent, Pod Security restricted. A NetworkPolicy accepts traffic from the monitoring namespace only.'
         style { icon bootstrap:robot }
 
+        bedrockCredentials = datastore 'Secret bedrock-credentials' {
+          description 'AWS_REGION, BEDROCK_MODEL_ID and AWS_BEARER_TOKEN_BEDROCK (a Bedrock API key, valid 7 days). Created by up.sh in llm mode, deleted in policy mode. Loaded with envFrom.'
+          style { icon bootstrap:key }
+        }
+
         alertReceiver = workload 'alert-receiver' {
           #plain-deployment
           description 'The remediation agent: Deployment alert-receiver, route POST /alert, port 8080, image alert-receiver-agent:dev. A plain Deployment, not an actor on Agent Substrate.'
@@ -176,7 +176,8 @@ model {
   lab.host.task -> lab.cluster.ateSystem 'Smoke test: all Deployments Available'
   lab.host.docker -> lab.cluster 'kind load docker-image'
   lab.host.playwright -> lab.cluster.backstageNs.backstage 'Clicks Approve on the card'
-  lab.host.bedrockEnv -> lab.cluster.agentDemo 'Becomes Secret bedrock-credentials (llm mode)'
+  lab.host.bedrockEnv -> lab.cluster.agentDemo.bedrockCredentials 'task agent:up turns it into the Secret (llm mode)'
+  lab.cluster.agentDemo.bedrockCredentials -> lab.cluster.agentDemo.alertReceiver 'envFrom'
 
   lab.cluster.monitoring.prometheus -> lab.cluster.shop 'Scrapes /metrics (PodMonitor), evaluates ServiceMemoryLeak'
   lab.cluster.monitoring.prometheus -> lab.cluster.monitoring.alertmanager 'Fires ServiceMemoryLeak'
@@ -186,7 +187,7 @@ model {
   lab.cluster.agentDemo.alertReceiver -> lab.cluster.remediation.templates 'Reads WorkflowTemplates'
   lab.cluster.agentDemo.alertReceiver -> lab.cluster.remediation.workflows 'Submits the Workflow'
   lab.cluster.agentDemo.alertReceiver -> lab.cluster.remediation.reasoning 'Writes the reasoning'
-  lab.cluster.agentDemo.alertReceiver -> bedrock 'Converse API (llm mode only)'
+  lab.cluster.agentDemo.alertReceiver -> bedrock 'Converse API over HTTPS, bearer token, forced tool decide_remediation, 20 s timeout (AGENT_MODE=llm only)'
   lab.cluster.argo.controller -> lab.cluster.remediation.workflows 'Runs the steps'
   lab.cluster.remediation.workflows -> lab.cluster.shop 'restart and verify as remediator'
   lab.cluster.backstageNs.backstage -> lab.cluster.remediation.reasoning 'Reads the reasoning'

@@ -1,14 +1,14 @@
 views {
   view context {
     title 'Context'
-    include sre, demo, kubeApi
+    include sre, demo, kubeApi, bedrock
     autoLayout TopBottom
   }
 
   view containers of demo {
     title 'Containers'
     include *
-    include kubeApi, sre
+    include kubeApi, sre, bedrock
     autoLayout LeftRight
   }
 
@@ -39,6 +39,14 @@ views {
 
     demo.monitoring -> demo.substrate.agent 'ServiceMemoryLeak fires on orders'
     demo.substrate.agent -> demo.backstage.catalog 'Find owner, dependencies, logs, runbooks'
+    alt 'Decision' {
+      when 'AGENT_MODE=llm' {
+        demo.substrate.agent -> bedrock 'Converse call, forced tool decide_remediation (ca-central-1)'
+      }
+      else 'policy mode, or the LLM call failed' {
+        demo.substrate.agent -> demo.substrate.policyTable 'Fixed table decides'
+      }
+    }
     demo.substrate.agent -> demo.argo.templates 'Submit pre-approved workflow'
     demo.backstage.card -> demo.substrate.agent 'Show reasoning'
     demo.argo.templates -> demo.argo.approval 'Critical action: wait for approval'
