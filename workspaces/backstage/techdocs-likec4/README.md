@@ -64,10 +64,13 @@ zoom and pan. The Markdown only holds a placeholder:
 <div data-likec4-viewer="architecture/viewer/index.html" data-likec4-title="..."></div>
 ```
 
-`docs/architecture/build-viewer.sh` builds the viewer into
-`docs/architecture/viewer/` before the TechDocs build (CI:
-`containers/techdocs-build/build.sh`; Backstage image: at image build). It is
-not committed (`.gitignore`).
+The MkDocs hook `mkdocs_hooks/likec4_viewer.py` (`hooks:` in `mkdocs.yml`) runs
+`docs/architecture/build-viewer.sh` after each docs build and writes the viewer into
+`architecture/viewer/` of the site. It works the same in Backstage (docs fetched from
+GitHub), in CI (`containers/techdocs-build/build.sh`) and with `yarn start`. TechDocs
+removes unknown mkdocs.yml keys, so `hooks` must be allowed:
+`techdocs.generator.mkdocs.dangerouslyAllowAdditionalKeys: [hooks]` (instance-wide, trusted
+sources only), or `--dangerouslyAllowAdditionalKeys hooks` for `techdocs-cli`.
 
 The viewer cannot be framed by URL: TechDocs serves every HTML file of a docs
 site as `text/plain` (XSS mitigation in `@backstage/plugin-techdocs-node`), and

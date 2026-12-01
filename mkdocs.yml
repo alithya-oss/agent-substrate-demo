@@ -3,6 +3,9 @@ docs_dir: docs
 # Slidev decks: not TechDocs pages
 exclude_docs: |
   decks/
+# Builds the full LikeC4 viewer into architecture/viewer/ (see mkdocs_hooks/likec4_viewer.py).
+hooks:
+  - mkdocs_hooks/likec4_viewer.py
 plugins:
   - techdocs-core
   - likec4

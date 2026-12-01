@@ -160,6 +160,8 @@ techdocs:
     mkdocs:
       # Applies to every entity of the instance: trusted TechDocs sources only.
       dangerouslyAllowAdditionalPlugins: ['likec4']
+      # mkdocs.yml `hooks` builds the full LikeC4 viewer (mkdocs_hooks/likec4_viewer.py).
+      dangerouslyAllowAdditionalKeys: ['hooks']
   # LikeC4 web components (see techdocs-likec4/README.md)
   sanitizer:
     allowedCustomElementTagNameRegExp: '^agent-substrate-demo-view$'

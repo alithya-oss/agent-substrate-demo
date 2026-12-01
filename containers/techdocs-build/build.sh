@@ -19,14 +19,15 @@ docker build -t "$IMAGE" \
   -f "$ROOT/containers/techdocs-build/Dockerfile" "$ROOT"
 
 # The generator rewrites mkdocs.yml when it removes plugins, so work on a copy.
-# --defaultPlugin keeps the likec4 plugin that is not on the TechDocs allow-list.
+# --defaultPlugin keeps the likec4 plugin that is not on the TechDocs allow-list, and
+# --dangerouslyAllowAdditionalKeys hooks keeps the hook that builds the LikeC4 viewer.
 docker run --rm \
   -v "$ROOT:/src:ro" -v "$(cd "$OUT" && pwd):/out" \
   -u "$(id -u):$(id -g)" -e HOME=/tmp \
   --entrypoint sh "$IMAGE" -c \
   'mkdir /tmp/work && cp -r /src/. /tmp/work/ \
-   && sh /tmp/work/docs/architecture/build-viewer.sh /tmp/work/docs/architecture/viewer \
-   && techdocs-cli generate --no-docker --source-dir /tmp/work --output-dir /out --defaultPlugin likec4'
+   && techdocs-cli generate --no-docker --source-dir /tmp/work --output-dir /out --defaultPlugin likec4 \
+        --dangerouslyAllowAdditionalKeys hooks'
 
 bundle="$OUT/assets/mkdocs_likec4/likec4_views_${PROJECT}.js"
 [[ -s "$bundle" ]] || { echo "FAIL: missing LikeC4 bundle $bundle" >&2; exit 1; }
