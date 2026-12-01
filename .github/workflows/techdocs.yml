@@ -1,0 +1,37 @@
+name: techdocs
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["docs/**", "mkdocs.yml", "catalog-info.yaml", "backstage/techdocs-build/**", ".github/workflows/techdocs.yml"]
+  push:
+    branches: [main]
+    paths: ["docs/**", "mkdocs.yml", "catalog-info.yaml", "backstage/techdocs-build/**", ".github/workflows/techdocs.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: techdocs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: ShellCheck
+        run: shellcheck -S style backstage/techdocs-build/build.sh
+      - name: Hadolint
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: backstage/techdocs-build/Dockerfile
+      # Image: node:24-trixie-slim, mkdocs-techdocs-core, mkdocs-likec4, likec4 CLI, graphviz.
+      - name: Build the TechDocs site and check the LikeC4 views
+        run: backstage/techdocs-build/build.sh "$RUNNER_TEMP/site"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: techdocs-site
+          path: ${{ runner.temp }}/site
+          retention-days: 7
