@@ -73,7 +73,14 @@ class RelayTest(unittest.TestCase):
         self.assertEqual(Router.seen, [])
 
     def test_body_limit(self):
-        self.assertEqual(self.request("POST", "/alert", b"x" * (relay.MAX_BODY + 1))[0], 413)
+        # Declare the size without sending the body: the relay answers 413 from the header and
+        # closes, so sending 1 MB would race with the close (BrokenPipeError on CI).
+        conn = http.client.HTTPConnection("127.0.0.1", self.relay.server_port, timeout=5)
+        conn.putrequest("POST", "/alert")
+        conn.putheader("Content-Length", str(relay.MAX_BODY + 1))
+        conn.endheaders()
+        self.assertEqual(conn.getresponse().status, 413)
+        conn.close()
         self.assertEqual(Router.seen, [])
 
     def test_router_down_gives_502(self):
