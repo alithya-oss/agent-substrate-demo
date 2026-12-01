@@ -5,7 +5,7 @@ Slidev decks of the demo, in French. Each deck is a folder with its
 
 | Deck | Length | Entry |
 | --- | --- | --- |
-| Remédiation autonome d'incidents | 10 to 15 min, 16 slides | `self-healing/slides.md` |
+| Remédiation autonome d'incidents | 10 to 15 min, 18 slides | `self-healing/slides.md` |
 
 ## Run
 
@@ -49,5 +49,11 @@ headmatter, and add its scripts to `package.json`.
 - The live demo slide and the two card slides use the kind rehearsal of
   2026-11-30 (`demo/`): timings and screenshots in `self-healing/public/demo/`.
   Update them after a new rehearsal.
-- The agent reasoning is presented as simulated (fixed policy table, no LLM)
-  until decided otherwise.
+- The agent has two modes (`agent/README.md`): `policy` (default, fixed
+  table, deterministic) and `llm` (Amazon Bedrock, `ca-central-1`). The deck
+  presents both; `policy` is the mode for the live demo. The `llm` slide uses
+  the kind run of 2026-12-01 (`kind-llm-card-*.png`); the model may choose
+  differently on another run.
+- The Bedrock API key expires on 2026-12-07 20:09 (Montréal): see
+  `task aws:status` and `task aws:key:rotate` before a later talk.
+- The agent is not an actor on Agent Substrate yet; the deck says so.
