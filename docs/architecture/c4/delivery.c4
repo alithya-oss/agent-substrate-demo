@@ -1,0 +1,33 @@
+// Model of the delivery pipeline of the agent: workspaces/agent, containers/agent,
+// .github/workflows/agent.yml and .pre-commit-config.yaml.
+model {
+  delivery = system 'Agent delivery' {
+    description 'What turns a change of the agent into a Deployment on the kind cluster.'
+    style { icon bootstrap:git }
+
+    source = artifact 'Agent sources' {
+      description 'workspaces/agent/app/agent.py (and its unit tests), workspaces/agent/k8s (kustomization), containers/agent/Dockerfile, remediation RBAC in workspaces/platform/manifests/remediation.'
+      style { icon bootstrap:file-earmark-code }
+    }
+    prek = tool 'Prek hooks' {
+      description 'pre-commit hooks run by Prek: ShellCheck, Hadolint, yamllint, gitleaks, markdownlint and the generic checks of .pre-commit-config.yaml. Also run in CI by the prek workflow.'
+      style { icon bootstrap:shield-check }
+    }
+    ci = tool 'GitHub Actions: agent' {
+      description 'Workflow agent. lint-and-unit: ShellCheck, Hadolint, unit tests. e2e: platform with STACK=argo, task agent:up, synthetic alert with task agent:test.'
+      technology 'GitHub Actions'
+      style { icon bootstrap:github }
+    }
+    image = artifact 'alert-receiver-agent:dev' {
+      description 'Image built from containers/agent/Dockerfile: python:3.13-alpine pinned by digest, non-root user 10001, HEALTHCHECK on /healthz, OCI labels with VCS_REF and BUILD_DATE.'
+      style { icon bootstrap:box-seam }
+    }
+  }
+
+  // Relationships of the delivery
+  developer -> delivery.source 'Edits'
+  delivery.prek -> delivery.source 'Checks on commit'
+  delivery.ci -> delivery.source 'Checks on pull request and push'
+  lab.host.docker -> delivery.image 'docker build'
+  delivery.image -> lab.cluster.agentDemo.alertReceiver 'Runs as'
+}

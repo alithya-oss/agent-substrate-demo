@@ -21,3 +21,6 @@ press `Esc` to close.
 - [Backstage components](backstage-components.md)
 - [Argo Workflows components](argo-components.md)
 - [Workloads](workloads.md)
+- [Lab architecture](lab-architecture.md)
+- [Agent Substrate in kind](substrate-in-kind.md)
+- [Agent delivery pipeline](agent-delivery-pipeline.md)

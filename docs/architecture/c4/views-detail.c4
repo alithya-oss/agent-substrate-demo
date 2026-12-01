@@ -1,0 +1,43 @@
+views {
+  view lab-architecture {
+    title 'Lab architecture'
+    description 'The Docker host and the kind cluster with their namespaces and the flows between them.'
+    include lab.host, lab.host.task, lab.host.docker, lab.host.playwright, lab.host.bedrockEnv
+    include lab.cluster
+    include lab.cluster.*
+    include lab.cluster.monitoring.*
+    include lab.cluster.argo.*
+    include lab.cluster.remediation.*
+    include lab.cluster.agentDemo.*
+    include lab.cluster.backstageNs.*
+    include bedrock
+    exclude lab.cluster.ateSystem.*
+    autoLayout LeftRight
+  }
+
+  view substrate-in-kind of lab.cluster.ateSystem {
+    title 'Agent Substrate in the kind cluster'
+    description 'What install-substrate.sh deploys, and where the remediation agent stands.'
+    include *
+    include substrateRepo, lab.host.ateSetup, lab.host.localRegistry, lab.host.task
+    include lab.cluster.counterSample, lab.cluster.agentDemo.alertReceiver
+    autoLayout LeftRight
+  }
+
+  dynamic view agent-delivery-pipeline {
+    title 'Agent delivery pipeline'
+    description 'From a change of the agent to the alert-receiver Deployment on the kind cluster.'
+    autoLayout LeftRight
+
+    developer -> delivery.source 'Edits agent.py, k8s, Dockerfile'
+    delivery.prek -> delivery.source 'git commit: Prek hooks'
+    delivery.ci -> delivery.source 'Pull request: lint-and-unit, then e2e'
+    developer -> lab.host.task 'task agent:up'
+    lab.host.task -> lab.host.docker 'docker build -f containers/agent/Dockerfile'
+    lab.host.docker -> delivery.image 'alert-receiver-agent:dev'
+    lab.host.docker -> lab.cluster 'kind load docker-image (ctr import fallback)'
+    lab.host.task -> lab.cluster.agentDemo 'kubectl apply -k workspaces/agent/k8s; ConfigMaps and Secret'
+    lab.host.task -> lab.cluster.agentDemo.alertReceiver 'rollout restart, rollout status'
+    lab.host.task -> lab.cluster.agentDemo.alertReceiver 'task agent:test: synthetic alert'
+  }
+}
