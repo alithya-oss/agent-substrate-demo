@@ -13,7 +13,8 @@ permissions:
 
 concurrency:
   group: agent-${{ github.ref }}
-  cancel-in-progress: true
+  # Never cancel a run on main: each merge must get its own result.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   lint-and-unit:
