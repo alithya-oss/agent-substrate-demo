@@ -3,6 +3,7 @@
 #
 #   task ate:up     (.task/ate/rehearse.sh up)     build the whole stack (platform, services, agent)
 #   task ate:run    (.task/ate/rehearse.sh run)    play the scenario, with timings
+#   task ate:reset  (.task/ate/rehearse.sh reset)  back to a clean state between two runs
 #   task ate:down   (.task/ate/rehearse.sh down)   delete the cluster
 #
 # Environment:
@@ -277,11 +278,44 @@ cmd_run() {
   say "OK"
 }
 
+# Back to a clean state between two runs, on the existing cluster (nothing is rebuilt):
+#   - deletes the agent workflows (suspended or not) of namespace remediation,
+#   - deletes the incident reasoning ConfigMaps, so the Backstage card starts empty,
+#   - restarts the orders deployment: new pod, leak counter back to 0, restart counter back to 0,
+#     so ServiceMemoryLeak fires again about 2 to 3.5 min later.
+# Only objects labelled agent-substrate.io/managed-by=agent or agent-substrate.io/incident are removed.
+# The WorkflowTemplates, RBAC, agent, Alertmanager and Prometheus are left alone.
+# DRY_RUN=true lists what would be deleted. RESET_ORDERS=false keeps the current orders pod.
+cmd_reset() {
+  local dry="${DRY_RUN:-false}"
+  "${K[@]}" get ns remediation >/dev/null 2>&1 || die "cluster kind-$CLUSTER_NAME not reachable (CLUSTER_NAME=$CLUSTER_NAME)"
+  say "cluster kind-$CLUSTER_NAME"
+  if [[ "$dry" == "true" ]]; then
+    say "DRY RUN, nothing deleted. Would delete:"
+    "${K[@]}" -n remediation get workflow -l 'agent-substrate.io/managed-by=agent' -o name
+    "${K[@]}" -n remediation get configmap -l 'agent-substrate.io/incident' -o name
+    [[ "${RESET_ORDERS:-true}" == "true" ]] && echo "rollout restart deployment/orders (namespace shop)"
+    return 0
+  fi
+  say "deleting agent workflows"
+  "${K[@]}" -n remediation delete workflow -l 'agent-substrate.io/managed-by=agent' --wait=false
+  say "deleting incident reasoning ConfigMaps"
+  "${K[@]}" -n remediation delete configmap -l 'agent-substrate.io/incident'
+  if [[ "${RESET_ORDERS:-true}" == "true" ]]; then
+    say "restarting orders (new pod, leak counter back to 0)"
+    "${K[@]}" -n shop rollout restart deployment/orders
+    "${K[@]}" -n shop rollout status deployment/orders --timeout=120s
+    say "orders pod: $(orders_pod). ServiceMemoryLeak fires in about 2 to 3.5 min."
+  fi
+  say "OK: clean state. Next: task ate:run (or ALERT=synthetic task ate:run)"
+}
+
 cmd_down() { CLUSTER_NAME="$CLUSTER_NAME" "$ROOT/workspaces/platform/scripts/down.sh"; }
 
 case "${1:-}" in
   up) cmd_up ;;
   run) cmd_run ;;
+  reset) cmd_reset ;;
   down) cmd_down ;;
-  *) echo "usage: $0 up|run|down" >&2; exit 2 ;;
+  *) echo "usage: $0 up|run|reset|down" >&2; exit 2 ;;
 esac

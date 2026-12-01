@@ -10,6 +10,9 @@ tasks:
   run:
     desc: Play the scenario (alert, suspended workflow, approval, restart)
     cmds: [./rehearse.sh run]
+  reset:
+    desc: Clean state between two runs (agent workflows, reasoning ConfigMaps, restart orders). DRY_RUN=true to preview
+    cmds: [./rehearse.sh reset]
   down:
     desc: Delete the cluster
     cmds: [./rehearse.sh down]

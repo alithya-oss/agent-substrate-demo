@@ -10,6 +10,7 @@ ALERT=synthetic DECISION=cancel task ate:run    # Cancel path
 AGENT_MODE=llm task ate:up                      # agent decides with Amazon Bedrock
 ALERT=synthetic WAIT_FOR_LEAK=true task ate:run  # wait for a visible leak first (reproducible llm run)
 task ate:status             # what runs on the cluster
+task ate:reset              # clean state between two runs (DRY_RUN=true to preview)
 task ate:down
 ```
 
