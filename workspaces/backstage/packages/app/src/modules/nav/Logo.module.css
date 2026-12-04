@@ -1,0 +1,15 @@
+@layer components {
+  .svgFull {
+    width: auto;
+    height: 30px;
+  }
+
+  .svgIcon {
+    width: auto;
+    height: 28px;
+  }
+
+  .path {
+    fill: #7df3e1;
+  }
+}
