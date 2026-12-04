@@ -1,15 +1,15 @@
-name: alert-relay
+name: actor-kube-apiserver-proxy
 on:
   workflow_dispatch:
   pull_request:
-    paths: ["workspaces/alert-relay/**", "containers/alert-relay/**", ".github/workflows/alert-relay.yml"]
+    paths: ["workspaces/actor-kube-apiserver-proxy/**", "containers/actor-kube-apiserver-proxy/**", ".github/workflows/actor-kube-apiserver-proxy.yml"]
   push:
     branches: [main]
-    paths: ["workspaces/alert-relay/**", "containers/alert-relay/**", ".github/workflows/alert-relay.yml"]
+    paths: ["workspaces/actor-kube-apiserver-proxy/**", "containers/actor-kube-apiserver-proxy/**", ".github/workflows/actor-kube-apiserver-proxy.yml"]
 permissions:
   contents: read
 concurrency:
-  group: alert-relay-${{ github.ref }}
+  group: actor-kube-apiserver-proxy-${{ github.ref }}
   # Never cancel a run on main: each merge must get its own result.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-24.04
     defaults:
       run:
-        working-directory: workspaces/alert-relay
+        working-directory: workspaces/actor-kube-apiserver-proxy
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
@@ -31,7 +31,7 @@ jobs:
       - name: Hadolint
         uses: hadolint/hadolint-action@v3.1.0
         with:
-          dockerfile: containers/alert-relay/Dockerfile
+          dockerfile: containers/actor-kube-apiserver-proxy/Dockerfile
       - name: Build the image
         working-directory: .
-        run: docker build -t alert-relay:ci -f containers/alert-relay/Dockerfile .
+        run: docker build -t actor-kube-apiserver-proxy:ci -f containers/actor-kube-apiserver-proxy/Dockerfile .

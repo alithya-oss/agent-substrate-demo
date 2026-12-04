@@ -288,7 +288,7 @@ Plan B si la démo échoue : aller aux slides d'annexe « Sur kind » (captures 
 
 <div class="text-xs mt-2 opacity-80">
 
-**Deployment ou acteur ?** Le Deployment reste le mode par défaut ; l'acteur est optionnel (`AGENT_RUNTIME=actor`). Alertmanager ne peut pas appeler un acteur : `atenet-router` exige un certificat mTLS et l'en-tête `ate-target-actor`. Un relais (`alert-relay`) fournit les deux. L'acteur n'a pas de jeton Kubernetes : un proxy étroit (`agent-kube-apiserver-proxy`) lui donne accès aux ConfigMaps et Workflows de `remediation`. Le jeton Backstage et la clé Bedrock sont injectés par la passerelle de sortie. Le relais remet l'acteur en sommeil 10 min après la dernière alerte. Reste à faire : `microvm`, relais multi-réplicas.
+**Deployment ou acteur ?** Le Deployment reste le mode par défaut ; l'acteur est optionnel (`AGENT_RUNTIME=actor`). Alertmanager ne peut pas appeler un acteur : `atenet-router` exige un certificat mTLS et l'en-tête `ate-target-actor`. Un relais (`actor-lifecycle`) fournit les deux. L'acteur n'a pas de jeton Kubernetes : un proxy étroit (`actor-kube-apiserver-proxy`) lui donne accès aux ConfigMaps et Workflows de `remediation`. Le jeton Backstage et la clé Bedrock sont injectés par la passerelle de sortie. Le relais remet l'acteur en sommeil 10 min après la dernière alerte. Reste à faire : `microvm`, relais multi-réplicas.
 </div>
 
 <style>
@@ -298,6 +298,93 @@ Plan B si la démo échoue : aller aux slides d'annexe « Sur kind » (captures 
 .dot-orange { background: #f5a623; }
 .dot-grey { background: #c8c8c8; }
 </style>
+
+---
+
+# Challenger l'architecture : les composants `actor-*`
+
+<div class="text-sm">
+
+Le mode acteur ajoute deux composants maison (TypeScript sur Bun). Un projet CNCF pourrait-il les remplacer ?
+
+| Composant | Ce qu'il fait | Candidat CNCF | Pourquoi il ne suffit pas |
+| --- | --- | --- | --- |
+| `actor-lifecycle` | Reçoit l'alerte, ajoute mTLS et `ate-target-actor`, réveille l'acteur via `atenet-router`, le suspend après 10 min sans alerte | Knative Serving (activator), KEDA HTTP Add-on (bêta) | Ils font varier le nombre de **réplicas**. Un acteur ne se met pas à l'échelle : il est suspendu en snapshot puis repris, par l'API du substrate (`SuspendActor`) |
+| `actor-kube-apiserver-proxy` | Détient le jeton Kubernetes que l'acteur n'a pas, n'autorise que ConfigMaps, Workflows et WorkflowTemplates de `remediation` | kube-rbac-proxy, Envoy (filtre RBAC) | kube-rbac-proxy vérifie le jeton de l'**appelant** ; ici, il faut en **ajouter** un. Envoy le peut, mais remplace du code par autant de configuration |
+
+</div>
+
+<div class="mt-3 text-sm">
+
+Les mécanismes existent (scale-to-zero, mTLS, liste d'autorisations). Ce qui manque, c'est la prise en charge de l'acteur du substrate. À suivre côté substrate : remise en sommeil intégrée à `atenet-router`, identité de workload des acteurs pour l'API Kubernetes.
+
+</div>
+
+<!--
+~1 min. Sources : KEDA HTTP Add-on (github.com/kedacore/http-add-on, statut bêta), kube-rbac-proxy (github.com/brancz/kube-rbac-proxy). Option écartée : un scaler externe KEDA qui traduit 0/1 réplica en suspend/resume, plus de pièces que les ~250 lignes actuelles de `actor-lifecycle`.
+-->
+
+---
+
+# Challenger l'architecture : et Dapr ?
+
+<div class="text-xs dapr-table">
+
+Dapr (CNCF, gradué) a des acteurs virtuels : activés au premier appel, désactivés après `actorIdleTimeout` (60 min par défaut). Même modèle, autre objet.
+
+| | Acteur Dapr | Acteur Agent Substrate |
+| --- | --- | --- |
+| Ce qui est activé | Un objet dans un pod déjà démarré, avec le sidecar `daprd` | Un sandbox gVisor complet |
+| Désactivation | Libère la mémoire de l'objet ; le pod continue de tourner | Snapshot mémoire et disque ; CPU et mémoire libérés |
+| Sidecar | Requis | Impossible : le sandbox n'exécute que l'image de l'agent |
+| Identité mTLS | CA Sentry de Dapr (`spiffe://<domaine>/ns/<ns>/<app-id>`) | Certificat de pod du cluster, accepté par `atenet-router` |
+| Accès à l'API Kubernetes | Aucun bloc pour un accès étroit | `actor-kube-apiserver-proxy` |
+
+</div>
+
+<div class="mt-2 text-sm">
+
+Dapr ne remplace pas les composants `actor-*` : il remplacerait **le substrate**. Avec Dapr Agents (acteurs et Dapr Workflow), plus de relais ni de proxy, et un ServiceAccount ordinaire. En échange, on perd le sandbox par agent et la mise en sommeil par snapshot, ce que cette démo veut montrer.
+
+</div>
+
+<style>
+.dapr-table td, .dapr-table th { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+</style>
+
+<!--
+~1 min. Présenter Dapr comme une alternative au runtime, pas comme une pièce de rechange. Le choix relève du périmètre de la démo.
+-->
+
+---
+
+# Challenger l'architecture : et Istio, Linkerd ou Envoy ?
+
+<div class="text-xs mesh-table">
+
+Le substrate a déjà son plan réseau : `atenet-router` joue la passerelle d'entrée, `atenet-egress` la passerelle de sortie avec injection d'identifiants, et chaque acteur a son certificat SPIFFE. Les trois projets sont gradués à la CNCF.
+
+| Projet | Ce qu'il couvrirait | Ce qui manque |
+| --- | --- | --- |
+| Istio | mTLS sortant avec certificat client et ajout de `ate-target-actor` (DestinationRule, VirtualService) | Certificats émis par `istiod`, pas par l'émetteur de certificats de pod qu'accepte `atenet-router`. Un sidecar ou `ztunnel` verrait le pod worker, pas l'acteur. Pas de remise en sommeil |
+| Linkerd | mTLS entre pods maillés | Son mTLS reste interne au maillage : pas de certificat client vers un service tiers comme `atenet-router`. Pas de remise en sommeil |
+| Envoy seul | mTLS sortant et en-tête (moitié réseau d'`actor-lifecycle`) ; jeton injecté (filtre `credential_injector`) et chemins autorisés (filtre RBAC) pour le proxy de l'API | Le jeton du ServiceAccount tourne : il faut le recharger (SDS). Pas de minuterie d'inactivité ni d'appel `SuspendActor` |
+
+</div>
+
+<div class="mt-2 text-sm">
+
+Un maillage doublerait le plan réseau du substrate. Envoy seul est l'option sérieuse : il remplacerait le proxy et la partie réseau du relais, mais il resterait un petit contrôleur pour la remise en sommeil. On échange ~360 lignes de TypeScript (~250 pour le relais, ~110 pour le proxy) contre une configuration Envoy plus ce contrôleur.
+
+</div>
+
+<style>
+.mesh-table td, .mesh-table th { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+</style>
+
+<!--
+~1 min. Istio, Linkerd et Envoy sont gradués à la CNCF. Source du filtre : envoyproxy.io, « Credential injector » (jeton Basic ou Bearer dans l'en-tête Authorization). Le rechargement du jeton projeté par SDS n'a pas été essayé ici.
+-->
 
 ---
 

@@ -34,7 +34,7 @@ unset CLUSTER_NAME
 extra=()
 [[ -n "${SUBSTRATE_SANDBOX_CLASSES:-}" ]] && extra+=(--sandbox-classes="$SUBSTRATE_SANDBOX_CLASSES")
 # SUBSTRATE_EXTRA_INGRESS_SPIFFE_IDS: comma-separated SPIFFE IDs added to the router allowlist,
-# e.g. spiffe://cluster.local/ns/agent-demo/sa/alert-relay for the agent actor mode.
+# e.g. spiffe://cluster.local/ns/agent-demo/sa/actor-lifecycle for the agent actor mode.
 ingress_ids=spiffe://cluster.local/ns/ate-system/sa/atenet-client
 [[ -n "${SUBSTRATE_EXTRA_INGRESS_SPIFFE_IDS:-}" ]] && ingress_ids+=",$SUBSTRATE_EXTRA_INGRESS_SPIFFE_IDS"
 go run ./cmd/ate-setup deploy ate-system --credential-provider='{"name":"k8s.io"}' \

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # End-to-end: post an Alertmanager payload to the receiver, then check that the reasoning
 # ConfigMap exists and a labelled workflow is waiting at human-approval.
-# AGENT_RUNTIME=actor: the actor is suspended first, the alert goes through alert-relay and
+# AGENT_RUNTIME=actor: the actor is suspended first, the alert goes through actor-lifecycle and
 # atenet-router, and the test asserts the actor woke up (SUSPENDED -> RUNNING).
 set -euo pipefail
 # shellcheck source=lib.sh
@@ -9,6 +9,15 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need kubectl; need curl
 runtime=$(runtime)
 kubectl config use-context "kind-$CLUSTER_NAME" >/dev/null
+
+# Backstage Kubernetes plugin (k8s/backstage-rbac.yaml): reads agent-demo, no Secrets, no writes.
+can_i() {
+  local want=$1 verb=$2 res=$3 got
+  got="$(kubectl auth can-i "$verb" "$res" -n agent-demo --as system:serviceaccount:backstage:backstage || true)"
+  [[ "$got" == "$want" ]] || { echo "FAIL: backstage/backstage $verb $res in agent-demo: got $got, want $want" >&2; exit 1; }
+}
+can_i yes list pods; can_i yes list deployments.apps
+can_i no get secrets; can_i no patch deployments.apps
 
 stamp="$(date -u +%s)"
 payload="$(cat <<JSON

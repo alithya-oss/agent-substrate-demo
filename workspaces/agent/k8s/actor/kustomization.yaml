@@ -3,4 +3,4 @@
 # actor-template.yaml.tmpl, egress-policy.yaml.tmpl and workerpool.yaml.tmpl are rendered by the script.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-resources: [namespace.yaml, relay.yaml, agent-kube-apiserver-proxy.yaml]
+resources: [namespace.yaml, actor-lifecycle.yaml, actor-kube-apiserver-proxy.yaml]

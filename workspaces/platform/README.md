@@ -27,7 +27,7 @@ TESTS="monitoring argo rbac" task test
 Optional install variables of `install-substrate.sh`:
 
 - `SUBSTRATE_SANDBOX_CLASSES`: sandbox classes to install (empty = `gvisor,microvm`). Use `gvisor` where Docker runs with `userns-remap`.
-- `SUBSTRATE_EXTRA_INGRESS_SPIFFE_IDS`: comma-separated SPIFFE IDs added to the `atenet-router` ingress allowlist (default: only `atenet-client`). The agent actor mode needs `spiffe://cluster.local/ns/agent-demo/sa/alert-relay`; changing it restarts `atenet-router`.
+- `SUBSTRATE_EXTRA_INGRESS_SPIFFE_IDS`: comma-separated SPIFFE IDs added to the `atenet-router` ingress allowlist (default: only `atenet-client`). The agent actor mode needs `spiffe://cluster.local/ns/agent-demo/sa/actor-lifecycle`; changing it restarts `atenet-router`.
 
 ## LoadBalancer addresses
 
@@ -81,9 +81,10 @@ Alertmanager sends alerts that carry a `remediation` label to
 Outside `remediation`: `backstage/backstage` is the ServiceAccount of the Backstage pod
 (`manifests/backstage/rbac-kubernetes.yaml`, applied by `install-backstage.sh`). The
 Kubernetes plugin uses its in-cluster token to read pods, logs, Services, ConfigMaps and
-workloads in `shop`, read-only. It cannot read Secrets or anything outside `shop`. The
-demo services carry the label `backstage.io/kubernetes-id: <name>` that the entity
-annotation of the same name selects.
+workloads in `shop`, read-only. The agent workspace grants it the same read-only access in
+`agent-demo` (`workspaces/agent/k8s/backstage-rbac.yaml`). It cannot read Secrets or anything
+outside these two namespaces. The demo services, the agent and its actor-mode components carry
+the label `backstage.io/kubernetes-id: <name>` that the entity annotation of the same name selects.
 
 Kubernetes RBAC cannot separate Argo `resume` and `stop` from other workflow updates (`retry`, `terminate`, `set`), so `backstage` holds `update` and `patch` on workflows. It cannot submit or delete.
 

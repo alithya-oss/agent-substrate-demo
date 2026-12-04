@@ -8,10 +8,10 @@ pre-approved Argo WorkflowTemplate. Details: [`workspaces/agent/README.md`](../.
 - Base: `python:3.13-alpine`, pinned by digest, plus `pyyaml`. User `10001:10001`. Port `8080`
   (`POST /alert`, `GET /healthz`).
 - Uses the in-cluster ServiceAccount token (`agent-demo/agent`) for the Kubernetes API. In actor mode
-  (`AGENT_RUNTIME=actor`) there is no token: `KUBE_API_URL` points to `agent-kube-apiserver-proxy`.
+  (`AGENT_RUNTIME=actor`) there is no token: `KUBE_API_URL` points to `actor-kube-apiserver-proxy`.
 - In actor mode `task agent:up` pushes it to `localhost:5001` and the actor template pins its digest. The
-  relay and the Kubernetes API proxy of actor mode have their own images: [`alert-relay`](../alert-relay/README.md)
-  and [`agent-kube-apiserver-proxy`](../agent-kube-apiserver-proxy/README.md).
+  relay and the Kubernetes API proxy of actor mode have their own images: [`actor-lifecycle`](../actor-lifecycle/README.md)
+  and [`actor-kube-apiserver-proxy`](../actor-kube-apiserver-proxy/README.md).
 
 ## Environment variables
 
@@ -24,7 +24,7 @@ pre-approved Argo WorkflowTemplate. Details: [`workspaces/agent/README.md`](../.
 | `CATALOG_TOKEN` | Static Backstage token for `CATALOG_URL` (Secret `agent-demo/catalog-token`) | unset | with `CATALOG_URL` |
 | `CATALOG_FILE` | Local `catalog-info.yaml` used when the catalog is unreachable | unset (`/catalog/catalog-info.yaml` in the manifest) | no |
 | `PROMETHEUS_URL` | Prometheus for the memory trend | unset (trend skipped) | no |
-| `KUBE_API_URL` | Kubernetes API base URL without credentials (actor mode: `agent-kube-apiserver-proxy`) | unset (in-cluster API) | actor mode |
+| `KUBE_API_URL` | Kubernetes API base URL without credentials (actor mode: `actor-kube-apiserver-proxy`) | unset (in-cluster API) | actor mode |
 | `AGENT_MODE` | `policy` or `llm` | `policy` | no |
 | `AWS_REGION` | Bedrock region, e.g. `ca-central-1` | unset | with `llm` |
 | `BEDROCK_MODEL_ID` | Model or inference profile, e.g. `ca.anthropic.claude-haiku-5-5` | unset | with `llm` |

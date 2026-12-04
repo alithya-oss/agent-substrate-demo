@@ -23,14 +23,14 @@ AGENT_RUNTIME=actor CATALOG_URL=http://backstage.backstage.svc.cluster.local:700
 AGENT_RUNTIME=actor task test    # suspends the actor, posts the alert, asserts SUSPENDED -> RUNNING
 ```
 
-Path: Alertmanager, Service `alert-receiver` (same name and port, now fronting `alert-relay`), `atenet-router`
+Path: Alertmanager, Service `alert-receiver` (same name and port, now fronting `actor-lifecycle`), `atenet-router`
 over mTLS (the relay sets `ate-target-actor` from its own configuration), actor. The actor has no
 ServiceAccount token: its outbound calls go through the egress gateway, which allows Prometheus, Backstage
-and `agent-kube-apiserver-proxy` (a narrow proxy: ConfigMaps, Workflows and WorkflowTemplates of `remediation`, as the
+and `actor-kube-apiserver-proxy` (a narrow proxy: ConfigMaps, Workflows and WorkflowTemplates of `remediation`, as the
 `agent` ServiceAccount, RBAC unchanged), and in `llm` mode Bedrock. The gateway injects the Backstage token
 and the Bedrock key from Secrets, so neither is in the template or the actor. Manifests: `k8s/actor/`. The relay
-and the proxy are TypeScript on Bun, in their own workspaces: [`workspaces/alert-relay`](../alert-relay/README.md)
-and [`workspaces/agent-kube-apiserver-proxy`](../agent-kube-apiserver-proxy/README.md). `scripts/up-actor.sh` builds their images and loads them into kind.
+and the proxy are TypeScript on Bun, in their own workspaces: [`workspaces/actor-lifecycle`](../actor-lifecycle/README.md)
+and [`workspaces/actor-kube-apiserver-proxy`](../actor-kube-apiserver-proxy/README.md). `scripts/up-actor.sh` builds their images and loads them into kind.
 Idle suspend: 10 minutes after the last alert (`IDLE_SUSPEND_SECONDS`, 0 disables), the relay calls
 `SuspendActor` on the substrate API with its pod certificate. `scripts/up-actor.sh` labels namespace
 `agent-demo` with `ate.dev/api-access=true` and writes the access policy of atespace `agent-demo`
@@ -39,7 +39,7 @@ allows changing the actors, templates and egress policies of `agent-demo`.
 Needs `kubectl-ate` (`~/go/bin`), `CATALOG_URL` and `CATALOG_TOKEN`, and two admin decisions. `AGENT_RUNTIME=actor task ate:up`
 applies both; `scripts/up-actor.sh` alone only checks them:
 
-1. Router allowlist: `SUBSTRATE_EXTRA_INGRESS_SPIFFE_IDS=spiffe://cluster.local/ns/agent-demo/sa/alert-relay SUBSTRATE_SANDBOX_CLASSES=gvisor workspaces/platform/scripts/install-substrate.sh`.
+1. Router allowlist: `SUBSTRATE_EXTRA_INGRESS_SPIFFE_IDS=spiffe://cluster.local/ns/agent-demo/sa/actor-lifecycle SUBSTRATE_SANDBOX_CLASSES=gvisor workspaces/platform/scripts/install-substrate.sh`.
 2. Credential grant: in `ate-system/k8s-credential-provider-namespace-policy` set `policies: [{atespace: agent-demo, allowedNamespaces: [agent-demo]}]` (`k8s/actor-grants/namespace-policy.yaml`; `task ate:up` applies it only over the install default, never over other grants), then `kubectl -n ate-system rollout restart deployment/k8s-credential-provider`.
 
 `task up` without `AGENT_RUNTIME=actor` removes the actor objects; `task down` removes both runtimes.

@@ -75,7 +75,7 @@ class Kube:
     """Minimal Kubernetes client (JSON, no dependency).
 
     In-cluster by default (HTTPS, ServiceAccount token). With KUBE_API_URL set (actor mode) it
-    talks plain HTTP to agent-kube-apiserver-proxy, which holds the token: the actor has none.
+    talks plain HTTP to actor-kube-apiserver-proxy, which holds the token: the actor has none.
     """
 
     def __init__(self) -> None:

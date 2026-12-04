@@ -14,7 +14,7 @@
 #   DECISION       approve | cancel (default: approve)
 #   AGENT_MODE     policy | llm (Amazon Bedrock, see workspaces/agent/README.md), read by "up" (default: policy)
 #   AGENT_RUNTIME  deployment | actor. actor runs the agent as a suspended Agent Substrate actor (sandbox
-#                  class gvisor) woken by the alert through alert-relay and atenet-router; "up" applies the
+#                  class gvisor) woken by the alert through actor-lifecycle and atenet-router; "up" applies the
 #                  router allowlist and the credential grant of workspaces/agent/README.md, "run" suspends the
 #                  actor first and prints its state before and after the alert. "up" defaults to deployment;
 #                  "run" and "reset" detect the runtime on the cluster when it is not set. A crashed actor
@@ -83,7 +83,7 @@ warn_key_expiry() {
   fi
 }
 
-RELAY_SPIFFE_ID=spiffe://cluster.local/ns/agent-demo/sa/alert-relay
+RELAY_SPIFFE_ID=spiffe://cluster.local/ns/agent-demo/sa/actor-lifecycle
 # Actor mode: the credential grant of workspaces/agent/k8s/actor-grants. Applied only over the
 # install default (no grant) or an identical policy, so other grants are never overwritten.
 grant_actor_credentials() {
@@ -145,10 +145,10 @@ suspend_actor() {
   wait_for "the actor to be suspended" 60 actor_suspended
 }
 # run and reset: without AGENT_RUNTIME, use the runtime that "up" installed. Actor mode is the one
-# with Deployment alert-relay in agent-demo.
+# with Deployment actor-lifecycle in agent-demo.
 detect_runtime() {
   [[ -z "$AGENT_RUNTIME_SET" ]] || return 0
-  if "${K[@]}" -n agent-demo get deployment alert-relay >/dev/null 2>&1; then
+  if "${K[@]}" -n agent-demo get deployment actor-lifecycle >/dev/null 2>&1; then
     AGENT_RUNTIME=actor
   fi
   say "agent runtime: $AGENT_RUNTIME (detected on the cluster)"

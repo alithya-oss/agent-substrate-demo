@@ -88,12 +88,15 @@ COPY --from=build --chown=1000:1000 /home/node/app/packages/backend/dist/bundle/
 COPY --from=build --chown=1000:1000 /home/node/app/app-config.yaml /home/node/app/app-config.production.yaml ./
 COPY --from=build --chown=1000:1000 /home/node/app/examples ./examples
 
-# Demo catalog: the services and the documentation of this repository.
+# Demo catalog: the services, the agent, its actor-mode components and the documentation of this repository.
 COPY --chown=1000:1000 catalog-info.yaml mkdocs.yml ./demo/
 COPY --chown=1000:1000 docs ./demo/docs
 # Full LikeC4 viewer, embedded on the Architecture page of TechDocs.
 RUN sh ./demo/docs/architecture/build-viewer.sh ./demo/docs/architecture/viewer
 COPY --chown=1000:1000 workspaces/services/catalog-info.yaml workspaces/services/runbooks ./demo/services/
+COPY --chown=1000:1000 workspaces/agent/catalog-info.yaml ./demo/agent/
+COPY --chown=1000:1000 workspaces/actor-lifecycle/catalog-info.yaml ./demo/actor-lifecycle/
+COPY --chown=1000:1000 workspaces/actor-kube-apiserver-proxy/catalog-info.yaml ./demo/actor-kube-apiserver-proxy/
 
 ENV NODE_ENV=production
 EXPOSE 7007

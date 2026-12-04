@@ -37,7 +37,7 @@ before and after the alert (`SUSPENDED`, then `RUNNING`), and `task ate:reset` l
 the router allowlist entry (`SUBSTRATE_EXTRA_INGRESS_SPIFFE_IDS`) and the credential grant, see
 `workspaces/agent/README.md`. `AGENT_RUNTIME=actor task ate:up` applies both, so it works on a new
 cluster: `task ate:down`, then `SUBSTRATE_SANDBOX_CLASSES=gvisor AGENT_RUNTIME=actor task ate:up`.
-`task ate:run` and `task ate:reset` detect the runtime on the cluster (Deployment `alert-relay` in `agent-demo`)
+`task ate:run` and `task ate:reset` detect the runtime on the cluster (Deployment `actor-lifecycle` in `agent-demo`)
 when `AGENT_RUNTIME` is not set. An actor left `CRASHED` (its worker died, for example after a host reboot)
 cannot be suspended or resumed; both commands revert it to its last snapshot first, which leaves it suspended.
 Prerequisites: Docker, Go, kind, kubectl, helm, curl, openssl, python3. On a Docker host with

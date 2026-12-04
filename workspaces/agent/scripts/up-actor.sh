@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Actor mode of up.sh (AGENT_RUNTIME=actor): run the agent as an Agent Substrate actor (sandbox
-# class gvisor), suspended until Alertmanager wakes it through alert-relay and atenet-router.
+# class gvisor), suspended until Alertmanager wakes it through actor-lifecycle and atenet-router.
 # Called by up.sh after the image is built and the shared objects (namespace, ServiceAccount,
 # Secrets, ConfigMaps) are applied. Prerequisites that need an admin decision are checked, not applied
 # (AGENT_RUNTIME=actor task ate:up applies them):
-#   - router allowlist: SUBSTRATE_EXTRA_INGRESS_SPIFFE_IDS=spiffe://cluster.local/ns/agent-demo/sa/alert-relay
+#   - router allowlist: SUBSTRATE_EXTRA_INGRESS_SPIFFE_IDS=spiffe://cluster.local/ns/agent-demo/sa/actor-lifecycle
 #   - credential grant: atespace agent-demo may read Secrets of namespace agent-demo
 set -euo pipefail
 # shellcheck source=lib.sh
@@ -13,7 +13,7 @@ need docker; need kubectl; need sed
 ate_path
 K=(kubectl --context "kind-$CLUSTER_NAME")
 mode="${AGENT_MODE:-policy}"
-relay_id=spiffe://cluster.local/ns/agent-demo/sa/alert-relay
+relay_id=spiffe://cluster.local/ns/agent-demo/sa/actor-lifecycle
 [[ -n "${CATALOG_URL:-}" && -n "${CATALOG_TOKEN:-}" ]] \
   || { echo "actor mode needs CATALOG_URL and CATALOG_TOKEN (the actor has no catalog file)" >&2; exit 1; }
 "${K[@]}" -n ate-system get deploy atenet-router -o jsonpath='{.spec.template.spec.containers[0].args}' | grep -q "$relay_id" \
@@ -39,9 +39,9 @@ docker push -q "$REGISTRY/$IMAGE" >/dev/null
 digest="$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$REGISTRY/$IMAGE" | grep "^$REGISTRY/" | head -1)"
 [[ -n "$digest" ]] || { echo "no registry digest for $REGISTRY/$IMAGE" >&2; exit 1; }
 
-# alert-relay and agent-kube-apiserver-proxy are plain Deployments: their images go to the kind nodes.
+# actor-lifecycle and actor-kube-apiserver-proxy are plain Deployments: their images go to the kind nodes.
 VCS_REF="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo unknown)"
-for component in alert-relay:alert-relay agent-kube-apiserver-proxy:agent-kube-apiserver-proxy; do
+for component in actor-lifecycle:actor-lifecycle actor-kube-apiserver-proxy:actor-kube-apiserver-proxy; do
   workspace="${component%%:*}" image="${component#*:}:dev"
   log "build $image (workspaces/$workspace)"
   docker build -q -t "$image" --build-arg "VCS_REF=$VCS_REF" \
@@ -63,8 +63,8 @@ done
 [[ "$("${K[@]}" -n agent-actors get workerpool agent -o jsonpath='{.status.readyReplicas}')" == 1 ]] \
   || { echo "worker pool agent is not ready" >&2; exit 1; }
 # Same :dev tag after a rebuild: restart so that the pods run the new image.
-"${K[@]}" -n agent-demo rollout restart deployment/alert-relay deployment/agent-kube-apiserver-proxy >/dev/null
-"${K[@]}" -n agent-demo rollout status deployment/alert-relay deployment/agent-kube-apiserver-proxy --timeout=120s
+"${K[@]}" -n agent-demo rollout restart deployment/actor-lifecycle deployment/actor-kube-apiserver-proxy >/dev/null
+"${K[@]}" -n agent-demo rollout status deployment/actor-lifecycle deployment/actor-kube-apiserver-proxy --timeout=120s
 
 log "create atespace, template and actor (gvisor)"
 ate create atespace "$ATESPACE" >/dev/null 2>&1 || true
@@ -83,7 +83,7 @@ ate create actor "$ACTOR_NAME" -a "$ATESPACE" --template "$ACTOR_NAME" >/dev/nul
 "${render[@]}" "$ROOT/k8s/actor/egress-policy.yaml.tmpl" | ate create egress-policy "$ACTOR_NAME" -a "$ATESPACE" -f - >/dev/null
 # Idle suspend: the relay calls SuspendActor on the API. The API admits connections only from
 # namespaces labelled ate.dev/api-access=true, and the relay needs the role editor on the atespace.
-log "let alert-relay suspend the actor (namespace label, access policy editor)"
+log "let actor-lifecycle suspend the actor (namespace label, access policy editor)"
 "${K[@]}" label namespace agent-demo ate.dev/api-access=true --overwrite >/dev/null
 # `get access-policy` exits 0 when there is none, so look at what it returns.
 policy="$(ate get access-policy -a "$ATESPACE" -o yaml 2>&1 || true)"

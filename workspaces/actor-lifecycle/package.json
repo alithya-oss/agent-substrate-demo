@@ -1,7 +1,7 @@
 {
-  "name": "agent-kube-apiserver-proxy",
+  "name": "actor-lifecycle",
   "private": true,
-  "description": "Narrow Kubernetes API proxy for the agent actor",
+  "description": "Alertmanager -> atenet-router relay for the agent actor, with idle suspend",
   "type": "module",
   "scripts": {
     "start": "bun src/main.ts",

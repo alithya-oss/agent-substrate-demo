@@ -18,6 +18,6 @@ tasks:
     deps: [install]
     cmds: ["{{.RUN}} typecheck"]
   image:
-    desc: Build the image agent-kube-apiserver-proxy:dev (context is the repository root)
+    desc: Build the image actor-kube-apiserver-proxy:dev (context is the repository root)
     dir: ../..
-    cmds: ["docker build -t agent-kube-apiserver-proxy:dev -f containers/agent-kube-apiserver-proxy/Dockerfile ."]
+    cmds: ["docker build -t actor-kube-apiserver-proxy:dev -f containers/actor-kube-apiserver-proxy/Dockerfile ."]

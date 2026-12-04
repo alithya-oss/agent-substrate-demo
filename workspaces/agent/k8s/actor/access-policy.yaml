@@ -7,4 +7,4 @@ metadata:
 bindings:
   - role: editor
     members:
-      - user:spiffe://cluster.local/ns/agent-demo/sa/alert-relay
+      - user:spiffe://cluster.local/ns/agent-demo/sa/actor-lifecycle

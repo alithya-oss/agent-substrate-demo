@@ -57,7 +57,7 @@ model {
         style { icon bootstrap:cpu }
 
         controlPlane = workload 'Substrate control plane' {
-          description 'Deployed by ate-setup deploy ate-system with the credential provider k8s.io. Ingress is allowed for the SPIFFE id spiffe://cluster.local/ns/ate-system/sa/atenet-client, plus alert-relay in actor mode (SUBSTRATE_EXTRA_INGRESS_SPIFFE_IDS).'
+          description 'Deployed by ate-setup deploy ate-system with the credential provider k8s.io. Ingress is allowed for the SPIFFE id spiffe://cluster.local/ns/ate-system/sa/atenet-client, plus actor-lifecycle in actor mode (SUBSTRATE_EXTRA_INGRESS_SPIFFE_IDS).'
           style { icon bootstrap:cpu }
         }
         router = workload 'atenet-router' {
@@ -181,18 +181,18 @@ model {
           technology 'Python 3.13'
           style { icon bootstrap:robot }
         }
-        relay = workload 'alert-relay' {
-          description 'Actor mode only. Service alert-receiver (port 8080) fronts it. Calls atenet-router over mTLS (SPIFFE id ns/agent-demo/sa/alert-relay) and sets ate-target-actor from its own configuration. Suspends the actor after 10 min without an alert (SuspendActor, role editor on atespace agent-demo).'
-          technology 'TypeScript, Bun (workspaces/alert-relay)'
+        relay = workload 'actor-lifecycle' {
+          description 'Actor mode only. Service alert-receiver (port 8080) fronts it. Calls atenet-router over mTLS (SPIFFE id ns/agent-demo/sa/actor-lifecycle) and sets ate-target-actor from its own configuration. Suspends the actor after 10 min without an alert (SuspendActor, role editor on atespace agent-demo).'
+          technology 'TypeScript, Bun (workspaces/actor-lifecycle)'
           style { icon bootstrap:arrow-left-right }
         }
-        kubeApiserverProxy = workload 'agent-kube-apiserver-proxy' {
+        kubeApiserverProxy = workload 'actor-kube-apiserver-proxy' {
           description 'Actor mode only. Allows ConfigMaps, Workflows and WorkflowTemplates of remediation, adds the agent ServiceAccount token. Ingress only from atenet-egress.'
-          technology 'TypeScript, Bun (workspaces/agent-kube-apiserver-proxy)'
+          technology 'TypeScript, Bun (workspaces/actor-kube-apiserver-proxy)'
           style { icon bootstrap:shield-lock }
         }
         actor = workload 'actor alert-receiver' {
-          description 'Actor mode only. Actor agent-demo/alert-receiver, same image, class gvisor, suspended until an alert wakes it, suspended again by alert-relay 10 min after the last alert.'
+          description 'Actor mode only. Actor agent-demo/alert-receiver, same image, class gvisor, suspended until an alert wakes it, suspended again by actor-lifecycle 10 min after the last alert.'
           technology 'Python 3.13, Agent Substrate actor'
           style { icon bootstrap:robot }
         }

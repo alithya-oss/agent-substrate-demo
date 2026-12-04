@@ -1,29 +1,29 @@
-# Alertmanager -> alert-relay (this file) -> atenet-router (mTLS, header ate-target-actor) -> actor.
+# Alertmanager -> actor-lifecycle (this file) -> atenet-router (mTLS, header ate-target-actor) -> actor.
 # The Service keeps the name and port of the Deployment mode, so Alertmanager's receiver is unchanged.
 apiVersion: v1
 kind: ServiceAccount
-metadata: {name: alert-relay, namespace: agent-demo}
+metadata: {name: actor-lifecycle, namespace: agent-demo}
 automountServiceAccountToken: false
 # No RBAC: the relay never talks to the Kubernetes API. Its identity is the SPIFFE ID
-# spiffe://cluster.local/ns/agent-demo/sa/alert-relay, listed in the router allowlist, and
+# spiffe://cluster.local/ns/agent-demo/sa/actor-lifecycle, listed in the router allowlist, and
 # editor of atespace agent-demo (access policy written by scripts/up-actor.sh) so that it can
 # suspend the actor after IDLE_SUSPEND_SECONDS without an alert.
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: alert-relay
+  name: actor-lifecycle
   namespace: agent-demo
-  labels: {app.kubernetes.io/name: alert-relay}
+  labels: {app.kubernetes.io/name: actor-lifecycle, backstage.io/kubernetes-id: actor-lifecycle}
 spec:
   replicas: 1
   selector:
-    matchLabels: {app.kubernetes.io/name: alert-relay}
+    matchLabels: {app.kubernetes.io/name: actor-lifecycle}
   template:
     metadata:
-      labels: {app.kubernetes.io/name: alert-relay}
+      labels: {app.kubernetes.io/name: actor-lifecycle, backstage.io/kubernetes-id: actor-lifecycle}
     spec:
-      serviceAccountName: alert-relay
+      serviceAccountName: actor-lifecycle
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
@@ -31,8 +31,8 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: relay
-          # workspaces/alert-relay (TypeScript, Bun), image containers/alert-relay.
-          image: alert-relay:dev
+          # workspaces/actor-lifecycle (TypeScript, Bun), image containers/actor-lifecycle.
+          image: actor-lifecycle:dev
           imagePullPolicy: IfNotPresent
           env:
             - {name: PORT, value: "8080"}
@@ -74,8 +74,8 @@ spec:
 ---
 apiVersion: v1
 kind: Service
-metadata: {name: alert-receiver, namespace: agent-demo}
+metadata: {name: alert-receiver, namespace: agent-demo, labels: {backstage.io/kubernetes-id: actor-lifecycle}}
 spec:
-  selector: {app.kubernetes.io/name: alert-relay}
+  selector: {app.kubernetes.io/name: actor-lifecycle}
   ports:
     - {name: http, port: 8080, targetPort: http}
