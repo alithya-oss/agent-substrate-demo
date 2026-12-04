@@ -29,6 +29,11 @@ ServiceAccount token: its outbound calls go through the egress gateway, which al
 and `agent-kube-proxy` (a narrow proxy: ConfigMaps, Workflows and WorkflowTemplates of `remediation`, as the
 `agent` ServiceAccount, RBAC unchanged), and in `llm` mode Bedrock. The gateway injects the Backstage token
 and the Bedrock key from Secrets, so neither is in the template or the actor. Manifests: `k8s/actor/`.
+Idle suspend: 10 minutes after the last alert (`IDLE_SUSPEND_SECONDS`, 0 disables), the relay calls
+`SuspendActor` on the substrate API with its pod certificate. `scripts/up-actor.sh` labels namespace
+`agent-demo` with `ate.dev/api-access=true` and writes the access policy of atespace `agent-demo`
+(`k8s/actor/access-policy.yaml`): the relay is `editor`, the smallest role that may suspend, which also
+allows changing the actors, templates and egress policies of `agent-demo`.
 Needs `kubectl-ate` (`~/go/bin`), `CATALOG_URL` and `CATALOG_TOKEN`, and two admin decisions. `AGENT_RUNTIME=actor task ate:up`
 applies both; `scripts/up-actor.sh` alone only checks them:
 

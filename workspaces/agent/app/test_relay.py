@@ -83,6 +83,18 @@ class RelayTest(unittest.TestCase):
         conn.close()
         self.assertEqual(Router.seen, [])
 
+    def test_forwarded_alert_restarts_the_idle_delay(self):
+        now = [0.0]
+        calls = []
+        old, relay.IDLE = relay.IDLE, relay.IdleSuspender(suspend=lambda: calls.append(1), clock=lambda: now[0])
+        try:
+            self.assertEqual(self.request("POST", "/alert", b"{}")[0], 200)
+            now[0] = relay.IDLE_SUSPEND_SECONDS
+            self.assertTrue(relay.IDLE.tick())
+        finally:
+            relay.IDLE = old
+        self.assertEqual(calls, [1])
+
     def test_router_down_gives_502(self):
         old = relay.ROUTER_URL
         relay.ROUTER_URL = "http://127.0.0.1:1"
@@ -94,3 +106,89 @@ class RelayTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SuspendRequestTest(unittest.TestCase):
+    def test_encoding(self):
+        # actor=1 { atespace=1 "agent-demo", name=2 "alert-receiver" }
+        inner = b"\x0a\x0aagent-demo" + b"\x12\x0ealert-receiver"
+        self.assertEqual(relay.suspend_request("agent-demo/alert-receiver"), b"\x0a" + bytes([len(inner)]) + inner)
+
+    def test_long_field_uses_varint_length(self):
+        self.assertEqual(relay._field(1, b"x" * 200)[:3], b"\x0a\xc8\x01")
+
+    def test_split_bundle(self):
+        label = b"EC " + b"PRIVATE KEY"  # split so that secret scanners do not flag a fake key
+        key = b"-----BEGIN " + label + b"-----\nAAA\n-----END " + label + b"-----"
+        chain = b"-----BEGIN CERTIFICATE-----\nBBB\n-----END CERTIFICATE-----\n"
+        self.assertEqual(relay._split_bundle(key + b"\n" + chain), (key + b"\n", chain))
+
+
+class IdleSuspenderTest(unittest.TestCase):
+    def setUp(self):
+        self.now = 0.0
+        self.calls = 0
+        self.fail = False
+        self.old = relay.IDLE_SUSPEND_SECONDS
+        relay.IDLE_SUSPEND_SECONDS = 600
+
+        def suspend():
+            self.calls += 1
+            if self.fail:
+                raise OSError("api down")
+
+        self.idle = relay.IdleSuspender(suspend=suspend, clock=lambda: self.now)
+
+    def tearDown(self):
+        relay.IDLE_SUSPEND_SECONDS = self.old
+
+    def alert(self):
+        self.idle.alert_started()
+        self.idle.alert_finished()
+
+    def test_nothing_before_the_first_alert(self):
+        self.now = 10_000
+        self.assertFalse(self.idle.tick())
+        self.assertEqual(self.calls, 0)
+
+    def test_suspends_once_after_the_delay(self):
+        self.alert()
+        self.now = 599
+        self.assertFalse(self.idle.tick())
+        self.now = 600
+        self.assertTrue(self.idle.tick())
+        self.now = 2000
+        self.assertFalse(self.idle.tick())
+        self.assertEqual(self.calls, 1)
+
+    def test_new_alert_restarts_the_delay(self):
+        self.alert()
+        self.now = 500
+        self.alert()
+        self.now = 900
+        self.assertFalse(self.idle.tick())
+        self.now = 1100
+        self.assertTrue(self.idle.tick())
+
+    def test_not_while_an_alert_is_in_flight(self):
+        self.idle.alert_started()
+        self.now = 5000
+        self.assertFalse(self.idle.tick())
+        self.idle.alert_finished()
+        self.now = 5600
+        self.assertTrue(self.idle.tick())
+
+    def test_failure_is_retried(self):
+        self.alert()
+        self.now = 600
+        self.fail = True
+        self.assertFalse(self.idle.tick())
+        self.fail = False
+        self.assertTrue(self.idle.tick())
+        self.assertEqual(self.calls, 2)
+
+    def test_zero_disables(self):
+        relay.IDLE_SUSPEND_SECONDS = 0
+        self.alert()
+        self.now = 10_000
+        self.assertFalse(self.idle.tick())
