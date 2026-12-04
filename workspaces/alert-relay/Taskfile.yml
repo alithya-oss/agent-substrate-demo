@@ -1,17 +1,22 @@
 version: "3"
 # TypeScript on Bun. Deployed by workspaces/agent (AGENT_RUNTIME=actor), see README.md.
+# Tasks go through the package.json scripts; INSTALL is the only package-manager command, so
+# that a move to Yarn changes this line and the lockfile (see README.md).
+vars:
+  INSTALL: bun install --frozen-lockfile
+  RUN: bun run
 tasks:
   install:
     desc: Install the dev dependencies (lockfile unchanged)
-    cmds: ["bun install --frozen-lockfile"]
+    cmds: ["{{.INSTALL}}"]
   unit:
     desc: Unit tests (no cluster)
     deps: [install]
-    cmds: ["bun test"]
+    cmds: ["{{.RUN}} test"]
   typecheck:
     desc: Type check
     deps: [install]
-    cmds: ["bun run typecheck"]
+    cmds: ["{{.RUN}} typecheck"]
   image:
     desc: Build the image alert-relay:dev (context is the repository root)
     dir: ../..

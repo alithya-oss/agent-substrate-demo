@@ -26,6 +26,23 @@ to this relay through Service `agent-demo/alert-receiver`. The relay:
 | `src/suspend.ts` | `SuspendActor` request encoding and gRPC call |
 | `src/pem.ts`, `src/config.ts`, `src/log.ts` | Credential bundle, settings, logs |
 
+Package manager: Bun (`packageManager`, `bun.lock`). The Taskfile and CI call only the
+`package.json` scripts (`test`, `typecheck`), plus one install command. To move to Yarn as the
+package manager, with Bun still the runtime:
+
+1. Set `packageManager` to the Yarn release (the Backstage workspace uses `yarn@4.13.0`) and add a
+   `.yarnrc.yml` with `nodeLinker: node-modules`: `tsc` and Bun resolve types and modules from
+   `node_modules`, not from Plug'n'Play.
+2. Replace `bun.lock` with `yarn.lock` (`yarn install`).
+3. Change `INSTALL` in `Taskfile.yml` to `yarn install --immutable`, and `RUN` to `yarn run`, then the
+   install step of `.github/workflows/alert-relay.yml`.
+
+TypeScript stays on 5.9 (as in the Backstage workspace): Yarn 4.13 patches TypeScript on install and
+its patch fails on TypeScript 7, which no longer ships `lib/_tsc.js`. Checked with Yarn 4.13.0:
+`yarn install`, `yarn install --immutable`, `yarn run typecheck` and `yarn run test` pass.
+
+The image does not run a package manager: it copies `package.json` and `src/`.
+
 ```bash
 task alert-relay:unit        # bun test
 task alert-relay:typecheck   # tsc --noEmit

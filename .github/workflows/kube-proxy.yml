@@ -27,7 +27,7 @@ jobs:
       - name: Type check
         run: bun run typecheck
       - name: Unit tests
-        run: bun test
+        run: bun run test
       - name: Hadolint
         uses: hadolint/hadolint-action@v3.1.0
         with:
