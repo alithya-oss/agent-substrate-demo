@@ -32,6 +32,8 @@ spec:
           env:
             - {name: SERVICE_NAME, value: payments}
             - {name: LEAK_BYTES_PER_SEC, value: "0"}
+            # Enables POST /fault (answers 503 until restarted). Idle unless scripts/scenario.sh calls it.
+            - {name: FAULT_ENDPOINT, value: "on"}
           ports:
             - {name: http, containerPort: 8080}
           readinessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 5}

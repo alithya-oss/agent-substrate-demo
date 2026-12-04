@@ -14,6 +14,7 @@ metadata:
     prometheus.io/rule: ServiceMemoryLeak
   links:
     - {url: https://github.com/alithya-oss/agent-substrate-demo/blob/main/workspaces/services/runbooks/memory-leak.md, title: Runbook}
+    - {url: https://github.com/alithya-oss/agent-substrate-demo/blob/main/workspaces/services/runbooks/dependency-failure.md, title: "Runbook: dependency failure"}
 spec:
   type: service
   lifecycle: experimental
@@ -26,6 +27,9 @@ kind: Component
 metadata:
   name: catalog
   annotations: {backstage.io/kubernetes-id: catalog, argoworkflows.argoproj.io/workflow-selector: app=catalog, argoworkflows.argoproj.io/namespace: remediation, backstage.io/kubernetes-namespace: shop}
+  links:
+    - {url: https://github.com/alithya-oss/agent-substrate-demo/blob/main/workspaces/services/runbooks/load-spike.md, title: "Runbook: load spike"}
+    - {url: https://github.com/alithya-oss/agent-substrate-demo/blob/main/workspaces/services/runbooks/bad-rollout.md, title: "Runbook: bad rollout"}
 spec: {type: service, lifecycle: experimental, owner: group:default/platform-team, system: shop}
 ---
 apiVersion: backstage.io/v1alpha1

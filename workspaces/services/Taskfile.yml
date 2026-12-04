@@ -7,6 +7,13 @@ tasks:
   test:
     desc: Check that orders leaks and the others do not
     cmds: [scripts/test.sh]
+  unit:
+    desc: Unit tests of the service (no cluster)
+    dir: app
+    cmds: ["python3 -m unittest -v"]
+  scenario:
+    desc: "Inject or clear a fault: task services:scenario -- load-spike|failing-dependency|bad-rollout|all inject|clear"
+    cmds: ["scripts/scenario.sh {{.CLI_ARGS}}"]
   monitoring:
     desc: Optional kube-prometheus-stack, PodMonitor and ServiceMemoryLeak alert
     cmds: [scripts/monitoring.sh]
