@@ -137,7 +137,7 @@ model {
         style { icon ./icons/argo-icon-color.svg }
 
         templates = workload 'WorkflowTemplates' {
-          description 'Pre-approved: rolling-restart, collect-diagnostics, diagnose-and-restart. Critical ones suspend at the human-approval step.'
+          description 'Pre-approved: rolling-restart, collect-diagnostics, diagnose-and-restart, scale-out, rollout-undo. Critical ones suspend at the human-approval step.'
           style { icon ./icons/argo-icon-color.svg }
         }
         workflows = workload 'Workflows' {

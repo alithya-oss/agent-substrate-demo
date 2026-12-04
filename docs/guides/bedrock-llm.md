@@ -10,8 +10,8 @@ The agent has two modes, set by `AGENT_MODE`:
 
 | | `policy` (default) | `llm` |
 | --- | --- | --- |
-| Who decides | Fixed table: `ServiceMemoryLeak` gives `rolling-restart` | Amazon Bedrock, Converse API |
-| Choices | `rolling-restart` | `rolling-restart`, `collect-diagnostics`, `diagnose-and-restart`, or `none` to escalate to the owner |
+| Who decides | Fixed table: `ServiceMemoryLeak` gives `diagnose-and-restart` | Amazon Bedrock, Converse API |
+| Choices | `rolling-restart` | `rolling-restart`, `collect-diagnostics`, `diagnose-and-restart`, `scale-out`, `rollout-undo`, or `none` to escalate to the owner |
 | On stage | Deterministic | Varies between runs |
 
 When the `llm` mode fails for any reason, the agent decides with the `policy` table and says
