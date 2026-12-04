@@ -56,9 +56,9 @@ In actor mode:
 
 - **Wake.** Alertmanager cannot do mTLS or set the `ate-target-actor` header, so
   Service `alert-receiver` (same name and port) now fronts the Deployment
-  `alert-relay`. The relay calls `atenet-router` over mTLS and sets the header
+  `actor-lifecycle`. The relay calls `atenet-router` over mTLS and sets the header
   from its own configuration, never from the caller. The router allowlist
-  contains `spiffe://cluster.local/ns/agent-demo/sa/alert-relay`
+  contains `spiffe://cluster.local/ns/agent-demo/sa/actor-lifecycle`
   (`SUBSTRATE_EXTRA_INGRESS_SPIFFE_IDS`). A real alert woke the suspended actor
   2 s after it fired.
 - **Egress.** The actor reaches Prometheus and Backstage through

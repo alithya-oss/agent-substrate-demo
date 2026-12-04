@@ -1,5 +1,5 @@
 {
-  "name": "alert-relay",
+  "name": "actor-lifecycle",
   "private": true,
   "description": "Alertmanager -> atenet-router relay for the agent actor, with idle suspend",
   "type": "module",

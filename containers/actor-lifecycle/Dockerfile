@@ -3,14 +3,14 @@ FROM oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a4203
 ARG VERSION=dev
 ARG VCS_REF=unknown
 ARG BUILD_DATE=1970-01-01T00:00:00Z
-LABEL org.opencontainers.image.title="alert-relay" \
+LABEL org.opencontainers.image.title="actor-lifecycle" \
       org.opencontainers.image.description="Alertmanager to atenet-router relay for the agent actor, with idle suspend (self-healing demo)" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${VCS_REF}" \
       org.opencontainers.image.created="${BUILD_DATE}" \
       org.opencontainers.image.source="https://github.com/alithya-oss/agent-substrate-demo" \
       org.opencontainers.image.url="https://github.com/alithya-oss/agent-substrate-demo" \
-      org.opencontainers.image.documentation="https://github.com/alithya-oss/agent-substrate-demo/tree/main/containers/alert-relay" \
+      org.opencontainers.image.documentation="https://github.com/alithya-oss/agent-substrate-demo/tree/main/containers/actor-lifecycle" \
       org.opencontainers.image.authors="Alithya OSS" \
       org.opencontainers.image.vendor="Alithya" \
       org.opencontainers.image.licenses="Apache-2.0"
@@ -18,8 +18,8 @@ LABEL org.opencontainers.image.title="alert-relay" \
 # because the root filesystem is read-only in the cluster.
 ENV NODE_ENV=production BUN_RUNTIME_TRANSPILER_CACHE_PATH=0
 WORKDIR /app
-COPY workspaces/alert-relay/package.json /app/
-COPY workspaces/alert-relay/src /app/src
+COPY workspaces/actor-lifecycle/package.json /app/
+COPY workspaces/actor-lifecycle/src /app/src
 USER 10001:10001
 EXPOSE 8080
 HEALTHCHECK --interval=15s --timeout=3s --retries=3 \

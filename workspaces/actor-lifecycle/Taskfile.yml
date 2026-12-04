@@ -18,6 +18,6 @@ tasks:
     deps: [install]
     cmds: ["{{.RUN}} typecheck"]
   image:
-    desc: Build the image alert-relay:dev (context is the repository root)
+    desc: Build the image actor-lifecycle:dev (context is the repository root)
     dir: ../..
-    cmds: ["docker build -t alert-relay:dev -f containers/alert-relay/Dockerfile ."]
+    cmds: ["docker build -t actor-lifecycle:dev -f containers/actor-lifecycle/Dockerfile ."]

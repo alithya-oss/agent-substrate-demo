@@ -1,4 +1,4 @@
-# Alert relay
+# Actor lifecycle
 
 TypeScript on [Bun](https://bun.sh). Used only when the agent runs as an Agent Substrate actor
 (`AGENT_RUNTIME=actor`, see [`workspaces/agent/README.md`](../agent/README.md)).
@@ -7,7 +7,7 @@ Alertmanager cannot present a client certificate or set the `ate-target-actor` h
 to this relay through Service `agent-demo/alert-receiver`. The relay:
 
 1. **Forwards `POST /alert`** to `atenet-router` over mTLS, with its pod certificate
-   (`spiffe://cluster.local/ns/agent-demo/sa/alert-relay`, in the router allowlist). It sets
+   (`spiffe://cluster.local/ns/agent-demo/sa/actor-lifecycle`, in the router allowlist). It sets
    `ate-target-actor` from `ACTOR_TARGET`, never from the caller. The router wakes the suspended
    actor; the actor's answer goes back unchanged, so Alertmanager retries on 5xx.
 2. **Suspends the actor** 10 minutes after the last alert (`IDLE_SUSPEND_SECONDS`, `0` disables).
@@ -35,7 +35,7 @@ package manager, with Bun still the runtime:
    `node_modules`, not from Plug'n'Play.
 2. Replace `bun.lock` with `yarn.lock` (`yarn install`).
 3. Change `INSTALL` in `Taskfile.yml` to `yarn install --immutable`, and `RUN` to `yarn run`, then the
-   install step of `.github/workflows/alert-relay.yml`.
+   install step of `.github/workflows/actor-lifecycle.yml`.
 
 TypeScript stays on 5.9 (as in the Backstage workspace): Yarn 4.13 patches TypeScript on install and
 its patch fails on TypeScript 7, which no longer ships `lib/_tsc.js`. Checked with Yarn 4.13.0:
@@ -44,10 +44,10 @@ its patch fails on TypeScript 7, which no longer ships `lib/_tsc.js`. Checked wi
 The image does not run a package manager: it copies `package.json` and `src/`.
 
 ```bash
-task alert-relay:unit        # bun test
-task alert-relay:typecheck   # tsc --noEmit
-task alert-relay:image       # alert-relay:dev
+task actor-lifecycle:unit        # bun test
+task actor-lifecycle:typecheck   # tsc --noEmit
+task actor-lifecycle:image       # actor-lifecycle:dev
 ```
 
-Image and environment variables: [`containers/alert-relay/`](../../containers/alert-relay/README.md).
-Manifest: `workspaces/agent/k8s/actor/relay.yaml`.
+Image and environment variables: [`containers/actor-lifecycle/`](../../containers/actor-lifecycle/README.md).
+Manifest: `workspaces/agent/k8s/actor/actor-lifecycle.yaml`.

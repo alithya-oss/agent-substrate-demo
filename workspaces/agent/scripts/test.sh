@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # End-to-end: post an Alertmanager payload to the receiver, then check that the reasoning
 # ConfigMap exists and a labelled workflow is waiting at human-approval.
-# AGENT_RUNTIME=actor: the actor is suspended first, the alert goes through alert-relay and
+# AGENT_RUNTIME=actor: the actor is suspended first, the alert goes through actor-lifecycle and
 # atenet-router, and the test asserts the actor woke up (SUSPENDED -> RUNNING).
 set -euo pipefail
 # shellcheck source=lib.sh

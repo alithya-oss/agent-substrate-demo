@@ -27,7 +27,7 @@ TESTS="monitoring argo rbac" task test
 Optional install variables of `install-substrate.sh`:
 
 - `SUBSTRATE_SANDBOX_CLASSES`: sandbox classes to install (empty = `gvisor,microvm`). Use `gvisor` where Docker runs with `userns-remap`.
-- `SUBSTRATE_EXTRA_INGRESS_SPIFFE_IDS`: comma-separated SPIFFE IDs added to the `atenet-router` ingress allowlist (default: only `atenet-client`). The agent actor mode needs `spiffe://cluster.local/ns/agent-demo/sa/alert-relay`; changing it restarts `atenet-router`.
+- `SUBSTRATE_EXTRA_INGRESS_SPIFFE_IDS`: comma-separated SPIFFE IDs added to the `atenet-router` ingress allowlist (default: only `atenet-client`). The agent actor mode needs `spiffe://cluster.local/ns/agent-demo/sa/actor-lifecycle`; changing it restarts `atenet-router`.
 
 ## LoadBalancer addresses
 

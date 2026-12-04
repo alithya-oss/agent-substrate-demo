@@ -1,8 +1,8 @@
-# Alert relay image (`alert-relay`)
+# Actor lifecycle image (`actor-lifecycle`)
 
-Relay between Alertmanager and the agent actor (`workspaces/alert-relay`, TypeScript on Bun). Used
+Relay between Alertmanager and the agent actor (`workspaces/actor-lifecycle`, TypeScript on Bun). Used
 only in actor mode (`AGENT_RUNTIME=actor`), deployed by `workspaces/agent/scripts/up-actor.sh` as
-Deployment `agent-demo/alert-relay`. Details: [`workspaces/alert-relay/README.md`](../../workspaces/alert-relay/README.md).
+Deployment `agent-demo/actor-lifecycle`. Details: [`workspaces/actor-lifecycle/README.md`](../../workspaces/actor-lifecycle/README.md).
 
 - Base: `oven/bun:1.4.5-alpine`, pinned by digest. No runtime dependency: Bun runs the sources
   directly. User `10001:10001`. Port `8080` (`POST /alert`, `GET /healthz`).
@@ -28,8 +28,8 @@ Deployment `agent-demo/alert-relay`. Details: [`workspaces/alert-relay/README.md
 
 ```bash
 # Build (from the repository root)
-docker build -f containers/alert-relay/Dockerfile -t alert-relay:dev .
+docker build -f containers/actor-lifecycle/Dockerfile -t actor-lifecycle:dev .
 # Unit tests and type check, no container needed
-task alert-relay:unit
-task alert-relay:typecheck
+task actor-lifecycle:unit
+task actor-lifecycle:typecheck
 ```

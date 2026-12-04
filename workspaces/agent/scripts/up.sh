@@ -56,7 +56,7 @@ log "agent runtime: $runtime"
 if [[ "$runtime" == actor ]]; then
   exec "$(dirname "${BASH_SOURCE[0]}")/up-actor.sh"
 fi
-if kubectl -n agent-demo get deployment alert-relay >/dev/null 2>&1; then
+if kubectl -n agent-demo get deployment actor-lifecycle >/dev/null 2>&1; then
   log "removing the actor mode objects"
   actor_cleanup
 fi
