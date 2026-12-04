@@ -12,7 +12,7 @@ docker build -f containers/<image>/Dockerfile -t <name> .
 | `agent-substrate-demo/backstage` (published as `ghcr.io/alithya-oss/agent-substrate-demo/backstage`) | [`backstage/`](backstage/README.md) | `workspaces/backstage` | `workspaces/platform` (Helm) |
 | `alert-receiver-agent` | [`agent/`](agent/README.md) | `workspaces/agent/app` | `workspaces/agent` |
 | `actor-lifecycle` | [`actor-lifecycle/`](actor-lifecycle/README.md) | `workspaces/actor-lifecycle` | `workspaces/agent` (actor mode) |
-| `agent-kube-apiserver-proxy` | [`agent-kube-apiserver-proxy/`](agent-kube-apiserver-proxy/README.md) | `workspaces/agent-kube-apiserver-proxy` | `workspaces/agent` (actor mode) |
+| `actor-kube-apiserver-proxy` | [`actor-kube-apiserver-proxy/`](actor-kube-apiserver-proxy/README.md) | `workspaces/actor-kube-apiserver-proxy` | `workspaces/agent` (actor mode) |
 | `demo-service` | [`demo-service/`](demo-service/README.md) | `workspaces/services/app` | `workspaces/services` (`catalog`, `payments`, `orders`) |
 | `techdocs-build` | [`techdocs-build/`](techdocs-build/README.md) | none (runs on `docs/`) | `.github/workflows/techdocs.yml` |
 

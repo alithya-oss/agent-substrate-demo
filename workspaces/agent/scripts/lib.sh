@@ -50,7 +50,7 @@ actor_cleanup() {
     ate delete actor-template "$ACTOR_NAME" -a "$ATESPACE" >/dev/null 2>&1 || true
     ate delete atespace "$ATESPACE" >/dev/null 2>&1 || true
   fi
-  kubectl -n agent-demo delete deployment/actor-lifecycle deployment/agent-kube-apiserver-proxy service/agent-kube-apiserver-proxy \
+  kubectl -n agent-demo delete deployment/actor-lifecycle deployment/actor-kube-apiserver-proxy service/actor-kube-apiserver-proxy \
     networkpolicy/allow-egress-gateway serviceaccount/actor-lifecycle --ignore-not-found >/dev/null
   legacy_cleanup
   kubectl delete namespace agent-actors --ignore-not-found >/dev/null

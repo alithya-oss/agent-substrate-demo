@@ -1,8 +1,8 @@
-# Kubernetes API proxy image (`agent-kube-apiserver-proxy`)
+# Kubernetes API proxy image (`actor-kube-apiserver-proxy`)
 
-Narrow Kubernetes API proxy for the agent actor (`workspaces/agent-kube-apiserver-proxy`, TypeScript on Bun). Used
+Narrow Kubernetes API proxy for the agent actor (`workspaces/actor-kube-apiserver-proxy`, TypeScript on Bun). Used
 only in actor mode (`AGENT_RUNTIME=actor`), deployed by `workspaces/agent/scripts/up-actor.sh` as
-Deployment `agent-demo/agent-kube-apiserver-proxy`. Details: [`workspaces/agent-kube-apiserver-proxy/README.md`](../../workspaces/agent-kube-apiserver-proxy/README.md).
+Deployment `agent-demo/actor-kube-apiserver-proxy`. Details: [`workspaces/actor-kube-apiserver-proxy/README.md`](../../workspaces/actor-kube-apiserver-proxy/README.md).
 
 - Base: `oven/bun:1.4.5-alpine`, pinned by digest. No runtime dependency: Bun runs the sources
   directly. User `10001:10001`. Port `8081`.
@@ -23,8 +23,8 @@ Deployment `agent-demo/agent-kube-apiserver-proxy`. Details: [`workspaces/agent-
 
 ```bash
 # Build (from the repository root)
-docker build -f containers/agent-kube-apiserver-proxy/Dockerfile -t agent-kube-apiserver-proxy:dev .
+docker build -f containers/actor-kube-apiserver-proxy/Dockerfile -t actor-kube-apiserver-proxy:dev .
 # Unit tests and type check, no container needed
-task agent-kube-apiserver-proxy:unit
-task agent-kube-apiserver-proxy:typecheck
+task actor-kube-apiserver-proxy:unit
+task actor-kube-apiserver-proxy:typecheck
 ```

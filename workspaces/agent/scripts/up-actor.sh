@@ -39,9 +39,9 @@ docker push -q "$REGISTRY/$IMAGE" >/dev/null
 digest="$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$REGISTRY/$IMAGE" | grep "^$REGISTRY/" | head -1)"
 [[ -n "$digest" ]] || { echo "no registry digest for $REGISTRY/$IMAGE" >&2; exit 1; }
 
-# actor-lifecycle and agent-kube-apiserver-proxy are plain Deployments: their images go to the kind nodes.
+# actor-lifecycle and actor-kube-apiserver-proxy are plain Deployments: their images go to the kind nodes.
 VCS_REF="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo unknown)"
-for component in actor-lifecycle:actor-lifecycle agent-kube-apiserver-proxy:agent-kube-apiserver-proxy; do
+for component in actor-lifecycle:actor-lifecycle actor-kube-apiserver-proxy:actor-kube-apiserver-proxy; do
   workspace="${component%%:*}" image="${component#*:}:dev"
   log "build $image (workspaces/$workspace)"
   docker build -q -t "$image" --build-arg "VCS_REF=$VCS_REF" \
@@ -63,8 +63,8 @@ done
 [[ "$("${K[@]}" -n agent-actors get workerpool agent -o jsonpath='{.status.readyReplicas}')" == 1 ]] \
   || { echo "worker pool agent is not ready" >&2; exit 1; }
 # Same :dev tag after a rebuild: restart so that the pods run the new image.
-"${K[@]}" -n agent-demo rollout restart deployment/actor-lifecycle deployment/agent-kube-apiserver-proxy >/dev/null
-"${K[@]}" -n agent-demo rollout status deployment/actor-lifecycle deployment/agent-kube-apiserver-proxy --timeout=120s
+"${K[@]}" -n agent-demo rollout restart deployment/actor-lifecycle deployment/actor-kube-apiserver-proxy >/dev/null
+"${K[@]}" -n agent-demo rollout status deployment/actor-lifecycle deployment/actor-kube-apiserver-proxy --timeout=120s
 
 log "create atespace, template and actor (gvisor)"
 ate create atespace "$ATESPACE" >/dev/null 2>&1 || true

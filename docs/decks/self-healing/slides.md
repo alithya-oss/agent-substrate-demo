@@ -288,7 +288,7 @@ Plan B si la démo échoue : aller aux slides d'annexe « Sur kind » (captures 
 
 <div class="text-xs mt-2 opacity-80">
 
-**Deployment ou acteur ?** Le Deployment reste le mode par défaut ; l'acteur est optionnel (`AGENT_RUNTIME=actor`). Alertmanager ne peut pas appeler un acteur : `atenet-router` exige un certificat mTLS et l'en-tête `ate-target-actor`. Un relais (`actor-lifecycle`) fournit les deux. L'acteur n'a pas de jeton Kubernetes : un proxy étroit (`agent-kube-apiserver-proxy`) lui donne accès aux ConfigMaps et Workflows de `remediation`. Le jeton Backstage et la clé Bedrock sont injectés par la passerelle de sortie. Le relais remet l'acteur en sommeil 10 min après la dernière alerte. Reste à faire : `microvm`, relais multi-réplicas.
+**Deployment ou acteur ?** Le Deployment reste le mode par défaut ; l'acteur est optionnel (`AGENT_RUNTIME=actor`). Alertmanager ne peut pas appeler un acteur : `atenet-router` exige un certificat mTLS et l'en-tête `ate-target-actor`. Un relais (`actor-lifecycle`) fournit les deux. L'acteur n'a pas de jeton Kubernetes : un proxy étroit (`actor-kube-apiserver-proxy`) lui donne accès aux ConfigMaps et Workflows de `remediation`. Le jeton Backstage et la clé Bedrock sont injectés par la passerelle de sortie. Le relais remet l'acteur en sommeil 10 min après la dernière alerte. Reste à faire : `microvm`, relais multi-réplicas.
 </div>
 
 <style>

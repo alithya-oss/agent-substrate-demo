@@ -19,9 +19,9 @@ includes:
   actor-lifecycle:
     taskfile: workspaces/actor-lifecycle/Taskfile.yml
     dir: workspaces/actor-lifecycle
-  agent-kube-apiserver-proxy:
-    taskfile: workspaces/agent-kube-apiserver-proxy/Taskfile.yml
-    dir: workspaces/agent-kube-apiserver-proxy
+  actor-kube-apiserver-proxy:
+    taskfile: workspaces/actor-kube-apiserver-proxy/Taskfile.yml
+    dir: workspaces/actor-kube-apiserver-proxy
   backstage:
     taskfile: workspaces/backstage/Taskfile.yml
     dir: workspaces/backstage

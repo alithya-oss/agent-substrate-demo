@@ -186,9 +186,9 @@ model {
           technology 'TypeScript, Bun (workspaces/actor-lifecycle)'
           style { icon bootstrap:arrow-left-right }
         }
-        kubeApiserverProxy = workload 'agent-kube-apiserver-proxy' {
+        kubeApiserverProxy = workload 'actor-kube-apiserver-proxy' {
           description 'Actor mode only. Allows ConfigMaps, Workflows and WorkflowTemplates of remediation, adds the agent ServiceAccount token. Ingress only from atenet-egress.'
-          technology 'TypeScript, Bun (workspaces/agent-kube-apiserver-proxy)'
+          technology 'TypeScript, Bun (workspaces/actor-kube-apiserver-proxy)'
           style { icon bootstrap:shield-lock }
         }
         actor = workload 'actor alert-receiver' {

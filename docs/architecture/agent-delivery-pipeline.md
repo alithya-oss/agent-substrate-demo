@@ -36,7 +36,7 @@ The workflow runs when `workspaces/agent/**`, `containers/agent/**`,
    registry (`localhost:5001/alert-receiver-agent:dev`), because an actor
    template needs an image digest (`name@sha256:...`) the workers can pull.
    The relay and the API server proxy have their own images (`actor-lifecycle`,
-   `agent-kube-apiserver-proxy`, TypeScript on Bun), built and loaded into kind
+   `actor-kube-apiserver-proxy`, TypeScript on Bun), built and loaded into kind
    by `scripts/up-actor.sh`.
 3. **Apply.** `kubectl apply -k workspaces/agent/k8s` creates the `agent-demo`
    namespace (Pod Security `restricted`), the `agent` ServiceAccount, the

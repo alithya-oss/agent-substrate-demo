@@ -292,7 +292,7 @@ class ActiveWorkflowGuardTest(unittest.TestCase):
 
 
 class KubeOverrideTest(unittest.TestCase):
-    """KUBE_API_URL (actor mode): plain HTTP to agent-kube-apiserver-proxy, no token, no CA."""
+    """KUBE_API_URL (actor mode): plain HTTP to actor-kube-apiserver-proxy, no token, no CA."""
 
     @classmethod
     def setUpClass(cls):
