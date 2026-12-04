@@ -14,14 +14,14 @@ kind: Deployment
 metadata:
   name: actor-lifecycle
   namespace: agent-demo
-  labels: {app.kubernetes.io/name: actor-lifecycle}
+  labels: {app.kubernetes.io/name: actor-lifecycle, backstage.io/kubernetes-id: actor-lifecycle}
 spec:
   replicas: 1
   selector:
     matchLabels: {app.kubernetes.io/name: actor-lifecycle}
   template:
     metadata:
-      labels: {app.kubernetes.io/name: actor-lifecycle}
+      labels: {app.kubernetes.io/name: actor-lifecycle, backstage.io/kubernetes-id: actor-lifecycle}
     spec:
       serviceAccountName: actor-lifecycle
       automountServiceAccountToken: false
@@ -74,7 +74,7 @@ spec:
 ---
 apiVersion: v1
 kind: Service
-metadata: {name: alert-receiver, namespace: agent-demo}
+metadata: {name: alert-receiver, namespace: agent-demo, labels: {backstage.io/kubernetes-id: actor-lifecycle}}
 spec:
   selector: {app.kubernetes.io/name: actor-lifecycle}
   ports:

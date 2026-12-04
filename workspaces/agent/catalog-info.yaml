@@ -6,6 +6,10 @@ metadata:
   description: "alert-receiver: receives Alertmanager webhooks and runs the remediation agent (Deployment, or Agent Substrate actor in actor mode)"
   annotations:
     github.com/project-slug: alithya-oss/agent-substrate-demo
+    # Kubernetes tab: objects labelled backstage.io/kubernetes-id in agent-demo
+    # (read-only Role, workspaces/agent/k8s/backstage-rbac.yaml).
+    backstage.io/kubernetes-id: agent
+    backstage.io/kubernetes-namespace: agent-demo
     backstage.io/source-location: url:https://github.com/alithya-oss/agent-substrate-demo/tree/main/workspaces/agent/
   links:
     - {url: https://github.com/alithya-oss/agent-substrate-demo/blob/main/workspaces/agent/README.md, title: README}

@@ -70,7 +70,7 @@ installed and tested on its own. Without MetalLB the Services stay
 | `agent-demo/agent` | Read WorkflowTemplates, create and read workflows, write ConfigMaps in `remediation` | Do anything in `shop`. The agent never runs `kubectl`. |
 | `remediation/remediator` | Patch Deployments and read pods, logs and events in `shop` | Anything else |
 | `remediation/backstage` | Read workflows, update and patch them (resume, stop), read ConfigMaps, pods and logs | Create or delete workflows |
-| `backstage/backstage` | Read pods, logs, Services, ConfigMaps and workloads in `shop` | Read Secrets or anything outside `shop` |
+| `backstage/backstage` | Read pods, logs, Services, ConfigMaps and workloads in `shop` and `agent-demo` | Read Secrets or anything outside `shop` and `agent-demo` |
 
 Kubernetes RBAC cannot separate Argo `resume` and `stop` from the other
 workflow updates, so the `backstage` ServiceAccount can also `retry`,

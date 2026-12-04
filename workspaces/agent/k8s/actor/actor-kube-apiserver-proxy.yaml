@@ -7,14 +7,14 @@ kind: Deployment
 metadata:
   name: actor-kube-apiserver-proxy
   namespace: agent-demo
-  labels: {app.kubernetes.io/name: actor-kube-apiserver-proxy}
+  labels: {app.kubernetes.io/name: actor-kube-apiserver-proxy, backstage.io/kubernetes-id: actor-kube-apiserver-proxy}
 spec:
   replicas: 1
   selector:
     matchLabels: {app.kubernetes.io/name: actor-kube-apiserver-proxy}
   template:
     metadata:
-      labels: {app.kubernetes.io/name: actor-kube-apiserver-proxy}
+      labels: {app.kubernetes.io/name: actor-kube-apiserver-proxy, backstage.io/kubernetes-id: actor-kube-apiserver-proxy}
     spec:
       serviceAccountName: agent
       securityContext:
@@ -43,7 +43,7 @@ spec:
 ---
 apiVersion: v1
 kind: Service
-metadata: {name: actor-kube-apiserver-proxy, namespace: agent-demo}
+metadata: {name: actor-kube-apiserver-proxy, namespace: agent-demo, labels: {backstage.io/kubernetes-id: actor-kube-apiserver-proxy}}
 spec:
   selector: {app.kubernetes.io/name: actor-kube-apiserver-proxy}
   ports:

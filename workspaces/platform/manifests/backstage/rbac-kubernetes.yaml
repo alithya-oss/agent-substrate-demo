@@ -1,5 +1,6 @@
 # Identity of the Backstage pod, used by the Kubernetes plugin (entity tab) with its
-# in-cluster token. Read-only, and only in `shop`, where the demo services run.
+# in-cluster token. Read-only, in `shop`, where the demo services run. The same Role in
+# `agent-demo` belongs to the agent workspace (workspaces/agent/k8s/backstage-rbac.yaml).
 # The Argo calls of the agent-remediation plugin keep their own identity
 # (remediation/backstage, see manifests/remediation/rbac-backstage.yaml).
 apiVersion: v1

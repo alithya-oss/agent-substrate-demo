@@ -19,7 +19,7 @@ backstage:
         # request of http://<lb-ip>:7007 to HTTPS and the app does not load.
         upgrade-insecure-requests: false
     # Kubernetes plugin (entity tab): the API server of this cluster, with the in-cluster token
-    # of the pod ServiceAccount backstage/backstage (read-only in `shop`, see
+    # of the pod ServiceAccount backstage/backstage (read-only in `shop` and `agent-demo`, see
     # manifests/backstage/rbac-kubernetes.yaml). Entities select their objects with
     # backstage.io/kubernetes-id and backstage.io/kubernetes-namespace.
     kubernetes:

@@ -6,6 +6,10 @@ metadata:
   description: Actor mode only. Forwards Alertmanager alerts to the agent actor through atenet-router (mTLS, ate-target-actor), and suspends the actor after 10 min without an alert
   annotations:
     github.com/project-slug: alithya-oss/agent-substrate-demo
+    # Kubernetes tab: objects labelled backstage.io/kubernetes-id in agent-demo
+    # (read-only Role, workspaces/agent/k8s/backstage-rbac.yaml).
+    backstage.io/kubernetes-id: actor-lifecycle
+    backstage.io/kubernetes-namespace: agent-demo
     backstage.io/source-location: url:https://github.com/alithya-oss/agent-substrate-demo/tree/main/workspaces/actor-lifecycle/
   links:
     - {url: https://github.com/alithya-oss/agent-substrate-demo/blob/main/workspaces/actor-lifecycle/README.md, title: README}
