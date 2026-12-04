@@ -352,6 +352,21 @@ cmd_run() {
 # alert and the agent workflow, print the template and the reasoning, apply the decision, clear the fault.
 # The orders leak would also alert: it is silenced (30 min) and its pod replaced, which keeps the same
 # ReplicaSet (a rollout restart would not). DECISION defaults to cancel here, nothing is changed on the cluster.
+# Create an Alertmanager silence (JSON on stdin) through a short-lived `kubectl proxy`.
+# `kubectl create --raw` sends no JSON content type (HTTP 415).
+post_silence() {
+  local proxy_log port pid rc=0
+  proxy_log=$(mktemp)
+  "${K[@]}" proxy --port=0 >"$proxy_log" 2>&1 &
+  pid=$!
+  for _ in $(seq 1 20); do grep -q 'serving on' "$proxy_log" && break; sleep 0.5; done
+  port=$(sed -n 's/.*127.0.0.1:\([0-9]*\).*/\1/p' "$proxy_log" | head -1)
+  curl -fsS -X POST -H 'Content-Type: application/json' -o /dev/null --data-binary @- \
+    "http://127.0.0.1:$port/api/v1/namespaces/monitoring/services/kps-alertmanager:http-web/proxy/api/v2/silences" || rc=$?
+  kill "$pid" 2>/dev/null || true
+  rm -f "$proxy_log"
+  return "$rc"
+}
 cmd_scenario() {
   local name=${1:-} baseline_wf wf inc template target ends
   case "$name" in
@@ -372,7 +387,7 @@ print(json.dumps({"matchers": [
     {"name": "pod", "value": "orders-.*", "isRegex": True}],
   "startsAt": now, "endsAt": sys.argv[1], "createdBy": "rehearse.sh", "comment": "scenario " + sys.argv[2]}))' \
     "$ends" "$name" \
-    | "${K[@]}" create --raw '/api/v1/namespaces/monitoring/services/kps-alertmanager:http-web/proxy/api/v2/silences' -f - >/dev/null
+    | post_silence
   "${K[@]}" -n shop delete pod "$(orders_pod)" --wait=false >/dev/null
   baseline_wf="$(latest_workflow || true)"
   say "injecting $name"

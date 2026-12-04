@@ -77,6 +77,7 @@ def _load_loop() -> None:
     while LOAD_MIB_PER_RPS > 0:
         target = _ballast_mib(_rate(time.monotonic()), LOAD_MIB_PER_RPS)
         if abs(target - len(_ballast) // 2**20) >= 1:
+            _ballast = bytearray()  # free the old block first: old + new would exceed the memory limit
             chunk = bytearray(target * 2**20)
             for i in range(0, len(chunk), 4096):
                 chunk[i] = 1

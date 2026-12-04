@@ -11,14 +11,23 @@ usage() { echo "usage: $0 load-spike|failing-dependency|bad-rollout|all inject|c
 SCENARIO=$1
 ACTION=$2
 
-# Degrade every payments pod: POST /fault through the API server pod proxy.
+# Degrade every payments pod: POST /fault through the API server pod proxy. `kubectl create --raw`
+# sends no JSON content type (HTTP 415), so a short-lived `kubectl proxy` and curl are used.
 degrade_payments() {
-  local pod
+  local pod proxy_log port pid
+  need curl
+  proxy_log=$(mktemp)
+  "${K[@]}" proxy --port=0 >"$proxy_log" 2>&1 &
+  pid=$!
+  for _ in $(seq 1 20); do grep -q 'serving on' "$proxy_log" && break; sleep 0.5; done
+  port=$(sed -n 's/.*127.0.0.1:\([0-9]*\).*/\1/p' "$proxy_log" | head -1)
   for pod in $("${K[@]}" -n shop get pod -l app.kubernetes.io/name=payments -o name); do
-    "${K[@]}" create --raw "/api/v1/namespaces/shop/pods/${pod#pod/}:8080/proxy/fault" -f /dev/null >/dev/null
+    curl -fsS -X POST -H 'Content-Type: application/json' -o /dev/null \
+      "http://127.0.0.1:$port/api/v1/namespaces/shop/pods/${pod#pod/}:8080/proxy/fault"
   done
+  kill "$pid" 2>/dev/null || true
+  rm -f "$proxy_log"
 }
-
 inject() {
   case $1 in
     load-spike)
