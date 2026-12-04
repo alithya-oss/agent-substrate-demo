@@ -3,7 +3,7 @@
 This runbook enables the `llm` decision mode of the remediation agent with Amazon Bedrock. It
 covers the AWS setup, the credentials, a rehearsal on kind, key rotation, and cleanup. It is
 for the person who prepares and runs the demo. The image variables are in
-[`containers/agent/README.md`](https://github.com/alithya-oss/agent-substrate-demo/blob/main/containers/agent/README.md)
+[`workspaces/agent/containers/agent/README.md`](https://github.com/alithya-oss/agent-substrate-demo/blob/main/workspaces/agent/containers/agent/README.md)
 and are not repeated here.
 
 The agent has two modes, set by `AGENT_MODE`:

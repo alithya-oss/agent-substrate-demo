@@ -1,0 +1,4 @@
+# Build context: repository root (docker build -f workspaces/agent/containers/agent/Dockerfile .).
+# Allow-list: only the files the image copies.
+*
+!workspaces/agent/app/agent.py

@@ -23,7 +23,7 @@ Deployment `agent-demo/actor-kube-apiserver-proxy`. Details: [`workspaces/actor-
 
 ```bash
 # Build (from the repository root)
-docker build -f containers/actor-kube-apiserver-proxy/Dockerfile -t actor-kube-apiserver-proxy:dev .
+docker build -f workspaces/actor-kube-apiserver-proxy/containers/actor-kube-apiserver-proxy/Dockerfile -t actor-kube-apiserver-proxy:dev .
 # Unit tests and type check, no container needed
 task actor-kube-apiserver-proxy:unit
 task actor-kube-apiserver-proxy:typecheck

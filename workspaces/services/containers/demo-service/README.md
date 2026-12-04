@@ -20,7 +20,7 @@ deployed three times by `workspaces/services`: `catalog`, `payments` and `orders
 
 ```bash
 # Build (from the repository root)
-docker build -f containers/demo-service/Dockerfile -t demo-service:dev .
+docker build -f workspaces/services/containers/demo-service/Dockerfile -t demo-service:dev .
 
 # Run locally, leaking 1 MiB/s
 docker run --rm -p 8080:8080 -e SERVICE_NAME=orders -e LEAK_BYTES_PER_SEC=1048576 demo-service:dev

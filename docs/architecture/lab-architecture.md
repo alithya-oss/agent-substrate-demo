@@ -13,7 +13,7 @@ namespaces of the cluster and the flows of one incident.
 | Element | Role |
 | --- | --- |
 | Task | Entry point (`Taskfile.yml`). `task ate:up`, `ate:run` and `ate:down` run the whole demo. The `platform:`, `services:`, `agent:`, `backstage:` and `aws:` namespaces run one workspace each. |
-| Docker and kind CLI | Build the images of `containers/` and load them into every node (`kind load docker-image`, with a `ctr import` fallback when the kind CLI is older than the one that created the cluster). |
+| Docker and kind CLI | Build the images of `workspaces/*/containers/` and `containers/techdocs-build` and load them into every node (`kind load docker-image`, with a `ctr import` fallback when the kind CLI is older than the one that created the cluster). |
 | Playwright container | Used by `task ate:run`: headless Chromium opens the Backstage card of `orders`, clicks **Approve** or **Cancel** and saves `card-pending.png` and `card-after.png`. |
 | `bedrock.env` | `~/.config/agent-substrate-demo/bedrock.env` (mode 600, outside the repository). `task agent:up` turns it into Secret `agent-demo/bedrock-credentials`. Only used by the `llm` mode of the agent. |
 

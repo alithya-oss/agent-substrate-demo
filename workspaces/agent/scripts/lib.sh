@@ -5,7 +5,7 @@ set -euo pipefail
 CLUSTER_NAME="${CLUSTER_NAME:-agent-substrate-demo}"
 IMAGE="${IMAGE:-alert-receiver-agent:dev}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# Repository root: build context of the images in containers/.
+# Repository root: build context of the images in workspaces/*/containers/.
 REPO_ROOT="$(cd "$ROOT/../.." && pwd)"
 CATALOG_INFO="${CATALOG_INFO:-$ROOT/../services/catalog-info.yaml}"
 export ROOT REPO_ROOT CLUSTER_NAME IMAGE CATALOG_INFO

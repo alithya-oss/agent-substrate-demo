@@ -1,4 +1,4 @@
-// Model of the delivery pipeline of the agent: workspaces/agent, containers/agent,
+// Model of the delivery pipeline of the agent: workspaces/agent, workspaces/agent/containers/agent,
 // .github/workflows/agent.yml and .pre-commit-config.yaml.
 model {
   delivery = system 'Agent delivery' {
@@ -6,7 +6,7 @@ model {
     style { icon bootstrap:git }
 
     source = artifact 'Agent sources' {
-      description 'workspaces/agent/app/agent.py (and its unit tests), workspaces/agent/deploy/kubernetes (kustomization), containers/agent/Dockerfile, remediation RBAC in workspaces/platform/deploy/kubernetes/remediation.'
+      description 'workspaces/agent/app/agent.py (and its unit tests), workspaces/agent/deploy/kubernetes (kustomization), workspaces/agent/containers/agent/Dockerfile, remediation RBAC in workspaces/platform/deploy/kubernetes/remediation.'
       style { icon bootstrap:file-earmark-code }
     }
     prek = tool 'Prek hooks' {
@@ -19,7 +19,7 @@ model {
       style { icon bootstrap:github }
     }
     image = artifact 'alert-receiver-agent:dev' {
-      description 'Image built from containers/agent/Dockerfile: python:3.13-alpine pinned by digest, non-root user 10001, HEALTHCHECK on /healthz, OCI labels with VCS_REF and BUILD_DATE.'
+      description 'Image built from workspaces/agent/containers/agent/Dockerfile: python:3.13-alpine pinned by digest, non-root user 10001, HEALTHCHECK on /healthz, OCI labels with VCS_REF and BUILD_DATE.'
       style { icon bootstrap:box-seam }
     }
   }

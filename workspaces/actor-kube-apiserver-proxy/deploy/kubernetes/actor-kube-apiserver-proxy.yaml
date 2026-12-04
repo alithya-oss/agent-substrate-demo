@@ -23,7 +23,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: actor-kube-apiserver-proxy
-          # workspaces/actor-kube-apiserver-proxy (TypeScript, Bun), image containers/actor-kube-apiserver-proxy.
+          # workspaces/actor-kube-apiserver-proxy (TypeScript, Bun), image workspaces/actor-kube-apiserver-proxy/containers/actor-kube-apiserver-proxy.
           image: actor-kube-apiserver-proxy:dev
           imagePullPolicy: IfNotPresent
           env:

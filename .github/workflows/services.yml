@@ -2,10 +2,10 @@ name: services
 
 on:
   pull_request:
-    paths: ["workspaces/services/**", "containers/demo-service/**", ".github/workflows/services.yml"]
+    paths: ["workspaces/services/**", ".github/workflows/services.yml"]
   push:
     branches: [main]
-    paths: ["workspaces/services/**", "containers/demo-service/**", ".github/workflows/services.yml"]
+    paths: ["workspaces/services/**", ".github/workflows/services.yml"]
 
 permissions:
   contents: read
@@ -25,7 +25,7 @@ jobs:
       - name: Hadolint
         uses: hadolint/hadolint-action@v3.1.0
         with:
-          dockerfile: containers/demo-service/Dockerfile
+          dockerfile: workspaces/services/containers/demo-service/Dockerfile
       - name: Validate manifests (kubeconform)
         run: |
           set -euo pipefail

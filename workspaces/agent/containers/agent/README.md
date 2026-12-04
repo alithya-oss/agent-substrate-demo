@@ -36,7 +36,7 @@ pre-approved Argo WorkflowTemplate. Details: [`workspaces/agent/README.md`](../.
 
 ```bash
 # Build (from the repository root)
-docker build -f containers/agent/Dockerfile -t alert-receiver-agent:dev .
+docker build -f workspaces/agent/containers/agent/Dockerfile -t alert-receiver-agent:dev .
 
 # Unit tests, no container needed
 task agent:unit

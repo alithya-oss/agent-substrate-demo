@@ -31,7 +31,7 @@ created by `workspaces/platform/scripts/install-backstage.sh`. Sign-in is the gu
 
 ```bash
 # Build (from the repository root)
-docker build -f containers/backstage/Dockerfile -t agent-substrate-demo/backstage:dev .
+docker build -f workspaces/backstage/containers/backstage/Dockerfile -t agent-substrate-demo/backstage:dev .
 # or: task backstage:image
 
 # Run locally against a PostgreSQL on the host (the card stays empty without Argo)

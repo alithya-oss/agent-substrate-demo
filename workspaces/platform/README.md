@@ -116,7 +116,7 @@ The agent updates the same ConfigMap as it reasons. Backstage reads it with the 
 
 ## Backstage image
 
-`install-backstage.sh` builds `containers/backstage/Dockerfile` locally and loads it into kind by default, which works offline. To use the published image instead:
+`install-backstage.sh` builds `workspaces/backstage/containers/backstage/Dockerfile` locally and loads it into kind by default, which works offline. To use the published image instead:
 
 ```bash
 BACKSTAGE_IMAGE_REGISTRY=ghcr.io \

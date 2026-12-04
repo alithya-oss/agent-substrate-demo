@@ -31,7 +31,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: relay
-          # workspaces/actor-lifecycle (TypeScript, Bun), image containers/actor-lifecycle.
+          # workspaces/actor-lifecycle (TypeScript, Bun), image workspaces/actor-lifecycle/containers/actor-lifecycle.
           image: actor-lifecycle:dev
           imagePullPolicy: IfNotPresent
           env:

@@ -5,7 +5,7 @@ set -euo pipefail
 CLUSTER_NAME="${CLUSTER_NAME:-shop-demo}"
 IMAGE="${IMAGE:-demo-service:dev}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# Repository root: build context of the images in containers/.
+# Repository root: build context of the images in workspaces/*/containers/.
 REPO_ROOT="$(cd "$ROOT/../.." && pwd)"
 export ROOT REPO_ROOT CLUSTER_NAME IMAGE
 

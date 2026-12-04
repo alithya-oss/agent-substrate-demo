@@ -15,15 +15,15 @@ that `.github/workflows/backstage-image.yml` publishes to GHCR.
 | --- | --- |
 | Prek (commit) | ShellCheck, Hadolint, yamllint, gitleaks, markdownlint and the generic hooks of `.pre-commit-config.yaml`. The `prek` workflow runs the same hooks on pull requests. |
 | `task agent:unit` | Unit tests of `workspaces/agent/app`, without a cluster. |
-| Workflow `agent`, job `lint-and-unit` | ShellCheck on `workspaces/agent/scripts`, Hadolint on `containers/agent/Dockerfile`, unit tests. |
+| Workflow `agent`, job `lint-and-unit` | ShellCheck on `workspaces/agent/scripts`, Hadolint on `workspaces/agent/containers/agent/Dockerfile`, unit tests. |
 | Workflow `agent`, job `e2e` | On a kind cluster: `STACK="argo"` platform (Argo Workflows and the remediation RBAC), `task agent:up`, then `task agent:test`. |
 
-The workflow runs when `workspaces/agent/**`, `containers/agent/**`,
+The workflow runs when `workspaces/agent/**`,
 `workspaces/platform/deploy/kubernetes/remediation/**` or the workflow file changes.
 
 ## Steps of `task agent:up`
 
-1. **Build.** `docker build -f containers/agent/Dockerfile` from the repository
+1. **Build.** `docker build -f workspaces/agent/containers/agent/Dockerfile` from the repository
    root, with the build arguments `VCS_REF` (commit) and `BUILD_DATE`. The image
    `alert-receiver-agent:dev` is based on `python:3.13-alpine` pinned by digest,
    runs as user `10001`, has a `HEALTHCHECK` on `/healthz` and carries OCI

@@ -46,7 +46,7 @@ for component in actor-lifecycle:actor-lifecycle actor-kube-apiserver-proxy:acto
   log "build $image (workspaces/$workspace)"
   docker build -q -t "$image" --build-arg "VCS_REF=$VCS_REF" \
     --build-arg "BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-    -f "$REPO_ROOT/containers/$workspace/Dockerfile" "$REPO_ROOT" >/dev/null
+    -f "$REPO_ROOT/workspaces/$workspace/containers/$workspace/Dockerfile" "$REPO_ROOT" >/dev/null
   load_image "$image"
 done
 log "apply relay, API server proxy and worker pool"

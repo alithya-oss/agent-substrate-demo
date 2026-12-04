@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Backstage from the official Helm chart, running the demo image of containers/backstage/ (app in workspaces/backstage/).
+# Backstage from the official Helm chart, running the demo image of workspaces/backstage/containers/backstage/ (app in workspaces/backstage/).
 #
 # Default (offline): build the image from the repository and load it into kind.
 # Published image: set BACKSTAGE_IMAGE_REPOSITORY and BACKSTAGE_IMAGE_TAG, and
@@ -23,8 +23,8 @@ image="$repository:$tag"
 [[ "$registry" != "docker.io" ]] && image="$registry/$image"
 
 if [[ -z "${BACKSTAGE_IMAGE_REPOSITORY:-}" ]]; then
-  log "building $image with containers/backstage/Dockerfile (several minutes the first time)"
-  docker build -f "$REPO_ROOT/containers/backstage/Dockerfile" -t "$image" "$REPO_ROOT"
+  log "building $image with workspaces/backstage/containers/backstage/Dockerfile (several minutes the first time)"
+  docker build -f "$REPO_ROOT/workspaces/backstage/containers/backstage/Dockerfile" -t "$image" "$REPO_ROOT"
 fi
 if docker image inspect "$image" >/dev/null 2>&1 || docker pull "$image"; then
   load_image "$image"

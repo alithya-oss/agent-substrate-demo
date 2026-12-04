@@ -28,7 +28,7 @@ Deployment `agent-demo/actor-lifecycle`. Details: [`workspaces/actor-lifecycle/R
 
 ```bash
 # Build (from the repository root)
-docker build -f containers/actor-lifecycle/Dockerfile -t actor-lifecycle:dev .
+docker build -f workspaces/actor-lifecycle/containers/actor-lifecycle/Dockerfile -t actor-lifecycle:dev .
 # Unit tests and type check, no container needed
 task actor-lifecycle:unit
 task actor-lifecycle:typecheck

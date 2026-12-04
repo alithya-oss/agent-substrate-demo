@@ -3,10 +3,10 @@ name: backstage
 on:
   workflow_dispatch:
   pull_request:
-    paths: ["workspaces/backstage/**", "containers/backstage/**", "workspaces/services/catalog-info.yaml", "catalog-info.yaml", "mkdocs.yml", "docs/**", ".github/workflows/backstage.yml"]
+    paths: ["workspaces/backstage/**", "workspaces/services/catalog-info.yaml", "catalog-info.yaml", "mkdocs.yml", "docs/**", ".github/workflows/backstage.yml"]
   push:
     branches: [main]
-    paths: ["workspaces/backstage/**", "containers/backstage/**", "workspaces/services/catalog-info.yaml", "catalog-info.yaml", "mkdocs.yml", "docs/**", ".github/workflows/backstage.yml"]
+    paths: ["workspaces/backstage/**", "workspaces/services/catalog-info.yaml", "catalog-info.yaml", "mkdocs.yml", "docs/**", ".github/workflows/backstage.yml"]
 
 permissions:
   contents: read
@@ -71,8 +71,8 @@ jobs:
       - name: Hadolint
         uses: hadolint/hadolint-action@v3.1.0
         with:
-          dockerfile: containers/backstage/Dockerfile
+          dockerfile: workspaces/backstage/containers/backstage/Dockerfile
       - uses: docker/setup-buildx-action@v3
       - name: Build
         working-directory: .
-        run: docker build -f containers/backstage/Dockerfile -t agent-substrate-demo/backstage:ci .
+        run: docker build -f workspaces/backstage/containers/backstage/Dockerfile -t agent-substrate-demo/backstage:ci .

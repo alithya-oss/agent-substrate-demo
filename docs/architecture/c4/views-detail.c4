@@ -36,7 +36,7 @@ views {
     delivery.prek -> delivery.source 'git commit: Prek hooks'
     delivery.ci -> delivery.source 'Pull request: lint-and-unit, then e2e'
     developer -> lab.host.task 'task agent:up'
-    lab.host.task -> lab.host.docker 'docker build -f containers/agent/Dockerfile'
+    lab.host.task -> lab.host.docker 'docker build -f workspaces/agent/containers/agent/Dockerfile'
     lab.host.docker -> delivery.image 'alert-receiver-agent:dev'
     lab.host.docker -> lab.cluster 'kind load docker-image (ctr import fallback)'
     lab.host.task -> lab.cluster.agentDemo 'kubectl apply -k workspaces/agent/deploy/kubernetes; ConfigMaps and Secret'

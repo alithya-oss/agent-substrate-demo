@@ -1,4 +1,4 @@
-# Build context: repository root (docker build -f containers/backstage/Dockerfile .).
+# Build context: repository root (docker build -f workspaces/backstage/containers/backstage/Dockerfile .).
 **/node_modules
 **/dist
 **/dist-types
