@@ -415,7 +415,7 @@ Le modèle reçoit des faits en plus : tendance du trafic, âge de la dernière 
 </style>
 
 <!--
-~1 min. Mêmes alertes qu'avec la table, mais la décision change avec les faits. Rien n'a été exécuté sur un cluster pour ces trois scénarios : les tests unitaires de l'agent utilisent un modèle simulé, les règles Prometheus sont validées par promtool, pas évaluées sur des métriques réelles.
+~1 min. Mêmes alertes qu'avec la table, mais la décision change avec les faits. Les trois scénarios ont été joués sur kind en mode `policy` : alerte réelle, workflow naïf en attente sur `human-approval`, puis annulé. Le mode `llm` n'a pas été exécuté : les tests unitaires de l'agent utilisent un modèle simulé.
 -->
 
 ---

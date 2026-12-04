@@ -10,7 +10,7 @@ Two decision modes (AGENT_MODE):
   llm     Amazon Bedrock Converse proposes the diagnosis and strategy, constrained to the
           allow-listed templates; any error, timeout or invalid answer falls back to policy.
 The agent never runs kubectl commands: it only submits allow-listed Argo WorkflowTemplates,
-and rolling-restart always stops at human-approval.
+and rolling-restart, diagnose-and-restart, scale-out and rollout-undo always stop at human-approval.
 """
 import hashlib
 import json
