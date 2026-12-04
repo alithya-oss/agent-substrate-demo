@@ -22,6 +22,46 @@ metadata:
 spec:
   owner: group:default/platform-team
   dependsOn: [component:default/catalog, component:default/payments]
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: payments
+  annotations:
+    backstage.io/kubernetes-id: payments
+    backstage.io/kubernetes-namespace: shop
+    argoworkflows.argoproj.io/workflow-selector: app=payments
+spec:
+  owner: group:default/payments-team
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: catalog
+  annotations:
+    backstage.io/kubernetes-id: catalog
+    backstage.io/kubernetes-namespace: shop
+    argoworkflows.argoproj.io/workflow-selector: app=catalog
+  links:
+    - {url: https://example.test/load-spike, title: "Runbook: load spike"}
+    - {url: https://example.test/bad-rollout, title: "Runbook: bad rollout"}
+spec:
+  owner: group:default/platform-team
+"""
+# Rejection cases: a dependency in a namespace outside the allow-list, a dependency absent from the
+# catalog, and an entity that exists but is not a dependency of orders.
+CATALOG_REJECT = CATALOG.replace(
+    "dependsOn: [component:default/catalog, component:default/payments]",
+    "dependsOn: [component:default/catalog, component:default/batch, component:default/ghost]") + """---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: batch
+  annotations:
+    backstage.io/kubernetes-id: batch
+    backstage.io/kubernetes-namespace: prod
+spec:
+  owner: group:default/platform-team
 """
 
 ALERT = {
@@ -98,10 +138,12 @@ class AgentTest(unittest.TestCase):
         self.assertEqual(self.kube.workflows, [])
 
 
-def tool_answer(template, diagnosis="Heap grows linearly.", strategy="Restart to free memory."):
+def tool_answer(template, diagnosis="Heap grows linearly.", strategy="Restart to free memory.", target=None):
+    args = {"template": template, "diagnosis": diagnosis, "strategy": strategy}
+    if target is not None:
+        args["target"] = target
     return {"output": {"message": {"content": [{"toolUse": {
-        "name": "decide_remediation", "toolUseId": "t1",
-        "input": {"template": template, "diagnosis": diagnosis, "strategy": strategy}}}]}},
+        "name": "decide_remediation", "toolUseId": "t1", "input": args}}]}},
         "usage": {"inputTokens": 400, "outputTokens": 80}}
 
 
@@ -217,6 +259,154 @@ class LlmModeTest(unittest.TestCase):
         self.assertEqual(self.params()[0], "diagnose-and-restart")
 
 
+def alert_for(alertname, service):
+    return {**ALERT, "labels": {**ALERT["labels"], "alertname": alertname, "pod": f"{service}-1"},
+            "annotations": {**ALERT["annotations"], "catalog_entity": f"component:default/{service}"}}
+class ScenarioTest(unittest.TestCase):
+    """The three llm-vs-policy scenarios and the target guardrails. Bedrock and Prometheus are fakes."""
+    def setUp(self):
+        self.catalog(CATALOG)
+        self.kube = FakeKube()
+        self.calls = []
+        names = ("AGENT_MODE", "BEDROCK_REGION", "BEDROCK_MODEL_ID", "BEDROCK_TOKEN", "converse",
+                 "prom_scalar", "PROMETHEUS_URL")
+        for n in names:
+            self.addCleanup(setattr, agent, n, getattr(agent, n))
+        agent.AGENT_MODE, agent.BEDROCK_REGION = "llm", "ca-central-1"
+        agent.BEDROCK_MODEL_ID, agent.BEDROCK_TOKEN = "ca.test-model", "not-a-real-token"
+        self.queries = []
+        def scalar(q):
+            self.queries.append(q)
+            return self.values(q)
+        agent.prom_scalar, agent.PROMETHEUS_URL = scalar, "http://prometheus.test"
+    def values(self, q):
+        if "code=~" in q:
+            return 0.9
+        if "kube_replicaset_created" in q:
+            return 3.0
+        if "demo_http_requests_total" in q and "offset 10m" in q:
+            return 1.0
+        if "demo_http_requests_total" in q:
+            return 20.0
+        return 50.0
+    def catalog(self, text):
+        f = tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=False)
+        f.write(text)
+        f.close()
+        self.addCleanup(os.unlink, f.name)
+        agent.CATALOG_FILE, agent.CATALOG_URL = f.name, ""
+    def llm(self, answer):
+        def call(payload):
+            self.calls.append(payload)
+            return answer
+        agent.converse = call
+    def prompt(self):
+        return self.calls[0]["messages"][0]["content"][0]["text"]
+    def submitted(self):
+        (wf,) = self.kube.workflows
+        params = {p["name"]: p["value"] for p in wf["spec"]["arguments"]["parameters"]}
+        return wf, wf["spec"]["workflowTemplateRef"]["name"], params
+    def texts(self):
+        return [s["text"] for s in self.kube.reasoning()]
+    def test_load_spike_llm_scales_out_catalog(self):
+        self.llm(tool_answer("scale-out", "Memory follows traffic, not a leak.", "Add replicas.", "catalog"))
+        agent.handle_alert(self.kube, alert_for("ServiceMemoryLeak", "catalog"))
+        wf, template, params = self.submitted()
+        self.assertEqual(template, "scale-out")
+        self.assertEqual(params, {"namespace": "shop", "deployment": "catalog", "approval": "required"})
+        self.assertEqual(wf["metadata"]["labels"]["app"], "catalog")
+        self.assertIn('"requests_per_sec_now": 20.0', self.prompt())
+        self.assertIn('"working_set_mib_5m_ago"', self.prompt())
+        self.assertIn("https://example.test/load-spike", self.prompt())
+    def test_load_spike_policy_restarts_catalog(self):
+        agent.AGENT_MODE = "policy"
+        agent.handle_alert(self.kube, alert_for("ServiceMemoryLeak", "catalog"))
+        _, template, params = self.submitted()
+        self.assertEqual((template, params["deployment"]), ("diagnose-and-restart", "catalog"))
+    def test_failing_dependency_llm_acts_on_payments(self):
+        self.llm(tool_answer("rolling-restart", "payments answers 5xx.", "Restart payments.", "payments"))
+        agent.handle_alert(self.kube, alert_for("ServiceHighErrorRate", "orders"))
+        wf, template, params = self.submitted()
+        self.assertEqual(template, "rolling-restart")
+        self.assertEqual(params, {"namespace": "shop", "deployment": "payments", "approval": "required"})
+        self.assertEqual(wf["metadata"]["labels"]["app"], "payments")
+        self.assertTrue(wf["metadata"]["generateName"].startswith("remediate-payments-"))
+        self.assertEqual(wf["metadata"]["annotations"]["agent-substrate.io/reasoning"],
+                         f"incident-{agent.incident_id(alert_for('ServiceHighErrorRate', 'orders'))}-reasoning")
+        self.assertIn("Acting on payments (dependency of orders).", self.texts())
+        self.assertIn('"error_ratio": 0.9', self.prompt())
+        self.assertIn('"targets"', self.prompt())
+    def test_failing_dependency_policy_restarts_orders(self):
+        agent.AGENT_MODE = "policy"
+        agent.handle_alert(self.kube, alert_for("ServiceHighErrorRate", "orders"))
+        wf, template, params = self.submitted()
+        self.assertEqual((template, params["deployment"], wf["metadata"]["labels"]["app"]),
+                         ("rolling-restart", "orders", "orders"))
+    def test_bad_rollout_llm_undoes_the_rollout(self):
+        self.llm(tool_answer("rollout-undo", "Crash after a new revision.", "Roll back.", "catalog"))
+        agent.handle_alert(self.kube, alert_for("ServiceCrashLooping", "catalog"))
+        _, template, params = self.submitted()
+        self.assertEqual((template, params["approval"], params["deployment"]), ("rollout-undo", "required", "catalog"))
+        self.assertIn('"latest_revision_age_minutes": 3.0', self.prompt())
+    def test_bad_rollout_policy_restarts(self):
+        agent.AGENT_MODE = "policy"
+        agent.handle_alert(self.kube, alert_for("ServiceCrashLooping", "catalog"))
+        _, template, _ = self.submitted()
+        self.assertEqual(template, "rolling-restart")
+    def assert_fell_back(self, answer, catalog=CATALOG_REJECT):
+        self.catalog(catalog)
+        self.llm(answer)
+        agent.handle_alert(self.kube, alert_for("ServiceHighErrorRate", "orders"))
+        wf, template, params = self.submitted()
+        self.assertEqual((template, params["deployment"], wf["metadata"]["labels"]["app"]),
+                         ("rolling-restart", "orders", "orders"))
+        self.assertTrue(any(t.startswith("LLM unavailable (") for t in self.texts()))
+    def test_target_outside_catalog_scope_falls_back(self):
+        self.assert_fell_back(tool_answer("rolling-restart", target="ghost"))
+    def test_target_in_other_namespace_falls_back(self):
+        self.assert_fell_back(tool_answer("rolling-restart", target="batch"))
+    def test_target_not_a_dependency_falls_back(self):
+        self.assert_fell_back(tool_answer("rolling-restart", target="payments"))
+    def test_prompt_lists_only_resolved_targets(self):
+        self.catalog(CATALOG_REJECT)
+        self.llm(tool_answer("rolling-restart"))
+        agent.handle_alert(self.kube, alert_for("ServiceHighErrorRate", "orders"))
+        self.assertIn('"targets": [\n  "catalog",\n  "orders"\n ]', self.prompt())
+    def test_target_missing_or_self_acts_on_alerting_service(self):
+        for target in (None, "orders", ""):
+            with self.subTest(target=target):
+                self.kube = FakeKube()
+                self.llm(tool_answer("rolling-restart", target=target))
+                agent.handle_alert(self.kube, {**alert_for("ServiceHighErrorRate", "orders"),
+                                               "fingerprint": f"fp-{target}"})
+                _, template, params = self.submitted()
+                self.assertEqual(params["deployment"], "orders")
+    def test_approval_is_fixed_in_code(self):
+        for name, tpl in agent.TEMPLATES.items():
+            if name != "collect-diagnostics":
+                self.assertEqual(tpl["approval"], "required", name)
+        tools = agent.DECIDE_TOOL["toolSpec"]["inputSchema"]["json"]
+        self.assertIn("scale-out", tools["properties"]["template"]["enum"])
+        self.assertIn("rollout-undo", tools["properties"]["template"]["enum"])
+        self.assertNotIn("target", tools["required"])
+        self.assertNotIn("approval", tools["properties"])
+        for template in ("scale-out", "rollout-undo"):
+            self.kube = FakeKube()
+            self.llm(tool_answer(template))
+            agent.handle_alert(self.kube, {**alert_for("ServiceMemoryLeak", "catalog"), "fingerprint": template})
+            self.assertEqual(self.submitted()[2]["approval"], "required")
+    def test_unrecognized_alert_in_policy_mode_escalates(self):
+        agent.AGENT_MODE = "policy"
+        self.assertIn("escalated", agent.handle_alert(self.kube, alert_for("Whatever", "orders")))
+        self.assertEqual(self.kube.workflows, [])
+    def test_unsafe_label_values_produce_no_query(self):
+        for bad in ('x"} or vector(1) #', "UP", "a b", "", "-a"):
+            self.assertFalse(agent._safe_label(bad), bad)
+        self.assertTrue(agent._safe_label("shop", "payments-2"))
+        self.assertIsNone(agent.traffic_facts("shop", 'orders"} or up{a="'))
+        self.assertIsNone(agent.rollout_facts('sh"op', "orders"))
+        self.assertIsNone(agent.dependency_facts("shop", "o rders"))
+        self.assertEqual(self.queries, [])
 class ConflictKube(FakeKube):
     """The ConfigMap POST answers 409, as when a second delivery of the same alert wins the race."""
 

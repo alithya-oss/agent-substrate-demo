@@ -48,14 +48,18 @@ The `microvm` class is not used: Docker runs with `userns-remap` on the referenc
 ## What the agent does for each firing alert
 
 1. Reads `component:default/orders` (annotation `catalog_entity` of the alert): owner, `dependsOn`, runbook link.
-2. Reads the memory trend of the alerting pod in Prometheus (`PROMETHEUS_URL`): working set now and 2 min ago,
-   limit, restarts, projected minutes to the limit.
+2. Reads facts in Prometheus (`PROMETHEUS_URL`), each group only when data comes back: memory of the alerting pod
+   (working set now, 2 and 5 min ago, limit, restarts, projected minutes to the limit), `traffic` (requests per
+   second now and 10 min ago), `rollout` (age of the latest ReplicaSet in minutes, number of revisions) and
+   `dependencies` (error ratio and request rate of each resolved `dependsOn`). Names are put in PromQL only if
+   they are plain DNS-style names. The model also gets all runbook links and the list of allowed `targets`.
 3. Decides (see the two modes below) and writes its reasoning step by step to ConfigMap
    `incident-<id>-reasoning`, key `reasoning.json` (`diagnosis`, `strategy`, `action`). Each decision step
    says where it comes from: `[policy]` or `[llm <model>, <input>+<output> tokens]`.
 4. Submits the chosen WorkflowTemplate. The workflow carries the label from the catalog annotation
    `argoworkflows.argoproj.io/workflow-selector` (`app=orders`, default `app=<name>`) and
-   `agent-substrate.io/incident=<id>`. Restarts stop at the suspend step `human-approval`.
+   `agent-substrate.io/incident=<id>`. Restarts, scale-out and rollout-undo stop at the suspend step `human-approval`.
+   The workflow runs on the chosen target (see the target rule below); the incident id and reasoning ConfigMap stay those of the alerting service.
 
 The same alert (fingerprint and start time) never creates a second workflow. Target namespaces are
 limited to `ALLOWED_TARGET_NAMESPACES` (`shop`). The agent never runs kubectl, and its Role grants
@@ -65,8 +69,8 @@ nothing in `shop`.
 
 | | `policy` (default) | `llm` |
 | --- | --- | --- |
-| Who decides | Fixed table: `ServiceMemoryLeak` to `diagnose-and-restart` | Amazon Bedrock, Converse API, forced tool call `decide_remediation` |
-| Choices | `rolling-restart` | `rolling-restart`, `collect-diagnostics`, `diagnose-and-restart`, or `none` (escalate) |
+| Who decides | Fixed table: `ServiceMemoryLeak` to `diagnose-and-restart`, `ServiceHighErrorRate` and `ServiceCrashLooping` to `rolling-restart` on the alerting service | Amazon Bedrock, Converse API, forced tool call `decide_remediation` |
+| Choices | One template per alert | `rolling-restart`, `collect-diagnostics`, `diagnose-and-restart`, `scale-out`, `rollout-undo`, or `none` (escalate), plus an optional `target` |
 | Approval level | Fixed by the agent (`TEMPLATES` in `agent.py`) | Same: the model cannot change it |
 | On stage | Deterministic | Varies between runs; any error, timeout (20 s), or answer outside the allow-list falls back to `policy`, and the reasoning says so |
 
@@ -77,6 +81,22 @@ Pre-approved WorkflowTemplates (`workspaces/platform/manifests/remediation`):
 | `rolling-restart` | required | `human-approval`, restart, verify |
 | `collect-diagnostics` | none (read-only) | pod status, logs, events |
 | `diagnose-and-restart` | required | collect-diagnostics, `human-approval`, restart, verify (the order of `workspaces/services/runbooks/memory-leak.md`) |
+| `scale-out` | required | `human-approval`, scale from 1 to 3 replicas (ceiling fixed in the template), verify |
+| `rollout-undo` | required | collect-diagnostics, `human-approval`, `kubectl rollout undo`, verify |
+
+Scenarios the table cannot solve and the model can (the two templates above are added by the platform workspace):
+
+| Alert | `policy` | `llm` (expected) |
+| --- | --- | --- |
+| `ServiceMemoryLeak` on `catalog`, memory follows traffic | `diagnose-and-restart` | `scale-out` on `catalog` |
+| `ServiceHighErrorRate` on `orders`, `payments` answers 5xx | `rolling-restart` on `orders` | `rolling-restart` on `payments` |
+| `ServiceCrashLooping` on `catalog` right after a new revision | `rolling-restart` | `rollout-undo` on `catalog` |
+
+Target rule: the model may add `target`, checked in code. It must be the alerting service or one of its `dependsOn`
+resolved in the catalog as a `component` in `ALLOWED_TARGET_NAMESPACES`. Anything else (unknown, other namespace,
+unrelated entity) is treated like an answer outside the allow-list: the agent falls back to `policy`, on the
+alerting service, with an `LLM unavailable (...)` step. `policy` never takes a target. Approval is never part of the
+model's answer.
 
 ### Enabling `llm`
 
