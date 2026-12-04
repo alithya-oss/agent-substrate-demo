@@ -1,0 +1,16 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: actor-kube-apiserver-proxy
+  title: Actor Kubernetes API proxy
+  description: Actor mode only. Holds the Kubernetes token the actor does not have, and gives it narrow access to the ConfigMaps and Workflows of remediation
+  annotations:
+    github.com/project-slug: alithya-oss/agent-substrate-demo
+    backstage.io/source-location: url:https://github.com/alithya-oss/agent-substrate-demo/tree/main/workspaces/actor-kube-apiserver-proxy/
+  links:
+    - {url: https://github.com/alithya-oss/agent-substrate-demo/blob/main/workspaces/actor-kube-apiserver-proxy/README.md, title: README}
+spec:
+  type: service
+  lifecycle: experimental
+  owner: group:default/platform-team
+  system: self-healing

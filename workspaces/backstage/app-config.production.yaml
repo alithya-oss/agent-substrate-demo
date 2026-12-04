@@ -73,6 +73,19 @@ catalog:
       target: ./demo/services/catalog-info.yaml
       rules:
         - allow: [Component, System, Group]
+    # Remediation agent and its actor-mode components
+    - type: file
+      target: ./demo/agent/catalog-info.yaml
+      rules:
+        - allow: [Component, System]
+    - type: file
+      target: ./demo/actor-lifecycle/catalog-info.yaml
+      rules:
+        - allow: [Component]
+    - type: file
+      target: ./demo/actor-kube-apiserver-proxy/catalog-info.yaml
+      rules:
+        - allow: [Component]
     - type: file
       target: ./demo/catalog-info.yaml
 

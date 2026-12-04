@@ -1,0 +1,26 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: agent
+  title: Remediation agent
+  description: "alert-receiver: receives Alertmanager webhooks and runs the remediation agent (Deployment, or Agent Substrate actor in actor mode)"
+  annotations:
+    github.com/project-slug: alithya-oss/agent-substrate-demo
+    backstage.io/source-location: url:https://github.com/alithya-oss/agent-substrate-demo/tree/main/workspaces/agent/
+  links:
+    - {url: https://github.com/alithya-oss/agent-substrate-demo/blob/main/workspaces/agent/README.md, title: README}
+spec:
+  type: service
+  lifecycle: experimental
+  owner: group:default/platform-team
+  system: self-healing
+  # Actor mode only: the actor has no Kubernetes token and reaches the API through the proxy.
+  dependsOn: [component:default/actor-kube-apiserver-proxy]
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: self-healing
+  description: Remediation agent and its Agent Substrate actor-mode components
+spec:
+  owner: group:default/platform-team

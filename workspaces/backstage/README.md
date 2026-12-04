@@ -79,7 +79,9 @@ agentRemediation:
 `containers/backstage/Dockerfile` (context: repository root) builds the app on `node:24-trixie-slim`
 and adds what TechDocs needs to generate docs in the container: mkdocs,
 `mkdocs-techdocs-core`, `mkdocs-likec4`, the `likec4` CLI and graphviz. It
-ships the demo catalog (`workspaces/services/catalog-info.yaml`, the documentation entity).
+ships the demo catalog (`workspaces/services/catalog-info.yaml`, the `catalog-info.yaml` of
+`workspaces/agent`, `workspaces/actor-lifecycle` and `workspaces/actor-kube-apiserver-proxy`,
+the documentation entity).
 
 Environment variables and start commands of the image: [`containers/backstage/README.md`](../../containers/backstage/README.md).
 
