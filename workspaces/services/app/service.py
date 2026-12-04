@@ -82,6 +82,7 @@ def _load_loop() -> None:
             for i in range(0, len(chunk), 4096):
                 chunk[i] = 1
             _ballast = chunk
+            del chunk  # the local would keep the block alive during the next resize
         time.sleep(1)
 
 
