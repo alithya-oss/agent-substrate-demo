@@ -62,6 +62,8 @@ Pre-approved WorkflowTemplates in `remediation` (`manifests/remediation`):
 
 - `rolling-restart` (`namespace`, `deployment`, `approval=required|none`). With `required`, a suspend step named `human-approval` waits for a human. The Backstage buttons resume or stop that node.
 - `collect-diagnostics` (`namespace`, `deployment`): read-only pod status, logs and events.
+- `scale-out` (`namespace`, `deployment`, `approval=required`): `human-approval`, then `kubectl scale --current-replicas=1 --replicas=3`, then verify. The ceiling of 3 replicas is fixed in the template and it never scales in.
+- `rollout-undo` (`namespace`, `deployment`, `approval=required`): `collect-diagnostics`, `human-approval`, `kubectl rollout undo`, then verify.
 
 Every workflow the agent submits must carry the label targeted by the Backstage annotation `argoworkflows.argoproj.io/workflow-selector` (for example `app=orders`). Critical actions keep the `human-approval` suspend step.
 
@@ -76,7 +78,7 @@ Alertmanager sends alerts that carry a `remediation` label to
 | --- | --- | --- |
 | `backstage` (token in Secret `backstage-token`, sent to the Argo server) | get/list/watch workflows, update/patch workflows (Argo resume and stop), read ConfigMaps, pods and logs | create or delete workflows, write ConfigMaps, read Secrets, anything outside `remediation` |
 | `agent-demo/agent` (pod in `agent-demo`) | get WorkflowTemplates, create/get/list workflows, write ConfigMaps | anything in `shop` |
-| `remediator` (runs the workflow pods) | patch Deployments and read pods/logs/events in `shop` | anything else |
+| `remediator` (runs the workflow pods) | patch Deployments, get/update `deployments/scale` and read pods/logs/events in `shop` | anything else |
 
 Outside `remediation`: `backstage/backstage` is the ServiceAccount of the Backstage pod
 (`manifests/backstage/rbac-kubernetes.yaml`, applied by `install-backstage.sh`). The

@@ -25,6 +25,13 @@ rules:
   - apiGroups: [apps]
     resources: [deployments, replicasets]
     verbs: [get, list, patch]
+    # `kubectl rollout restart` and `rollout undo` need only the verbs above: get/list on
+    # replicasets (revision history) and patch on deployments. No verb was added for undo.
+  - apiGroups: [apps]
+    resources: [deployments/scale]
+    verbs:
+      - get      # kubectl scale reads the current scale (--current-replicas precondition)
+      - update   # kubectl scale writes the new replica count (scale-out template)
   - apiGroups: [""]
     resources: [pods, events]
     verbs: [get, list]
