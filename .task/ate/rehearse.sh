@@ -16,7 +16,9 @@
 #   AGENT_RUNTIME  deployment | actor. actor runs the agent as a suspended Agent Substrate actor (sandbox
 #                  class gvisor) woken by the alert through alert-relay and atenet-router; "up" applies the
 #                  router allowlist and the credential grant of workspaces/agent/README.md, "run" suspends the
-#                  actor first and prints its state before and after the alert (default: deployment)
+#                  actor first and prints its state before and after the alert. "up" defaults to deployment;
+#                  "run" and "reset" detect the runtime on the cluster when it is not set. A crashed actor
+#                  (worker lost, e.g. after a host reboot) is reverted to its last snapshot
 #   APPROVE_VIA    card | api. card clicks the button of the Backstage card in headless
 #                  Chromium (Playwright container) and saves screenshots to OUT;
 #                  api calls the Argo API like the card backend does (default: card)
@@ -39,6 +41,7 @@ WAIT_FOR_LEAK="${WAIT_FOR_LEAK:-false}"
 LEAK_MIN_MIB="${LEAK_MIN_MIB:-80}"
 OUT="${OUT:-$HERE/out}"
 PLAYWRIGHT_IMAGE="${PLAYWRIGHT_IMAGE:-mcr.microsoft.com/playwright:v1.65.1-noble}"
+AGENT_RUNTIME_SET="${AGENT_RUNTIME:+yes}"
 AGENT_RUNTIME="${AGENT_RUNTIME:-deployment}"
 export CLUSTER_NAME STACK AGENT_RUNTIME
 K=(kubectl --context "kind-$CLUSTER_NAME")
@@ -131,9 +134,24 @@ cmd_up() {
 ate() { PATH="$PATH:$(go env GOPATH 2>/dev/null || echo "$HOME/go")/bin" kubectl-ate --context "kind-$CLUSTER_NAME" "$@" 2> >(grep -v '^Warning: no --token-file' >&2); }
 actor_state() { ate get actor alert-receiver -a agent-demo | awk '$2 == "alert-receiver" {print $4}'; }
 actor_suspended() { [[ "$(actor_state)" == *SUSPENDED* ]]; }
+# A crashed actor (its worker died, for example when the host rebooted) cannot be suspended or
+# resumed: revert it to its last snapshot, which leaves it suspended. It keeps no state between alerts.
 suspend_actor() {
+  if [[ "$(actor_state)" == *CRASHED* ]]; then
+    say "agent actor crashed, reverting it to its last snapshot"
+    ate revert actor alert-receiver -a agent-demo >/dev/null
+  fi
   actor_suspended || ate suspend actor alert-receiver -a agent-demo >/dev/null
   wait_for "the actor to be suspended" 60 actor_suspended
+}
+# run and reset: without AGENT_RUNTIME, use the runtime that "up" installed. Actor mode is the one
+# with Deployment alert-relay in agent-demo.
+detect_runtime() {
+  [[ -z "$AGENT_RUNTIME_SET" ]] || return 0
+  if "${K[@]}" -n agent-demo get deployment alert-relay >/dev/null 2>&1; then
+    AGENT_RUNTIME=actor
+  fi
+  say "agent runtime: $AGENT_RUNTIME (detected on the cluster)"
 }
 # Click the card button in headless Chromium, through a port-forward to Backstage.
 decide_with_card() {
@@ -246,6 +264,7 @@ approval_running() {
 
 cmd_run() {
   local before_pod wf inc phase template baseline_wf
+  detect_runtime
   before_pod="$(orders_pod)"
   # Workflows that existed before this run must not be mistaken for the new one.
   baseline_wf="$(latest_workflow || true)"
@@ -336,6 +355,7 @@ cmd_reset() {
   local dry="${DRY_RUN:-false}"
   "${K[@]}" get ns remediation >/dev/null 2>&1 || die "cluster kind-$CLUSTER_NAME not reachable (CLUSTER_NAME=$CLUSTER_NAME)"
   say "cluster kind-$CLUSTER_NAME"
+  detect_runtime
   if [[ "$dry" == "true" ]]; then
     say "DRY RUN, nothing deleted. Would delete:"
     "${K[@]}" -n remediation get workflow -l 'agent-substrate.io/managed-by=agent' -o name
