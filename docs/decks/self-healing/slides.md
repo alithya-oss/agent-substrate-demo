@@ -358,6 +358,36 @@ Dapr ne remplace pas les composants `actor-*` : il remplacerait **le substrate**
 
 ---
 
+# Challenger l'architecture : et Istio, Linkerd ou Envoy ?
+
+<div class="text-xs mesh-table">
+
+Le substrate a déjà son plan réseau : `atenet-router` joue la passerelle d'entrée, `atenet-egress` la passerelle de sortie avec injection d'identifiants, et chaque acteur a son certificat SPIFFE. Les trois projets sont gradués à la CNCF.
+
+| Projet | Ce qu'il couvrirait | Ce qui manque |
+| --- | --- | --- |
+| Istio | mTLS sortant avec certificat client et ajout de `ate-target-actor` (DestinationRule, VirtualService) | Certificats émis par `istiod`, pas par l'émetteur de certificats de pod qu'accepte `atenet-router`. Un sidecar ou `ztunnel` verrait le pod worker, pas l'acteur. Pas de remise en sommeil |
+| Linkerd | mTLS entre pods maillés | Son mTLS reste interne au maillage : pas de certificat client vers un service tiers comme `atenet-router`. Pas de remise en sommeil |
+| Envoy seul | mTLS sortant et en-tête (moitié réseau d'`actor-lifecycle`) ; jeton injecté (filtre `credential_injector`) et chemins autorisés (filtre RBAC) pour le proxy de l'API | Le jeton du ServiceAccount tourne : il faut le recharger (SDS). Pas de minuterie d'inactivité ni d'appel `SuspendActor` |
+
+</div>
+
+<div class="mt-2 text-sm">
+
+Un maillage doublerait le plan réseau du substrate. Envoy seul est l'option sérieuse : il remplacerait le proxy et la partie réseau du relais, mais il resterait un petit contrôleur pour la remise en sommeil. On échange ~360 lignes de TypeScript (~250 pour le relais, ~110 pour le proxy) contre une configuration Envoy plus ce contrôleur.
+
+</div>
+
+<style>
+.mesh-table td, .mesh-table th { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+</style>
+
+<!--
+~1 min. Istio, Linkerd et Envoy sont gradués à la CNCF. Source du filtre : envoyproxy.io, « Credential injector » (jeton Basic ou Bearer dans l'en-tête Authorization). Le rechargement du jeton projeté par SDS n'a pas été essayé ici.
+-->
+
+---
+
 # À retenir
 
 - L'agent propose, un workflow pré-approuvé exécute, un humain décide, quel que soit le mode.
