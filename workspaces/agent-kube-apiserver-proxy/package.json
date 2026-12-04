@@ -1,0 +1,16 @@
+{
+  "name": "agent-kube-apiserver-proxy",
+  "private": true,
+  "description": "Narrow Kubernetes API proxy for the agent actor",
+  "type": "module",
+  "scripts": {
+    "start": "bun src/main.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.5",
+    "typescript": "5.9.3"
+  },
+  "packageManager": "bun@1.4.5"
+}

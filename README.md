@@ -7,7 +7,7 @@ Local kind demo: self-healing infrastructure with Agent Substrate, Argo Workflow
 | Path | Content |
 | --- | --- |
 | `containers/<image>/` | One directory per container image: `Dockerfile`, `Dockerfile.dockerignore`, README (purpose, environment variables, commands). Built from the repository root. See [`containers/README.md`](containers/README.md). |
-| `workspaces/` | Workspaces that can be tested on their own: `platform` (kind, Agent Substrate, kube-prometheus-stack, Argo Workflows, Backstage install), `services` (the 3 microservices), `agent` (alert receiver and remediation agent), `backstage` (Backstage app and plugins). Each has its Taskfile and README. |
+| `workspaces/` | Workspaces that can be tested on their own: `platform` (kind, Agent Substrate, kube-prometheus-stack, Argo Workflows, Backstage install), `services` (the 3 microservices), `agent` (alert receiver and remediation agent), `alert-relay` and `agent-kube-apiserver-proxy` (TypeScript on Bun, the relay and the Kubernetes API proxy of the agent actor mode), `backstage` (Backstage app and plugins). Each has its Taskfile and README. |
 | `.task/ate/` | Commands of the whole Agent Substrate demo (`task ate:*`): build everything on one kind cluster, play the scenario, tear down. |
 | `.task/aws/` | AWS resources of the LLM mode (`task aws:*`). |
 | `docs/architecture/c4/` | LikeC4 model, rendered in TechDocs (`docs/architecture/*.md`). |

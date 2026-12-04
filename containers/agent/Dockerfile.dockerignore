@@ -2,5 +2,3 @@
 # Allow-list: only the files the image copies.
 *
 !workspaces/agent/app/agent.py
-!workspaces/agent/app/relay.py
-!workspaces/agent/app/kubeproxy.py

@@ -183,12 +183,12 @@ model {
         }
         relay = workload 'alert-relay' {
           description 'Actor mode only. Service alert-receiver (port 8080) fronts it. Calls atenet-router over mTLS (SPIFFE id ns/agent-demo/sa/alert-relay) and sets ate-target-actor from its own configuration. Suspends the actor after 10 min without an alert (SuspendActor, role editor on atespace agent-demo).'
-          technology 'Python 3.13, relay.py'
+          technology 'TypeScript, Bun (workspaces/alert-relay)'
           style { icon bootstrap:arrow-left-right }
         }
-        kubeProxy = workload 'agent-kube-proxy' {
+        kubeApiserverProxy = workload 'agent-kube-apiserver-proxy' {
           description 'Actor mode only. Allows ConfigMaps, Workflows and WorkflowTemplates of remediation, adds the agent ServiceAccount token. Ingress only from atenet-egress.'
-          technology 'Python 3.13, kubeproxy.py'
+          technology 'TypeScript, Bun (workspaces/agent-kube-apiserver-proxy)'
           style { icon bootstrap:shield-lock }
         }
         actor = workload 'actor alert-receiver' {
@@ -226,9 +226,9 @@ model {
   lab.cluster.agentDemo.actor -> lab.cluster.ateSystem.egress 'All outbound calls'
   lab.cluster.ateSystem.egress -> lab.cluster.monitoring.prometheus 'http: memory trend'
   lab.cluster.ateSystem.egress -> lab.cluster.backstageNs.backstage 'http: catalog, injects the Backstage token'
-  lab.cluster.ateSystem.egress -> lab.cluster.agentDemo.kubeProxy 'http: Kubernetes API'
+  lab.cluster.ateSystem.egress -> lab.cluster.agentDemo.kubeApiserverProxy 'http: Kubernetes API'
   lab.cluster.ateSystem.egress -> bedrock 'https, injects the Bedrock key (llm mode)'
-  lab.cluster.agentDemo.kubeProxy -> lab.cluster.remediation.workflows 'Workflows, WorkflowTemplates, reasoning ConfigMap'
+  lab.cluster.agentDemo.kubeApiserverProxy -> lab.cluster.remediation.workflows 'Workflows, WorkflowTemplates, reasoning ConfigMap'
   lab.cluster.agentDemo.alertReceiver -> bedrock 'Converse API over HTTPS, bearer token, forced tool decide_remediation, 20 s timeout (AGENT_MODE=llm only)'
   lab.cluster.argo.controller -> lab.cluster.remediation.workflows 'Runs the steps'
   lab.cluster.remediation.workflows -> lab.cluster.shop 'restart and verify as remediator'

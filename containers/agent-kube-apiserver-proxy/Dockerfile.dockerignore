@@ -1,0 +1,5 @@
+# Build context: repository root (docker build -f containers/agent-kube-apiserver-proxy/Dockerfile .).
+# Allow-list: only the files the image copies.
+*
+!workspaces/agent-kube-apiserver-proxy/package.json
+!workspaces/agent-kube-apiserver-proxy/src

@@ -1,0 +1,5 @@
+# Build context: repository root (docker build -f containers/alert-relay/Dockerfile .).
+# Allow-list: only the files the image copies.
+*
+!workspaces/alert-relay/package.json
+!workspaces/alert-relay/src

@@ -5,16 +5,16 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: agent-kube-proxy
+  name: agent-kube-apiserver-proxy
   namespace: agent-demo
-  labels: {app.kubernetes.io/name: agent-kube-proxy}
+  labels: {app.kubernetes.io/name: agent-kube-apiserver-proxy}
 spec:
   replicas: 1
   selector:
-    matchLabels: {app.kubernetes.io/name: agent-kube-proxy}
+    matchLabels: {app.kubernetes.io/name: agent-kube-apiserver-proxy}
   template:
     metadata:
-      labels: {app.kubernetes.io/name: agent-kube-proxy}
+      labels: {app.kubernetes.io/name: agent-kube-apiserver-proxy}
     spec:
       serviceAccountName: agent
       securityContext:
@@ -22,10 +22,10 @@ spec:
         runAsUser: 10001
         seccompProfile: {type: RuntimeDefault}
       containers:
-        - name: kube-proxy
-          image: alert-receiver-agent:dev
+        - name: agent-kube-apiserver-proxy
+          # workspaces/agent-kube-apiserver-proxy (TypeScript, Bun), image containers/agent-kube-apiserver-proxy.
+          image: agent-kube-apiserver-proxy:dev
           imagePullPolicy: IfNotPresent
-          command: [python, /app/kubeproxy.py]
           env:
             - {name: PORT, value: "8081"}
             - {name: WORKFLOW_NAMESPACE, value: remediation}
@@ -43,9 +43,9 @@ spec:
 ---
 apiVersion: v1
 kind: Service
-metadata: {name: agent-kube-proxy, namespace: agent-demo}
+metadata: {name: agent-kube-apiserver-proxy, namespace: agent-demo}
 spec:
-  selector: {app.kubernetes.io/name: agent-kube-proxy}
+  selector: {app.kubernetes.io/name: agent-kube-apiserver-proxy}
   ports:
     - {name: http, port: 8081, targetPort: http}
 ---
@@ -54,7 +54,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata: {name: allow-egress-gateway, namespace: agent-demo}
 spec:
-  podSelector: {matchLabels: {app.kubernetes.io/name: agent-kube-proxy}}
+  podSelector: {matchLabels: {app.kubernetes.io/name: agent-kube-apiserver-proxy}}
   policyTypes: [Ingress]
   ingress:
     - from:

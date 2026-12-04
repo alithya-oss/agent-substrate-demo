@@ -19,7 +19,7 @@ containers:
       - {name: PROMETHEUS_URL, value: "http://kps-prometheus.monitoring.svc.cluster.local:9090"}
       - {name: CATALOG_URL, value: "http://backstage.backstage.svc.cluster.local:7007"}
       - {name: CATALOG_TOKEN, value: placeholder}
-      - {name: KUBE_API_URL, value: "http://agent-kube-proxy.agent-demo.svc.cluster.local:8081"}
+      - {name: KUBE_API_URL, value: "http://agent-kube-apiserver-proxy.agent-demo.svc.cluster.local:8081"}
       - {name: AGENT_MODE, value: "@AGENT_MODE@"}
       - {name: AWS_REGION, value: "@AWS_REGION@"}  # llm-only
       - {name: BEDROCK_MODEL_ID, value: "@BEDROCK_MODEL_ID@"}  # llm-only
