@@ -151,7 +151,7 @@ Par défaut, l'agent est un <K8sIcon name="deploy" />Deployment ordinaire, sans 
 | Fournisseur d'identifiants `k8s.io` | **Installé**, refus par défaut. Mode acteur : une autorisation par atespace, le jeton Backstage est injecté par la passerelle |
 | Ingress limité à une identité SPIFFE | **Configuré** ; mode acteur : l'identité du relais est ajoutée à la liste |
 | Exemple `counter`, plugin `kubectl-ate` | **Déployé / installé** ; le mode acteur crée l'acteur `alert-receiver` |
-| Suspend / resume, snapshots, routage, passerelle de sortie | **Exercé en mode acteur** (réveil par une alerte réelle en 2 s). Suspension automatique sur inactivité : **non exercée**, la suspension est explicite |
+| Suspend / resume, snapshots, routage, passerelle de sortie | **Exercé en mode acteur** (réveil par une alerte réelle en 2 s). Remise en sommeil : **exercée**, par le relais (`SuspendActor`) 10 min après la dernière alerte, le substrate n'en a pas |
 
 </div>
 
@@ -269,26 +269,35 @@ Plan B si la démo échoue : aller aux slides d'annexe « Sur kind » (captures 
 
 # Ce qui est réel, ce qui est simulé
 
-<div class="text-sm">
+<div class="text-xs status-table">
 
 | Partie | Statut |
 | --- | --- |
-| Règle Prometheus, route Alertmanager, webhook | 🟢 Réel |
-| Soumission du workflow, suspension sur `human-approval` | 🟢 Réel |
-| Approve / Cancel depuis la carte Backstage, audit | 🟢 Réel |
-| Lecture du catalogue Backstage | 🟢 Réel (jeton statique restreint à `catalog.entity.read`) |
-| Raisonnement dans une ConfigMap | 🟢 Réel |
-| Diagnostic et stratégie, mode `policy` (défaut) | 🟠 Simulé (table de politique fixe) |
-| Diagnostic et stratégie, mode `llm` | 🟢 Réel (Bedrock), validé contre la liste autorisée, **non déterministe** |
-| Agent comme acteur de l'Agent Substrate (optionnel, `gvisor`) | 🟢 Réel en mode `policy`. Mode `llm` : appel Bedrock vérifié, parcours d'approbation complet **non vérifié** |
-| Suspension automatique de l'acteur, classe `microvm`, relais à plusieurs réplicas | ⚪ Pas encore fait |
+| Règle Prometheus, route Alertmanager, webhook | <span class="dot dot-green"></span>Réel |
+| Soumission du workflow, suspension sur `human-approval` | <span class="dot dot-green"></span>Réel |
+| Approve / Cancel depuis la carte Backstage, audit | <span class="dot dot-green"></span>Réel |
+| Lecture du catalogue Backstage | <span class="dot dot-green"></span>Réel (jeton statique restreint à `catalog.entity.read`) |
+| Raisonnement dans une ConfigMap | <span class="dot dot-green"></span>Réel |
+| Diagnostic et stratégie, mode `policy` (défaut) | <span class="dot dot-orange"></span>Simulé (table de politique fixe) |
+| Diagnostic et stratégie, mode `llm` | <span class="dot dot-green"></span>Réel (Bedrock), validé contre la liste autorisée, **non déterministe** |
+| Agent comme acteur de l'Agent Substrate (optionnel, `gvisor`) | <span class="dot dot-green"></span>Réel en mode `policy`. Mode `llm` : appel Bedrock vérifié, parcours d'approbation complet **non vérifié** |
+| Remise en sommeil de l'acteur après 10 min sans alerte | <span class="dot dot-green"></span>Réel (par le relais, rôle `editor` sur l'atespace) |
+| Classe `microvm`, relais à plusieurs réplicas | <span class="dot dot-grey"></span>Pas encore fait |
 
 </div>
 
 <div class="text-xs mt-2 opacity-80">
 
-**Deployment ou acteur ?** Le Deployment reste le mode par défaut ; l'acteur est optionnel (`AGENT_RUNTIME=actor`). Alertmanager ne peut pas appeler un acteur : `atenet-router` exige un certificat mTLS et l'en-tête `ate-target-actor`. Un relais (`alert-relay`) fournit les deux. L'acteur n'a pas de jeton Kubernetes : un proxy étroit (`agent-kube-proxy`) lui donne accès aux ConfigMaps et Workflows de `remediation`. Le jeton Backstage et la clé Bedrock sont injectés par la passerelle de sortie. Reste à faire : suspension automatique, `microvm`, relais multi-réplicas.
+**Deployment ou acteur ?** Le Deployment reste le mode par défaut ; l'acteur est optionnel (`AGENT_RUNTIME=actor`). Alertmanager ne peut pas appeler un acteur : `atenet-router` exige un certificat mTLS et l'en-tête `ate-target-actor`. Un relais (`alert-relay`) fournit les deux. L'acteur n'a pas de jeton Kubernetes : un proxy étroit (`agent-kube-proxy`) lui donne accès aux ConfigMaps et Workflows de `remediation`. Le jeton Backstage et la clé Bedrock sont injectés par la passerelle de sortie. Le relais remet l'acteur en sommeil 10 min après la dernière alerte. Reste à faire : `microvm`, relais multi-réplicas.
 </div>
+
+<style>
+.status-table td, .status-table th { padding-top: 0.2rem; padding-bottom: 0.2rem; }
+.dot { display: inline-block; width: 0.7em; height: 0.7em; border-radius: 50%; margin-right: 0.4em; vertical-align: -0.05em; }
+.dot-green { background: #22a06b; }
+.dot-orange { background: #f5a623; }
+.dot-grey { background: #c8c8c8; }
+</style>
 
 ---
 

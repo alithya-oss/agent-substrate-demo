@@ -5,7 +5,9 @@ kind: ServiceAccount
 metadata: {name: alert-relay, namespace: agent-demo}
 automountServiceAccountToken: false
 # No RBAC: the relay never talks to the Kubernetes API. Its identity is the SPIFFE ID
-# spiffe://cluster.local/ns/agent-demo/sa/alert-relay, listed in the router allowlist.
+# spiffe://cluster.local/ns/agent-demo/sa/alert-relay, listed in the router allowlist, and
+# editor of atespace agent-demo (access policy written by scripts/up-actor.sh) so that it can
+# suspend the actor after IDLE_SUSPEND_SECONDS without an alert.
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -40,6 +42,10 @@ spec:
             - {name: ROUTER_CA, value: /run/router/router-ca.pem}
             # Target actor, fixed here: the caller cannot choose it.
             - {name: ACTOR_TARGET, value: agent-demo/alert-receiver}
+            # Idle suspend: SuspendActor on the Agent Substrate API after 10 min without an alert (0 disables).
+            - {name: IDLE_SUSPEND_SECONDS, value: "600"}
+            - {name: ATE_API_TARGET, value: "api.ate-system.svc:443"}
+            - {name: ATE_API_SERVER_NAME, value: api.ate-system.svc}
           ports:
             - {name: http, containerPort: 8080}
           readinessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 5}

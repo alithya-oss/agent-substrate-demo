@@ -1,0 +1,10 @@
+# Access policy of atespace agent-demo (`kubectl ate create access-policy -a agent-demo -f`),
+# applied by scripts/up-actor.sh. The relay suspends the actor after IDLE_SUSPEND_SECONDS without
+# an alert. editor is the smallest role that may call SuspendActor in Agent Substrate v1.0.1; it
+# also allows creating, changing and deleting actors, templates and egress policies of agent-demo.
+metadata:
+  name: default
+bindings:
+  - role: editor
+    members:
+      - user:spiffe://cluster.local/ns/agent-demo/sa/alert-relay

@@ -182,7 +182,7 @@ model {
           style { icon bootstrap:robot }
         }
         relay = workload 'alert-relay' {
-          description 'Actor mode only. Service alert-receiver (port 8080) fronts it. Calls atenet-router over mTLS (SPIFFE id ns/agent-demo/sa/alert-relay) and sets ate-target-actor from its own configuration.'
+          description 'Actor mode only. Service alert-receiver (port 8080) fronts it. Calls atenet-router over mTLS (SPIFFE id ns/agent-demo/sa/alert-relay) and sets ate-target-actor from its own configuration. Suspends the actor after 10 min without an alert (SuspendActor, role editor on atespace agent-demo).'
           technology 'Python 3.13, relay.py'
           style { icon bootstrap:arrow-left-right }
         }
@@ -192,7 +192,7 @@ model {
           style { icon bootstrap:shield-lock }
         }
         actor = workload 'actor alert-receiver' {
-          description 'Actor mode only. Actor agent-demo/alert-receiver, same image, class gvisor, suspended until an alert wakes it. Suspend is explicit; no idle suspend policy was exercised.'
+          description 'Actor mode only. Actor agent-demo/alert-receiver, same image, class gvisor, suspended until an alert wakes it, suspended again by alert-relay 10 min after the last alert.'
           technology 'Python 3.13, Agent Substrate actor'
           style { icon bootstrap:robot }
         }
@@ -221,6 +221,7 @@ model {
   lab.cluster.monitoring.alertmanager -> lab.cluster.agentDemo.relay 'Actor mode: webhook POST /alert to Service alert-receiver'
   lab.cluster.agentDemo.relay -> lab.cluster.ateSystem.router 'mTLS, header ate-target-actor'
   lab.cluster.ateSystem.router -> lab.cluster.agentDemo.actor 'Wakes the suspended actor'
+  lab.cluster.agentDemo.relay -> lab.cluster.ateSystem.controlPlane 'gRPC SuspendActor after 10 min without an alert'
   lab.cluster.agentActors.workerPool -> lab.cluster.agentDemo.actor 'Hosts the actor (gvisor)'
   lab.cluster.agentDemo.actor -> lab.cluster.ateSystem.egress 'All outbound calls'
   lab.cluster.ateSystem.egress -> lab.cluster.monitoring.prometheus 'http: memory trend'

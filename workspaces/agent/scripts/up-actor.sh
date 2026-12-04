@@ -68,5 +68,17 @@ done
 grep -q '"goldenTag"' <<<"$out" || { echo "golden snapshot not ready" >&2; exit 1; }
 ate create actor "$ACTOR_NAME" -a "$ATESPACE" --template "$ACTOR_NAME" >/dev/null
 "${render[@]}" "$ROOT/k8s/actor/egress-policy.yaml.tmpl" | ate create egress-policy "$ACTOR_NAME" -a "$ATESPACE" -f - >/dev/null
+# Idle suspend: the relay calls SuspendActor on the API. The API admits connections only from
+# namespaces labelled ate.dev/api-access=true, and the relay needs the role editor on the atespace.
+log "let alert-relay suspend the actor (namespace label, access policy editor)"
+"${K[@]}" label namespace agent-demo ate.dev/api-access=true --overwrite >/dev/null
+# `get access-policy` exits 0 when there is none, so look at what it returns.
+policy="$(ate get access-policy -a "$ATESPACE" -o yaml 2>&1 || true)"
+if grep -q "has no access policy" <<<"$policy"; then
+  ate create access-policy -a "$ATESPACE" -f "$ROOT/k8s/actor/access-policy.yaml" >/dev/null
+elif ! grep -q "$relay_id" <<<"$policy"; then
+  echo "atespace $ATESPACE has an access policy without $relay_id: add it as editor (see k8s/actor/access-policy.yaml)" >&2
+  exit 1
+fi
 log "actor $ATESPACE/$ACTOR_NAME ready (suspended until the first alert)"
 ate get actor "$ACTOR_NAME" -a "$ATESPACE"

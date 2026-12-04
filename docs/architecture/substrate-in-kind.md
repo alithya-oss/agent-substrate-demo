@@ -78,10 +78,19 @@ Verified on the reference host: the unit tests, the actor flow in `policy` mode
 card), a real alert, the Bedrock call through the gateway in `llm` mode, and the
 Deployment flow before and after.
 
+Idle suspend: Agent Substrate v1.0.1 has no idle suspend of its own; nothing
+calls the worker-side `RequestActorSuspend`. The relay does it: 10 minutes
+(`IDLE_SUSPEND_SECONDS=600`) after the last alert it calls `SuspendActor` on
+`api.ate-system.svc:443` over gRPC with its pod certificate. For that, namespace
+`agent-demo` carries `ate.dev/api-access=true`, and the access policy of
+atespace `agent-demo` makes the relay `editor`, the smallest role that may
+suspend. That role also allows creating, changing and deleting actors,
+templates and egress policies of `agent-demo`. Verified with a 60 s delay: two
+alerts in a row, each followed by a suspend 75 to 80 s later, and the second
+alert woke the actor suspended by the relay.
+
 Not verified or not done:
 
-- automatic suspend on inactivity: no policy was found, the scripts suspend the
-  actor explicitly;
 - the full approval path in `llm` mode inside the actor: the model escalated on
   the synthetic alert;
 - the class `microvm`: it is not installed here. Docker runs with
@@ -89,7 +98,9 @@ Not verified or not done:
   failed: user namespaces enabled, but both namespace path and non-matching
   mapping specified`). The Kata runtime of the host is not used by the
   substrate, which ships its own. The class is set only in the `WorkerPool`;
-- a failing `agent-kube-proxy` (unit tested only) and several relay replicas.
+- a failing `agent-kube-proxy` (unit tested only) and several relay replicas
+  (each replica would track its own alerts and suspend on its own);
+- the idle suspend with the default 10 minutes on a full `task ate:run`.
 
 ## Related
 
