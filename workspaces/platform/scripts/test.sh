@@ -20,7 +20,7 @@ test_monitoring() {
 
 test_argo() {
   kubectl -n argo wait --for=condition=Available deploy --all --timeout=120s
-  kubectl -n remediation get workflowtemplate rolling-restart collect-diagnostics diagnose-and-restart >/dev/null
+  kubectl -n remediation get workflowtemplate rolling-restart collect-diagnostics diagnose-and-restart scale-out rollout-undo >/dev/null
   # Dry run: a restart of a missing deployment must fail cleanly, proving RBAC and image work.
   local name
   name="$(kubectl -n remediation create -o name -f - <<'YAML'

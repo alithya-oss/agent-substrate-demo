@@ -12,4 +12,4 @@ helm upgrade --install kube-prometheus-stack prometheus-community/kube-prometheu
   --set prometheus.prometheusSpec.podMonitorSelectorNilUsesHelmValues=false \
   --set prometheus.prometheusSpec.ruleSelectorNilUsesHelmValues=false \
   --wait --timeout 10m
-kubectl apply -k "$ROOT/k8s/monitoring"
+kubectl apply -k "$ROOT/deploy/kubernetes/monitoring"

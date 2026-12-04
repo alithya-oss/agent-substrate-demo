@@ -28,19 +28,19 @@ over mTLS (the relay sets `ate-target-actor` from its own configuration), actor.
 ServiceAccount token: its outbound calls go through the egress gateway, which allows Prometheus, Backstage
 and `actor-kube-apiserver-proxy` (a narrow proxy: ConfigMaps, Workflows and WorkflowTemplates of `remediation`, as the
 `agent` ServiceAccount, RBAC unchanged), and in `llm` mode Bedrock. The gateway injects the Backstage token
-and the Bedrock key from Secrets, so neither is in the template or the actor. Manifests: `k8s/actor/`. The relay
+and the Bedrock key from Secrets, so neither is in the template or the actor. Manifests: `deploy/kubernetes/actor/`. The relay
 and the proxy are TypeScript on Bun, in their own workspaces: [`workspaces/actor-lifecycle`](../actor-lifecycle/README.md)
 and [`workspaces/actor-kube-apiserver-proxy`](../actor-kube-apiserver-proxy/README.md). `scripts/up-actor.sh` builds their images and loads them into kind.
 Idle suspend: 10 minutes after the last alert (`IDLE_SUSPEND_SECONDS`, 0 disables), the relay calls
 `SuspendActor` on the substrate API with its pod certificate. `scripts/up-actor.sh` labels namespace
 `agent-demo` with `ate.dev/api-access=true` and writes the access policy of atespace `agent-demo`
-(`k8s/actor/access-policy.yaml`): the relay is `editor`, the smallest role that may suspend, which also
+(`deploy/kubernetes/actor/access-policy.yaml`): the relay is `editor`, the smallest role that may suspend, which also
 allows changing the actors, templates and egress policies of `agent-demo`.
 Needs `kubectl-ate` (`~/go/bin`), `CATALOG_URL` and `CATALOG_TOKEN`, and two admin decisions. `AGENT_RUNTIME=actor task ate:up`
 applies both; `scripts/up-actor.sh` alone only checks them:
 
 1. Router allowlist: `SUBSTRATE_EXTRA_INGRESS_SPIFFE_IDS=spiffe://cluster.local/ns/agent-demo/sa/actor-lifecycle SUBSTRATE_SANDBOX_CLASSES=gvisor workspaces/platform/scripts/install-substrate.sh`.
-2. Credential grant: in `ate-system/k8s-credential-provider-namespace-policy` set `policies: [{atespace: agent-demo, allowedNamespaces: [agent-demo]}]` (`k8s/actor-grants/namespace-policy.yaml`; `task ate:up` applies it only over the install default, never over other grants), then `kubectl -n ate-system rollout restart deployment/k8s-credential-provider`.
+2. Credential grant: in `ate-system/k8s-credential-provider-namespace-policy` set `policies: [{atespace: agent-demo, allowedNamespaces: [agent-demo]}]` (`deploy/kubernetes/actor-grants/namespace-policy.yaml`; `task ate:up` applies it only over the install default, never over other grants), then `kubectl -n ate-system rollout restart deployment/k8s-credential-provider`.
 
 `task up` without `AGENT_RUNTIME=actor` removes the actor objects; `task down` removes both runtimes.
 The `microvm` class is not used: Docker runs with `userns-remap` on the reference host, which breaks the microVM asset upload.
@@ -48,14 +48,18 @@ The `microvm` class is not used: Docker runs with `userns-remap` on the referenc
 ## What the agent does for each firing alert
 
 1. Reads `component:default/orders` (annotation `catalog_entity` of the alert): owner, `dependsOn`, runbook link.
-2. Reads the memory trend of the alerting pod in Prometheus (`PROMETHEUS_URL`): working set now and 2 min ago,
-   limit, restarts, projected minutes to the limit.
+2. Reads facts in Prometheus (`PROMETHEUS_URL`), each group only when data comes back: memory of the alerting pod
+   (working set now, 2 and 5 min ago, limit, restarts, projected minutes to the limit), `traffic` (requests per
+   second now and 10 min ago), `rollout` (age of the latest ReplicaSet in minutes, number of revisions) and
+   `dependencies` (error ratio and request rate of each resolved `dependsOn`). Names are put in PromQL only if
+   they are plain DNS-style names. The model also gets all runbook links and the list of allowed `targets`.
 3. Decides (see the two modes below) and writes its reasoning step by step to ConfigMap
    `incident-<id>-reasoning`, key `reasoning.json` (`diagnosis`, `strategy`, `action`). Each decision step
    says where it comes from: `[policy]` or `[llm <model>, <input>+<output> tokens]`.
 4. Submits the chosen WorkflowTemplate. The workflow carries the label from the catalog annotation
    `argoworkflows.argoproj.io/workflow-selector` (`app=orders`, default `app=<name>`) and
-   `agent-substrate.io/incident=<id>`. Restarts stop at the suspend step `human-approval`.
+   `agent-substrate.io/incident=<id>`. Restarts, scale-out and rollout-undo stop at the suspend step `human-approval`.
+   The workflow runs on the chosen target (see the target rule below); the incident id and reasoning ConfigMap stay those of the alerting service.
 
 The same alert (fingerprint and start time) never creates a second workflow. Target namespaces are
 limited to `ALLOWED_TARGET_NAMESPACES` (`shop`). The agent never runs kubectl, and its Role grants
@@ -65,18 +69,34 @@ nothing in `shop`.
 
 | | `policy` (default) | `llm` |
 | --- | --- | --- |
-| Who decides | Fixed table: `ServiceMemoryLeak` to `diagnose-and-restart` | Amazon Bedrock, Converse API, forced tool call `decide_remediation` |
-| Choices | `rolling-restart` | `rolling-restart`, `collect-diagnostics`, `diagnose-and-restart`, or `none` (escalate) |
+| Who decides | Fixed table: `ServiceMemoryLeak` to `diagnose-and-restart`, `ServiceHighErrorRate` and `ServiceCrashLooping` to `rolling-restart` on the alerting service | Amazon Bedrock, Converse API, forced tool call `decide_remediation` |
+| Choices | One template per alert | `rolling-restart`, `collect-diagnostics`, `diagnose-and-restart`, `scale-out`, `rollout-undo`, or `none` (escalate), plus an optional `target` |
 | Approval level | Fixed by the agent (`TEMPLATES` in `agent.py`) | Same: the model cannot change it |
 | On stage | Deterministic | Varies between runs; any error, timeout (20 s), or answer outside the allow-list falls back to `policy`, and the reasoning says so |
 
-Pre-approved WorkflowTemplates (`workspaces/platform/manifests/remediation`):
+Pre-approved WorkflowTemplates (`deploy/kubernetes/remediation`):
 
 | Template | Approval | Steps |
 | --- | --- | --- |
 | `rolling-restart` | required | `human-approval`, restart, verify |
 | `collect-diagnostics` | none (read-only) | pod status, logs, events |
 | `diagnose-and-restart` | required | collect-diagnostics, `human-approval`, restart, verify (the order of `workspaces/services/runbooks/memory-leak.md`) |
+| `scale-out` | required | `human-approval`, scale from 1 to 3 replicas (ceiling fixed in the template), verify |
+| `rollout-undo` | required | collect-diagnostics, `human-approval`, `kubectl rollout undo`, verify |
+
+Scenarios the table cannot solve and the model can (the two templates above are added by the platform workspace):
+
+| Alert | `policy` | `llm` (expected) |
+| --- | --- | --- |
+| `ServiceMemoryLeak` on `catalog`, memory follows traffic | `diagnose-and-restart` | `scale-out` on `catalog` |
+| `ServiceHighErrorRate` on `orders`, `payments` answers 5xx | `rolling-restart` on `orders` | `rolling-restart` on `payments` |
+| `ServiceCrashLooping` on `catalog` right after a new revision | `rolling-restart` | `rollout-undo` on `catalog` |
+
+Target rule: the model may add `target`, checked in code. It must be the alerting service or one of its `dependsOn`
+resolved in the catalog as a `component` in `ALLOWED_TARGET_NAMESPACES`. Anything else (unknown, other namespace,
+unrelated entity) is treated like an answer outside the allow-list: the agent falls back to `policy`, on the
+alerting service, with an `LLM unavailable (...)` step. `policy` never takes a target. Approval is never part of the
+model's answer.
 
 ### Enabling `llm`
 

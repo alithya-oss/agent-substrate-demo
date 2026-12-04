@@ -20,4 +20,4 @@ tasks:
   image:
     desc: Build the image actor-kube-apiserver-proxy:dev (context is the repository root)
     dir: ../..
-    cmds: ["docker build -t actor-kube-apiserver-proxy:dev -f containers/actor-kube-apiserver-proxy/Dockerfile ."]
+    cmds: ["docker build -t actor-kube-apiserver-proxy:dev -f workspaces/actor-kube-apiserver-proxy/containers/actor-kube-apiserver-proxy/Dockerfile ."]

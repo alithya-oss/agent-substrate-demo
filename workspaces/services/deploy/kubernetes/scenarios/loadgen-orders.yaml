@@ -1,0 +1,47 @@
+# Scenario load generator, applied by scripts/scenario.sh. No part-of=shop label: the PodMonitor must not scrape it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: loadgen-orders
+  namespace: shop
+  labels: {app.kubernetes.io/name: loadgen-orders}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: loadgen-orders}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: loadgen-orders}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: loadgen
+          image: demo-service:dev
+          imagePullPolicy: IfNotPresent
+          env:
+            - {name: TARGET_URL, value: "http://orders.shop.svc.cluster.local/"}
+            - {name: RPS, value: "5"}
+          command:
+            - python
+            - -c
+            - |
+              import os, time, urllib.request
+              url, rps = os.environ["TARGET_URL"], float(os.environ["RPS"])
+              while True:
+                  start = time.monotonic()
+                  try:
+                      urllib.request.urlopen(url, timeout=2).read()
+                  except Exception:
+                      pass
+                  time.sleep(max(0.0, 1 / rps - (time.monotonic() - start)))
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {cpu: 100m, memory: 64Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}

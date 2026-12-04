@@ -1,0 +1,39 @@
+# Pre-approved rollback to the previous revision after a bad rollout: keep the evidence
+# (read-only), wait for a human, undo, then verify. Reuses the steps of collect-diagnostics and
+# rolling-restart (templateRef).
+apiVersion: argoproj.io/v1alpha1
+kind: WorkflowTemplate
+metadata:
+  name: rollout-undo
+  namespace: remediation
+  labels: {demo/remediation: "true"}
+spec:
+  serviceAccountName: remediator
+  entrypoint: main
+  arguments:
+    parameters:
+      - {name: namespace, value: shop}
+      - {name: deployment}
+      - {name: approval, value: required}   # always required for this template
+  templates:
+    - name: main
+      steps:
+        - - name: collect-diagnostics
+            templateRef: {name: collect-diagnostics, template: main}
+        - - name: human-approval
+            templateRef: {name: rolling-restart, template: human-approval}
+        - - name: undo
+            template: undo
+        - - name: verify
+            templateRef: {name: rolling-restart, template: verify}
+    - name: undo
+      container:
+        image: registry.k8s.io/kubectl:v1.34.1
+        command: [kubectl]
+        args: [-n, "{{workflow.parameters.namespace}}", rollout, undo, "deployment/{{workflow.parameters.deployment}}"]
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          runAsUser: 65532
+          capabilities: {drop: [ALL]}

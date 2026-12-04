@@ -19,7 +19,7 @@ TESTS="monitoring argo rbac" task test
 | Component | How | Namespace |
 | --- | --- | --- |
 | Agent Substrate | `scripts/install-substrate.sh` follows its [quickstart](https://github.com/agent-substrate/substrate/blob/main/docs/get-started/quickstart.md), ref `SUBSTRATE_REF` (default `v1.0.1`). It creates the kind cluster. | `ate-system` |
-| kube-prometheus-stack | Helm, values in `config/` | `monitoring` |
+| kube-prometheus-stack | Helm, values in `deploy/kubernetes/config/` | `monitoring` |
 | Argo Workflows | Helm, workflows run in `remediation` | `argo`, `remediation` |
 | Backstage | Official Helm chart running the demo image of `workspaces/backstage/` (agent card, LikeC4 TechDocs, demo catalog). `install-backstage.sh` builds it and loads it into kind. Set `BACKSTAGE_IMAGE_REPOSITORY` and `BACKSTAGE_IMAGE_TAG` to use a prebuilt image instead. | `backstage` |
 | MetalLB | `scripts/install-metallb.sh` runs the `kind-metallb` scripts of the repository (`.task/kind-metallb`): pools from the kind Docker network. | `metallb-system` |
@@ -58,10 +58,12 @@ Backstage `app.baseUrl` and `backend.baseUrl` point at the static NodePort,
 
 ## Remediation contract
 
-Pre-approved WorkflowTemplates in `remediation` (`manifests/remediation`):
+Pre-approved WorkflowTemplates in `remediation` (`deploy/kubernetes/remediation`):
 
 - `rolling-restart` (`namespace`, `deployment`, `approval=required|none`). With `required`, a suspend step named `human-approval` waits for a human. The Backstage buttons resume or stop that node.
 - `collect-diagnostics` (`namespace`, `deployment`): read-only pod status, logs and events.
+- `scale-out` (`namespace`, `deployment`, `approval=required`): `human-approval`, then `kubectl scale --current-replicas=1 --replicas=3`, then verify. The ceiling of 3 replicas is fixed in the template and it never scales in.
+- `rollout-undo` (`namespace`, `deployment`, `approval=required`): `collect-diagnostics`, `human-approval`, `kubectl rollout undo`, then verify.
 
 Every workflow the agent submits must carry the label targeted by the Backstage annotation `argoworkflows.argoproj.io/workflow-selector` (for example `app=orders`). Critical actions keep the `human-approval` suspend step.
 
@@ -76,13 +78,13 @@ Alertmanager sends alerts that carry a `remediation` label to
 | --- | --- | --- |
 | `backstage` (token in Secret `backstage-token`, sent to the Argo server) | get/list/watch workflows, update/patch workflows (Argo resume and stop), read ConfigMaps, pods and logs | create or delete workflows, write ConfigMaps, read Secrets, anything outside `remediation` |
 | `agent-demo/agent` (pod in `agent-demo`) | get WorkflowTemplates, create/get/list workflows, write ConfigMaps | anything in `shop` |
-| `remediator` (runs the workflow pods) | patch Deployments and read pods/logs/events in `shop` | anything else |
+| `remediator` (runs the workflow pods) | patch Deployments, get/update `deployments/scale` and read pods/logs/events in `shop` | anything else |
 
 Outside `remediation`: `backstage/backstage` is the ServiceAccount of the Backstage pod
-(`manifests/backstage/rbac-kubernetes.yaml`, applied by `install-backstage.sh`). The
+(`workspaces/backstage/deploy/kubernetes/rbac-kubernetes.yaml`, applied by `install-backstage.sh`). The
 Kubernetes plugin uses its in-cluster token to read pods, logs, Services, ConfigMaps and
 workloads in `shop`, read-only. The agent workspace grants it the same read-only access in
-`agent-demo` (`workspaces/agent/k8s/backstage-rbac.yaml`). It cannot read Secrets or anything
+`agent-demo` (`workspaces/agent/deploy/kubernetes/backstage-rbac.yaml`). It cannot read Secrets or anything
 outside these two namespaces. The demo services, the agent and its actor-mode components carry
 the label `backstage.io/kubernetes-id: <name>` that the entity annotation of the same name selects.
 
@@ -114,7 +116,7 @@ The agent updates the same ConfigMap as it reasons. Backstage reads it with the 
 
 ## Backstage image
 
-`install-backstage.sh` builds `containers/backstage/Dockerfile` locally and loads it into kind by default, which works offline. To use the published image instead:
+`install-backstage.sh` builds `workspaces/backstage/containers/backstage/Dockerfile` locally and loads it into kind by default, which works offline. To use the published image instead:
 
 ```bash
 BACKSTAGE_IMAGE_REGISTRY=ghcr.io \

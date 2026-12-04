@@ -1,0 +1,4 @@
+# Build context: repository root (docker build -f workspaces/services/containers/demo-service/Dockerfile .).
+# Allow-list: only the files the image copies.
+*
+!workspaces/services/app/service.py

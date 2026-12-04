@@ -3,10 +3,10 @@ name: platform
 on:
   workflow_dispatch:
   pull_request:
-    paths: ["workspaces/platform/**", "containers/backstage/**", ".github/workflows/platform.yml"]
+    paths: ["workspaces/platform/**", "workspaces/backstage/containers/backstage/**", ".github/workflows/platform.yml"]
   push:
     branches: [main]
-    paths: ["workspaces/platform/**", "containers/backstage/**", ".github/workflows/platform.yml"]
+    paths: ["workspaces/platform/**", "workspaces/backstage/containers/backstage/**", ".github/workflows/platform.yml"]
 
 permissions:
   contents: read
@@ -30,7 +30,7 @@ jobs:
           # OCI chart: the GitHub release download of the classic repo fails intermittently
           # with "618 jwt:expired".
           helm template argo-workflows oci://ghcr.io/argoproj/argo-helm/argo-workflows \
-            -f workspaces/platform/config/argo-workflows.values.yaml >/dev/null
+            -f workspaces/platform/deploy/kubernetes/config/argo-workflows.values.yaml >/dev/null
 
   # kube-prometheus + Argo Workflows run on a plain kind cluster in CI.
   # Agent Substrate (builds Go images) and Backstage are validated by the nightly/manual job.

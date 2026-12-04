@@ -3,15 +3,15 @@
 This runbook enables the `llm` decision mode of the remediation agent with Amazon Bedrock. It
 covers the AWS setup, the credentials, a rehearsal on kind, key rotation, and cleanup. It is
 for the person who prepares and runs the demo. The image variables are in
-[`containers/agent/README.md`](https://github.com/alithya-oss/agent-substrate-demo/blob/main/containers/agent/README.md)
+[`workspaces/agent/containers/agent/README.md`](https://github.com/alithya-oss/agent-substrate-demo/blob/main/workspaces/agent/containers/agent/README.md)
 and are not repeated here.
 
 The agent has two modes, set by `AGENT_MODE`:
 
 | | `policy` (default) | `llm` |
 | --- | --- | --- |
-| Who decides | Fixed table: `ServiceMemoryLeak` gives `rolling-restart` | Amazon Bedrock, Converse API |
-| Choices | `rolling-restart` | `rolling-restart`, `collect-diagnostics`, `diagnose-and-restart`, or `none` to escalate to the owner |
+| Who decides | Fixed table: `ServiceMemoryLeak` gives `diagnose-and-restart` | Amazon Bedrock, Converse API |
+| Choices | `rolling-restart` | `rolling-restart`, `collect-diagnostics`, `diagnose-and-restart`, `scale-out`, `rollout-undo`, or `none` to escalate to the owner |
 | On stage | Deterministic | Varies between runs |
 
 When the `llm` mode fails for any reason, the agent decides with the `policy` table and says

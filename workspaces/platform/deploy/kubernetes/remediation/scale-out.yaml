@@ -1,0 +1,37 @@
+# Pre-approved scale-out for a workload whose memory follows traffic: wait for a human, then go
+# from 1 to 3 replicas and verify. The ceiling (3) is fixed here, not a parameter, and
+# --current-replicas=1 makes the step fail instead of ever scaling in or past an earlier scale-out.
+apiVersion: argoproj.io/v1alpha1
+kind: WorkflowTemplate
+metadata:
+  name: scale-out
+  namespace: remediation
+  labels: {demo/remediation: "true"}
+spec:
+  serviceAccountName: remediator
+  entrypoint: main
+  arguments:
+    parameters:
+      - {name: namespace, value: shop}
+      - {name: deployment}
+      - {name: approval, value: required}   # always required for this template
+  templates:
+    - name: main
+      steps:
+        - - name: human-approval
+            templateRef: {name: rolling-restart, template: human-approval}
+        - - name: scale
+            template: scale
+        - - name: verify
+            templateRef: {name: rolling-restart, template: verify}
+    - name: scale
+      container:
+        image: registry.k8s.io/kubectl:v1.34.1
+        command: [kubectl]
+        args: [-n, "{{workflow.parameters.namespace}}", scale, "deployment/{{workflow.parameters.deployment}}", --current-replicas=1, --replicas=3]
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          runAsUser: 65532
+          capabilities: {drop: [ALL]}

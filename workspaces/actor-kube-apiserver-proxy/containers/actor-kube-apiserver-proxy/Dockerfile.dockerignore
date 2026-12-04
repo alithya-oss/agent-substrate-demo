@@ -1,0 +1,5 @@
+# Build context: repository root (docker build -f workspaces/actor-kube-apiserver-proxy/containers/actor-kube-apiserver-proxy/Dockerfile .).
+# Allow-list: only the files the image copies.
+*
+!workspaces/actor-kube-apiserver-proxy/package.json
+!workspaces/actor-kube-apiserver-proxy/src

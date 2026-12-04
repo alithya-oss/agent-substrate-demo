@@ -17,11 +17,11 @@ VCS_REF="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo unknown)"
 docker build -t "$IMAGE" \
   --build-arg "VCS_REF=$VCS_REF" \
   --build-arg "BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-  -f "$REPO_ROOT/containers/demo-service/Dockerfile" "$REPO_ROOT"
+  -f "$REPO_ROOT/workspaces/services/containers/demo-service/Dockerfile" "$REPO_ROOT"
 load_image "$IMAGE"
 
 log "deploying services"
-kubectl apply -k "$ROOT/k8s/base"
+kubectl apply -k "$ROOT/deploy/kubernetes/base"
 for d in catalog payments orders; do
   kubectl -n shop rollout status "deployment/$d" --timeout=120s
 done

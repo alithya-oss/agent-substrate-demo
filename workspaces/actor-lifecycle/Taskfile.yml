@@ -20,4 +20,4 @@ tasks:
   image:
     desc: Build the image actor-lifecycle:dev (context is the repository root)
     dir: ../..
-    cmds: ["docker build -t actor-lifecycle:dev -f containers/actor-lifecycle/Dockerfile ."]
+    cmds: ["docker build -t actor-lifecycle:dev -f workspaces/actor-lifecycle/containers/actor-lifecycle/Dockerfile ."]

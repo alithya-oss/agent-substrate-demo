@@ -47,5 +47,5 @@ task actor-kube-apiserver-proxy:typecheck   # tsc --noEmit
 task actor-kube-apiserver-proxy:image       # actor-kube-apiserver-proxy:dev
 ```
 
-Image and environment variables: [`containers/actor-kube-apiserver-proxy/`](../../containers/actor-kube-apiserver-proxy/README.md).
-Manifest: `workspaces/agent/k8s/actor/actor-kube-apiserver-proxy.yaml`.
+Image and environment variables: [`containers/actor-kube-apiserver-proxy/`](containers/actor-kube-apiserver-proxy/README.md).
+Manifest: `workspaces/actor-kube-apiserver-proxy/deploy/kubernetes/actor-kube-apiserver-proxy.yaml`.

@@ -15,15 +15,15 @@ that `.github/workflows/backstage-image.yml` publishes to GHCR.
 | --- | --- |
 | Prek (commit) | ShellCheck, Hadolint, yamllint, gitleaks, markdownlint and the generic hooks of `.pre-commit-config.yaml`. The `prek` workflow runs the same hooks on pull requests. |
 | `task agent:unit` | Unit tests of `workspaces/agent/app`, without a cluster. |
-| Workflow `agent`, job `lint-and-unit` | ShellCheck on `workspaces/agent/scripts`, Hadolint on `containers/agent/Dockerfile`, unit tests. |
+| Workflow `agent`, job `lint-and-unit` | ShellCheck on `workspaces/agent/scripts`, Hadolint on `workspaces/agent/containers/agent/Dockerfile`, unit tests. |
 | Workflow `agent`, job `e2e` | On a kind cluster: `STACK="argo"` platform (Argo Workflows and the remediation RBAC), `task agent:up`, then `task agent:test`. |
 
-The workflow runs when `workspaces/agent/**`, `containers/agent/**`,
-`workspaces/platform/manifests/remediation/**` or the workflow file changes.
+The workflow runs when `workspaces/agent/**`,
+`workspaces/platform/deploy/kubernetes/remediation/**` or the workflow file changes.
 
 ## Steps of `task agent:up`
 
-1. **Build.** `docker build -f containers/agent/Dockerfile` from the repository
+1. **Build.** `docker build -f workspaces/agent/containers/agent/Dockerfile` from the repository
    root, with the build arguments `VCS_REF` (commit) and `BUILD_DATE`. The image
    `alert-receiver-agent:dev` is based on `python:3.13-alpine` pinned by digest,
    runs as user `10001`, has a `HEALTHCHECK` on `/healthz` and carries OCI
@@ -38,7 +38,7 @@ The workflow runs when `workspaces/agent/**`, `containers/agent/**`,
    The relay and the API server proxy have their own images (`actor-lifecycle`,
    `actor-kube-apiserver-proxy`, TypeScript on Bun), built and loaded into kind
    by `scripts/up-actor.sh`.
-3. **Apply.** `kubectl apply -k workspaces/agent/k8s` creates the `agent-demo`
+3. **Apply.** `kubectl apply -k workspaces/agent/deploy/kubernetes` creates the `agent-demo`
    namespace (Pod Security `restricted`), the `agent` ServiceAccount, the
    Deployment, the Service and a NetworkPolicy that accepts traffic from
    `monitoring` only. The container runs as non-root, with a read-only root
@@ -58,7 +58,7 @@ The workflow runs when `workspaces/agent/**`, `containers/agent/**`,
 
 ## What the platform provides
 
-The agent needs the platform first. `workspaces/platform/manifests/remediation/rbac-agent.yaml`
+The agent needs the platform first. `workspaces/platform/deploy/kubernetes/remediation/rbac-agent.yaml`
 grants the `agent` ServiceAccount of `agent-demo` its Role in `remediation`:
 read WorkflowTemplates, create and read workflows, write ConfigMaps. It has no
 permission in `shop`. The whole cluster, agent included, comes up with

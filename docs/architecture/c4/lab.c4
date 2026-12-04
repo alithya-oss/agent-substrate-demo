@@ -1,5 +1,5 @@
 // Detailed model of the lab: what runs on the Docker host and in the kind cluster,
-// taken from workspaces/*, .task/* and containers/*. Referenced by the views of views-detail.c4.
+// taken from workspaces/*, .task/* and workspaces/*/containers/*, containers/techdocs-build. Referenced by the views of views-detail.c4.
 model {
   substrateRepo = external 'agent-substrate/substrate' {
     description 'Source of Agent Substrate, checked out at SUBSTRATE_REF (default v1.0.1) in ~/.cache/agent-substrate-demo/substrate.'
@@ -24,7 +24,7 @@ model {
         style { icon bootstrap:terminal }
       }
       docker = tool 'Docker and kind CLI' {
-        description 'Builds the images of containers/ and loads them into every node (kind load docker-image, ctr import as a fallback).'
+        description 'Builds the images of workspaces/*/containers/ and containers/techdocs-build and loads them into every node (kind load docker-image, ctr import as a fallback).'
         technology 'Docker, kind'
         style { icon bootstrap:hammer }
       }
@@ -137,7 +137,7 @@ model {
         style { icon ./icons/argo-icon-color.svg }
 
         templates = workload 'WorkflowTemplates' {
-          description 'Pre-approved: rolling-restart, collect-diagnostics, diagnose-and-restart. Critical ones suspend at the human-approval step.'
+          description 'Pre-approved: rolling-restart, collect-diagnostics, diagnose-and-restart, scale-out, rollout-undo. Critical ones suspend at the human-approval step.'
           style { icon ./icons/argo-icon-color.svg }
         }
         workflows = workload 'Workflows' {

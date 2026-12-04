@@ -19,10 +19,10 @@ VCS_REF="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo unknown)"
 docker build -t "$IMAGE" \
   --build-arg "VCS_REF=$VCS_REF" \
   --build-arg "BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-  -f "$REPO_ROOT/containers/agent/Dockerfile" "$REPO_ROOT"
+  -f "$REPO_ROOT/workspaces/agent/containers/agent/Dockerfile" "$REPO_ROOT"
 load_image "$IMAGE"
 
-kubectl apply -k "$ROOT/k8s"
+kubectl apply -k "$ROOT/deploy/kubernetes"
 # Fallback catalog: the services workspace descriptor (simulated catalog).
 kubectl -n agent-demo create configmap catalog-fallback \
   --from-file=catalog-info.yaml="$CATALOG_INFO" --dry-run=client -o yaml | kubectl apply -f -

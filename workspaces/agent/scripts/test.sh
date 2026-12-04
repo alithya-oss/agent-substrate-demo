@@ -10,7 +10,7 @@ need kubectl; need curl
 runtime=$(runtime)
 kubectl config use-context "kind-$CLUSTER_NAME" >/dev/null
 
-# Backstage Kubernetes plugin (k8s/backstage-rbac.yaml): reads agent-demo, no Secrets, no writes.
+# Backstage Kubernetes plugin (deploy/kubernetes/backstage-rbac.yaml): reads agent-demo, no Secrets, no writes.
 can_i() {
   local want=$1 verb=$2 res=$3 got
   got="$(kubectl auth can-i "$verb" "$res" -n agent-demo --as system:serviceaccount:backstage:backstage || true)"

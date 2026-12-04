@@ -18,7 +18,7 @@ task test      # unit tests (CI=true yarn test)
 task tsc lint
 task e2e       # the card in the real app, against e2e/fake-argo.mjs
 task start     # http://localhost:3000 (card disabled without agentRemediation config)
-task image     # docker build -f containers/backstage/Dockerfile . from the repository root
+task image     # docker build -f workspaces/backstage/containers/backstage/Dockerfile . from the repository root
 ```
 
 `task e2e` starts the app with `e2e/app-config.e2e.yaml`, opens
@@ -41,7 +41,7 @@ The card polls every 3 s while the workflow is pending or running.
 
 Calls to Argo and Kubernetes use the token of the `backstage` ServiceAccount
 (Secret `backstage-token` in `remediation`); the Argo server runs with
-client auth mode for calls with a token (the UI without a token uses server mode), so the RBAC of `workspaces/platform/manifests/remediation/rbac-backstage.yaml`
+client auth mode for calls with a token (the UI without a token uses server mode), so the RBAC of `workspaces/platform/deploy/kubernetes/remediation/rbac-backstage.yaml`
 applies. The browser never talks to Argo.
 
 The backend checks, for each decision:
@@ -76,14 +76,14 @@ agentRemediation:
 
 ## Image and cluster
 
-`containers/backstage/Dockerfile` (context: repository root) builds the app on `node:24-trixie-slim`
+`workspaces/backstage/containers/backstage/Dockerfile` (context: repository root) builds the app on `node:24-trixie-slim`
 and adds what TechDocs needs to generate docs in the container: mkdocs,
 `mkdocs-techdocs-core`, `mkdocs-likec4`, the `likec4` CLI and graphviz. It
 ships the demo catalog (`workspaces/services/catalog-info.yaml`, the `catalog-info.yaml` of
 `workspaces/agent`, `workspaces/actor-lifecycle` and `workspaces/actor-kube-apiserver-proxy`,
 the documentation entity).
 
-Environment variables and start commands of the image: [`containers/backstage/README.md`](../../containers/backstage/README.md).
+Environment variables and start commands of the image: [`containers/backstage/README.md`](containers/backstage/README.md).
 
 ### Catalog access for the agent
 

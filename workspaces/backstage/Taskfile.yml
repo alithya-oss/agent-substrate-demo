@@ -32,4 +32,4 @@ tasks:
   image:
     desc: Build the image (context is the repository root)
     dir: ../..
-    cmds: ["docker build -f containers/backstage/Dockerfile -t {{.IMAGE}} ."]
+    cmds: ["docker build -f workspaces/backstage/containers/backstage/Dockerfile -t {{.IMAGE}} ."]

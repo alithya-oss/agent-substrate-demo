@@ -1,0 +1,5 @@
+# Build context: repository root (docker build -f workspaces/actor-lifecycle/containers/actor-lifecycle/Dockerfile .).
+# Allow-list: only the files the image copies.
+*
+!workspaces/actor-lifecycle/package.json
+!workspaces/actor-lifecycle/src

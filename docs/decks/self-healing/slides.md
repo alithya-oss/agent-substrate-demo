@@ -282,6 +282,8 @@ Plan B si la démo échoue : aller aux slides d'annexe « Sur kind » (captures 
 | Diagnostic et stratégie, mode `llm` | <span class="dot dot-green"></span>Réel (Bedrock), validé contre la liste autorisée, **non déterministe** |
 | Agent comme acteur de l'Agent Substrate (optionnel, `gvisor`) | <span class="dot dot-green"></span>Réel en mode `policy`. Mode `llm` : appel Bedrock vérifié, parcours d'approbation complet **non vérifié** |
 | Remise en sommeil de l'acteur après 10 min sans alerte | <span class="dot dot-green"></span>Réel (par le relais, rôle `editor` sur l'atespace) |
+| Trois scénarios d'injection de panne (charge, dépendance, déploiement défectueux) | <span class="dot dot-green"></span>Réel sur kind en mode `policy` (acteur) : alerte réelle, workflow naïf soumis, en attente sur `human-approval`, annulé. Mode `llm` **non vérifié** |
+| Choix `scale-out`, `rollout-undo`, cible `payments` par le mode `llm` | <span class="dot dot-orange"></span>Validation en code testée avec un modèle simulé. Gabarits `scale-out` et `rollout-undo` installés sur kind, jamais exécutés. Réponses réelles de Bedrock **non vérifiées** |
 | Classe `microvm`, relais à plusieurs réplicas | <span class="dot dot-grey"></span>Pas encore fait |
 
 </div>
@@ -388,6 +390,60 @@ Un maillage doublerait le plan réseau du substrate. Envoy seul est l'option sé
 
 ---
 
+# Quand le raisonnement `llm` bat la table `policy`
+
+<div class="text-xs policy-table">
+
+Trois pannes que la table fixe traite mal. `task services:scenario -- <nom> inject` les provoque.
+
+| Alerte | Ce que fait `policy` | Ce que fait `llm` | Garde-fous |
+| --- | --- | --- | --- |
+| `ServiceMemoryLeak` sur `catalog` : la mémoire suit le trafic | `diagnose-and-restart` : un redémarrage, la mémoire remonte | `scale-out` de 1 à 3 réplicas | Plafond de 3 dans le template, approbation obligatoire |
+| `ServiceHighErrorRate` sur `orders` : `payments` répond 503 | `rolling-restart` d'`orders`, qui n'est pas en faute | `rolling-restart` de `payments` (`target`) | Cible = le service ou un `dependsOn`, dans `shop` |
+| `ServiceCrashLooping` sur `catalog` juste après une révision | `rolling-restart`, le défaut revient | `rollout-undo` vers la révision précédente | Diagnostic d'abord, approbation obligatoire |
+
+</div>
+
+<div class="mt-2 text-sm">
+
+Le modèle reçoit des faits en plus : tendance du trafic, âge de la dernière révision, taux d'erreur des dépendances. Les choix du modèle sont **attendus** : ils sont validés par des tests avec un modèle simulé, pas observés sur Bedrock.
+
+</div>
+
+<style>
+.policy-table td, .policy-table th { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+</style>
+
+<!--
+~1 min. Mêmes alertes qu'avec la table, mais la décision change avec les faits. Les trois scénarios ont été joués sur kind en mode `policy` : alerte réelle, workflow naïf en attente sur `human-approval`, puis annulé. Le mode `llm` n'a pas été exécuté : les tests unitaires de l'agent utilisent un modèle simulé.
+-->
+
+---
+
+# `policy` vs `llm` : ce que le modèle ne peut pas faire
+
+<div class="text-sm">
+
+- **Liste autorisée** : cinq templates pré-approuvés (`rolling-restart`, `collect-diagnostics`, `diagnose-and-restart`, `scale-out`, `rollout-undo`) ou l'escalade. Rien d'autre.
+- **Approbation fixée dans le code** : `scale-out` et `rollout-undo` exigent toujours un humain, le modèle ne peut pas le changer.
+- **`target` validé** : le service en alerte ou l'un de ses `dependsOn`, résolu dans le catalogue et dans `shop`. Sinon, repli sur `policy`.
+- **Droits** : un seul verbe de plus, `update` sur `deployments/scale` (avec `get`). Pas d'accès aux Secrets. `rollout undo` n'en demande pas.
+- **Texte d'alerte et de catalogue = données** : jamais des instructions pour le modèle.
+
+</div>
+
+<div class="mt-3 text-sm">
+
+Toute erreur, tout délai (20 s) ou toute réponse hors règle retombe sur `policy`, et le raisonnement le dit. `policy` reste inchangé pour `ServiceMemoryLeak` et reste le mode sûr pour la scène.
+
+</div>
+
+<!--
+~1 min. Le modèle choisit, il n'exécute rien. Les droits sur `deployments/scale` n'ont pas été exercés sur un cluster : si une exécution montre qu'il faut aussi `patch`, on ajoutera seulement celui-là.
+-->
+
+---
+
 # À retenir
 
 - L'agent propose, un workflow pré-approuvé exécute, un humain décide, quel que soit le mode.
@@ -442,9 +498,9 @@ layout: center
 
 | | `policy` (défaut) | `llm` |
 | --- | --- | --- |
-| Qui décide | Table fixe : `ServiceMemoryLeak` → `rolling-restart` | Amazon Bedrock, Claude Haiku, région `ca-central-1` |
-| Faits fournis | Alerte, catalogue | Alerte, catalogue, tendance mémoire Prometheus |
-| Choix possibles | `rolling-restart` | `rolling-restart`, `collect-diagnostics`, `diagnose-and-restart`, ou escalade |
+| Qui décide | Table fixe : `ServiceMemoryLeak` → `diagnose-and-restart`, `ServiceHighErrorRate` et `ServiceCrashLooping` → `rolling-restart` | Amazon Bedrock, Claude Haiku, région `ca-central-1` |
+| Faits fournis | Alerte, catalogue | Alerte, catalogue, tendance mémoire, trafic, dernière révision, taux d'erreur des dépendances |
+| Choix possibles | Le template de la table, sur le service en alerte | `rolling-restart`, `collect-diagnostics`, `diagnose-and-restart`, `scale-out`, `rollout-undo`, ou escalade ; `target` : le service ou un `dependsOn` |
 | Niveau d'approbation | Fixé par l'agent | Fixé par l'agent : le modèle ne peut pas le changer |
 | Sur scène | Déterministe | Varie d'un passage à l'autre |
 

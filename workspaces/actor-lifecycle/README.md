@@ -49,5 +49,5 @@ task actor-lifecycle:typecheck   # tsc --noEmit
 task actor-lifecycle:image       # actor-lifecycle:dev
 ```
 
-Image and environment variables: [`containers/actor-lifecycle/`](../../containers/actor-lifecycle/README.md).
-Manifest: `workspaces/agent/k8s/actor/actor-lifecycle.yaml`.
+Image and environment variables: [`containers/actor-lifecycle/`](containers/actor-lifecycle/README.md).
+Manifest: `workspaces/actor-lifecycle/deploy/kubernetes/actor-lifecycle.yaml`.

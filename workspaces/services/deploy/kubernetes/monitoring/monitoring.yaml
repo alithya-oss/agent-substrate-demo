@@ -1,0 +1,73 @@
+# Requires the Prometheus Operator CRDs (kube-prometheus-stack).
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: shop-services
+  namespace: shop
+  labels: {release: kube-prometheus-stack}
+spec:
+  selector:
+    matchLabels: {app.kubernetes.io/part-of: shop}
+  podMetricsEndpoints:
+    - {port: http, path: /metrics}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: shop-memory
+  namespace: shop
+  labels: {release: kube-prometheus-stack}
+spec:
+  groups:
+    - name: shop.memory
+      rules:
+        - alert: ServiceMemoryLeak
+          expr: |
+            label_replace(
+              max by (namespace, pod, container) (container_memory_working_set_bytes{namespace="shop",container="app"})
+              / on (namespace, pod, container)
+              max by (namespace, pod, container) (kube_pod_container_resource_limits{namespace="shop",resource="memory",container="app"})
+              > 0.6,
+              "service", "$1", "pod", "(.+)-[a-z0-9]+-[a-z0-9]+")
+          for: 1m
+          labels:
+            severity: critical
+            remediation: restart-or-heapdump
+          annotations:
+            summary: "{{ $labels.pod }} uses more than 60% of its memory limit"
+            catalog_entity: "component:default/{{ $labels.service }}"
+            runbook_url: "https://github.com/alithya-oss/agent-substrate-demo/blob/main/workspaces/services/runbooks/memory-leak.md"
+    - name: shop.errors
+      rules:
+        # Scoped to orders, the entry service of the lab: a degraded payments does not raise its own
+        # alert, so the dependency has to be found from the facts and not from the alert.
+        - alert: ServiceHighErrorRate
+          expr: |
+            sum by (namespace, pod, service) (rate(demo_http_requests_total{namespace="shop",service="orders",code=~"5.."}[1m]))
+            / sum by (namespace, pod, service) (rate(demo_http_requests_total{namespace="shop",service="orders"}[1m]))
+            > 0.5
+            and
+            sum by (namespace, pod, service) (rate(demo_http_requests_total{namespace="shop",service="orders"}[1m])) > 1
+          for: 1m
+          labels:
+            severity: critical
+            remediation: investigate-dependencies
+          annotations:
+            summary: "{{ $labels.service }} answers more than 50% of its requests with a 5xx"
+            catalog_entity: "component:default/orders"
+            runbook_url: "https://github.com/alithya-oss/agent-substrate-demo/blob/main/workspaces/services/runbooks/dependency-failure.md"
+    - name: shop.rollout
+      rules:
+        - alert: ServiceCrashLooping
+          expr: |
+            label_replace(
+              max by (namespace, pod, container) (kube_pod_container_status_waiting_reason{namespace="shop",container="app",reason="CrashLoopBackOff"}) == 1,
+              "service", "$1", "pod", "(.+)-[a-z0-9]+-[a-z0-9]+")
+          for: 1m
+          labels:
+            severity: critical
+            remediation: rollback-or-restart
+          annotations:
+            summary: "{{ $labels.pod }} is in CrashLoopBackOff"
+            catalog_entity: "component:default/{{ $labels.service }}"
+            runbook_url: "https://github.com/alithya-oss/agent-substrate-demo/blob/main/workspaces/services/runbooks/bad-rollout.md"

@@ -26,7 +26,7 @@ model {
     }
 
     component policyTable 'Policy table' {
-      description 'Fixed table of the agent: ServiceMemoryLeak gives rolling-restart. Decides in policy mode and when the LLM call fails, times out (20 s) or answers outside the allow-list.'
+      description 'Fixed table of the agent: ServiceMemoryLeak gives diagnose-and-restart, ServiceHighErrorRate and ServiceCrashLooping give rolling-restart, always on the alerting service (no target). Decides in policy mode and when the LLM call fails, times out (20 s) or answers outside the allow-list.'
       style { icon bootstrap:clipboard-data }
     }
 

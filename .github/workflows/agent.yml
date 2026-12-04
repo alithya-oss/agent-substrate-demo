@@ -3,10 +3,10 @@ name: agent
 on:
   workflow_dispatch:
   pull_request:
-    paths: ["workspaces/agent/**", "containers/agent/**", "workspaces/platform/manifests/remediation/**", ".github/workflows/agent.yml"]
+    paths: ["workspaces/agent/**", "workspaces/platform/deploy/kubernetes/remediation/**", ".github/workflows/agent.yml"]
   push:
     branches: [main]
-    paths: ["workspaces/agent/**", "containers/agent/**", "workspaces/platform/manifests/remediation/**", ".github/workflows/agent.yml"]
+    paths: ["workspaces/agent/**", "workspaces/platform/deploy/kubernetes/remediation/**", ".github/workflows/agent.yml"]
 
 permissions:
   contents: read
@@ -26,7 +26,7 @@ jobs:
       - name: Hadolint
         uses: hadolint/hadolint-action@v3.1.0
         with:
-          dockerfile: containers/agent/Dockerfile
+          dockerfile: workspaces/agent/containers/agent/Dockerfile
       - name: Unit tests
         run: |
           set -euo pipefail

@@ -13,7 +13,7 @@ namespaces of the cluster and the flows of one incident.
 | Element | Role |
 | --- | --- |
 | Task | Entry point (`Taskfile.yml`). `task ate:up`, `ate:run` and `ate:down` run the whole demo. The `platform:`, `services:`, `agent:`, `backstage:` and `aws:` namespaces run one workspace each. |
-| Docker and kind CLI | Build the images of `containers/` and load them into every node (`kind load docker-image`, with a `ctr import` fallback when the kind CLI is older than the one that created the cluster). |
+| Docker and kind CLI | Build the images of `workspaces/*/containers/` and `containers/techdocs-build` and load them into every node (`kind load docker-image`, with a `ctr import` fallback when the kind CLI is older than the one that created the cluster). |
 | Playwright container | Used by `task ate:run`: headless Chromium opens the Backstage card of `orders`, clicks **Approve** or **Cancel** and saves `card-pending.png` and `card-after.png`. |
 | `bedrock.env` | `~/.config/agent-substrate-demo/bedrock.env` (mode 600, outside the repository). `task agent:up` turns it into Secret `agent-demo/bedrock-credentials`. Only used by the `llm` mode of the agent. |
 
@@ -28,9 +28,9 @@ reachable from this host only.
 | `metallb-system` | MetalLB, pool `kind-fixed` (`x.y.255.200-209`): Prometheus `.201`, Argo server `.202`, Backstage `.203` | `install-metallb.sh` |
 | `monitoring` | kube-prometheus-stack: Prometheus (`kps-prometheus`, port 9090) and Alertmanager | `install-monitoring.sh` |
 | `argo` | Argo Workflows server (port 2746) and workflow controller, which runs workflows in `remediation` only | `install-argo.sh` |
-| `remediation` | The three pre-approved WorkflowTemplates, one Workflow per incident, the `incident-<id>-reasoning` ConfigMaps, ServiceAccounts `backstage`, `remediator` and the RBAC of `agent` | `install-argo.sh` and `manifests/remediation` |
+| `remediation` | The three pre-approved WorkflowTemplates, one Workflow per incident, the `incident-<id>-reasoning` ConfigMaps, ServiceAccounts `backstage`, `remediator` and the RBAC of `agent` | `install-argo.sh` and `workspaces/platform/deploy/kubernetes/remediation` |
 | `backstage` | Backstage (official Helm chart, demo image of `workspaces/backstage`, port 7007, NodePort 32007) | `install-backstage.sh` |
-| `shop` | `catalog`, `payments` and `orders` (leaks memory on purpose, 128Mi limit), a PodMonitor and the PrometheusRule `ServiceMemoryLeak` | `workspaces/services` |
+| `shop` | `catalog`, `payments` and `orders` (leaks memory on purpose, 128Mi limit), a PodMonitor and the PrometheusRule `ServiceMemoryLeak`, `ServiceHighErrorRate`, `ServiceCrashLooping` | `workspaces/services` |
 | `agent-demo` | The agent (`alert-receiver` Deployment, or actor mode: `actor-lifecycle`, `actor-kube-apiserver-proxy` and the actor), Secret `bedrock-credentials` (`llm` mode only), Pod Security `restricted` | `workspaces/agent` |
 | `agent-actors` | Worker pool `agent` (class `gvisor`) of the actor mode, no Pod Security label because workers need `SYS_ADMIN` | `workspaces/agent/scripts/up-actor.sh` |
 

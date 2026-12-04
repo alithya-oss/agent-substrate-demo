@@ -13,6 +13,9 @@ tasks:
   reset:
     desc: Clean state between two runs (agent workflows, reasoning ConfigMaps, restart orders). DRY_RUN=true to preview
     cmds: [./rehearse.sh reset]
+  scenario:
+    desc: "Inject one llm-vs-policy fault and show the agent choice: task ate:scenario -- load-spike|failing-dependency|bad-rollout"
+    cmds: ["./rehearse.sh scenario {{.CLI_ARGS}}"]
   down:
     desc: Delete the cluster
     cmds: [./rehearse.sh down]

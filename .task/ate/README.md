@@ -31,6 +31,9 @@ has 2 minutes of samples for the orders pod and a working set of at least `LEAK_
 default), so the LLM sees the trend. Over 4 runs on 2026-11-30 it chose `diagnose-and-restart`
 every time, with the alert posted 104 to 136 s after the start.
 
+`task ate:scenario -- <load-spike|failing-dependency|bad-rollout>` injects one of the three
+fault scenarios (`workspaces/services/scripts/scenario.sh`), waits for the alert and the workflow, and defaults to
+`DECISION=cancel`. It was not run on a cluster when this was written (unit tests and `bash -n` only).
 With `AGENT_RUNTIME=actor`, `task ate:run` first suspends the actor `agent-demo/alert-receiver`, prints its state
 before and after the alert (`SUSPENDED`, then `RUNNING`), and `task ate:reset` leaves it suspended. The rest
 (workflow, approval, restart) is unchanged. Actor mode needs two admin decisions on the cluster:

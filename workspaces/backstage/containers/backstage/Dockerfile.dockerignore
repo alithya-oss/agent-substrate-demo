@@ -1,0 +1,10 @@
+# Build context: repository root (docker build -f workspaces/backstage/containers/backstage/Dockerfile .).
+**/node_modules
+**/dist
+**/dist-types
+workspaces/backstage/.yarn/cache
+workspaces/backstage/.yarn/install-state.gz
+**/*.local.yaml
+.git
+workspaces/backstage/e2e/out
+docs/architecture/viewer
