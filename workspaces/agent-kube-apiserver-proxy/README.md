@@ -33,7 +33,7 @@ package manager, with Bun still the runtime:
    `node_modules`, not from Plug'n'Play.
 2. Replace `bun.lock` with `yarn.lock` (`yarn install`).
 3. Change `INSTALL` in `Taskfile.yml` to `yarn install --immutable`, and `RUN` to `yarn run`, then the
-   install step of `.github/workflows/kube-proxy.yml`.
+   install step of `.github/workflows/agent-kube-apiserver-proxy.yml`.
 
 TypeScript stays on 5.9 (as in the Backstage workspace): Yarn 4.13 patches TypeScript on install and
 its patch fails on TypeScript 7, which no longer ships `lib/_tsc.js`. Checked with Yarn 4.13.0:
@@ -42,10 +42,10 @@ its patch fails on TypeScript 7, which no longer ships `lib/_tsc.js`. Checked wi
 The image does not run a package manager: it copies `package.json` and `src/`.
 
 ```bash
-task kube-proxy:unit        # bun test
-task kube-proxy:typecheck   # tsc --noEmit
-task kube-proxy:image       # agent-kube-proxy:dev
+task agent-kube-apiserver-proxy:unit        # bun test
+task agent-kube-apiserver-proxy:typecheck   # tsc --noEmit
+task agent-kube-apiserver-proxy:image       # agent-kube-apiserver-proxy:dev
 ```
 
-Image and environment variables: [`containers/kube-proxy/`](../../containers/kube-proxy/README.md).
-Manifest: `workspaces/agent/k8s/actor/kube-proxy.yaml`.
+Image and environment variables: [`containers/agent-kube-apiserver-proxy/`](../../containers/agent-kube-apiserver-proxy/README.md).
+Manifest: `workspaces/agent/k8s/actor/agent-kube-apiserver-proxy.yaml`.

@@ -15,7 +15,7 @@ rules:
             prefix: "Bearer "
             credentialUri: ate-secret://k8s.io/default/agent-demo/catalog-token/token
   - http:
-      hostnames: [agent-kube-proxy.agent-demo.svc.cluster.local]
+      hostnames: [agent-kube-apiserver-proxy.agent-demo.svc.cluster.local]
       ports: {numbers: [8081]}
   - https:  # llm-only
       hostnames: [bedrock-runtime.@AWS_REGION@.amazonaws.com]  # llm-only

@@ -69,7 +69,7 @@ In actor mode:
   `ate-system/k8s-credential-provider-namespace-policy`.
 - **Kubernetes API.** The sandbox has no ServiceAccount token, and the gateway
   cannot validate the API server certificate. The actor calls
-  `agent-kube-proxy`, which allows only ConfigMaps, Workflows and
+  `agent-kube-apiserver-proxy`, which allows only ConfigMaps, Workflows and
   WorkflowTemplates of `remediation` and adds the `agent` ServiceAccount token.
   RBAC is unchanged.
 
@@ -98,7 +98,7 @@ Not verified or not done:
   failed: user namespaces enabled, but both namespace path and non-matching
   mapping specified`). The Kata runtime of the host is not used by the
   substrate, which ships its own. The class is set only in the `WorkerPool`;
-- a failing `agent-kube-proxy` (unit tested only) and several relay replicas
+- a failing `agent-kube-apiserver-proxy` (unit tested only) and several relay replicas
   (each replica would track its own alerts and suspend on its own);
 - the idle suspend with the default 10 minutes on a full `task ate:run`.
 

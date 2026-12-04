@@ -24,7 +24,7 @@ export function loadConfig(): Config {
 }
 
 const log = (level: "info" | "warn" | "error", msg: string): void => {
-  const line = `${new Date().toISOString()} kube-proxy ${msg}`;
+  const line = `${new Date().toISOString()} agent-kube-apiserver-proxy ${msg}`;
   if (level === "info") console.log(line);
   else console.error(line);
 };

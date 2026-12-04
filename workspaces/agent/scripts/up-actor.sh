@@ -39,9 +39,9 @@ docker push -q "$REGISTRY/$IMAGE" >/dev/null
 digest="$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$REGISTRY/$IMAGE" | grep "^$REGISTRY/" | head -1)"
 [[ -n "$digest" ]] || { echo "no registry digest for $REGISTRY/$IMAGE" >&2; exit 1; }
 
-# alert-relay and agent-kube-proxy are plain Deployments: their images go to the kind nodes.
+# alert-relay and agent-kube-apiserver-proxy are plain Deployments: their images go to the kind nodes.
 VCS_REF="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo unknown)"
-for component in alert-relay:alert-relay kube-proxy:agent-kube-proxy; do
+for component in alert-relay:alert-relay agent-kube-apiserver-proxy:agent-kube-apiserver-proxy; do
   workspace="${component%%:*}" image="${component#*:}:dev"
   log "build $image (workspaces/$workspace)"
   docker build -q -t "$image" --build-arg "VCS_REF=$VCS_REF" \
@@ -49,8 +49,9 @@ for component in alert-relay:alert-relay kube-proxy:agent-kube-proxy; do
     -f "$REPO_ROOT/containers/$workspace/Dockerfile" "$REPO_ROOT" >/dev/null
   load_image "$image"
 done
-log "apply relay, kube proxy and worker pool"
+log "apply relay, API server proxy and worker pool"
 "${K[@]}" apply -k "$ROOT/k8s/actor" >/dev/null
+legacy_cleanup
 "${K[@]}" -n agent-demo delete deployment/alert-receiver --ignore-not-found >/dev/null
 worker_image="$("${K[@]}" get workerpool -A -o jsonpath='{.items[?(@.spec.sandboxClasses[0].name=="gvisor")].spec.workerImage}' | awk '{print $1}')"
 [[ -n "$worker_image" ]] || { echo "no gvisor WorkerPool found to copy the worker image from" >&2; exit 1; }
@@ -62,8 +63,8 @@ done
 [[ "$("${K[@]}" -n agent-actors get workerpool agent -o jsonpath='{.status.readyReplicas}')" == 1 ]] \
   || { echo "worker pool agent is not ready" >&2; exit 1; }
 # Same :dev tag after a rebuild: restart so that the pods run the new image.
-"${K[@]}" -n agent-demo rollout restart deployment/alert-relay deployment/agent-kube-proxy >/dev/null
-"${K[@]}" -n agent-demo rollout status deployment/alert-relay deployment/agent-kube-proxy --timeout=120s
+"${K[@]}" -n agent-demo rollout restart deployment/alert-relay deployment/agent-kube-apiserver-proxy >/dev/null
+"${K[@]}" -n agent-demo rollout status deployment/alert-relay deployment/agent-kube-apiserver-proxy --timeout=120s
 
 log "create atespace, template and actor (gvisor)"
 ate create atespace "$ATESPACE" >/dev/null 2>&1 || true

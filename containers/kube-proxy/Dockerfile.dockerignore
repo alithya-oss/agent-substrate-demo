@@ -1,5 +1,0 @@
-# Build context: repository root (docker build -f containers/kube-proxy/Dockerfile .).
-# Allow-list: only the files the image copies.
-*
-!workspaces/kube-proxy/package.json
-!workspaces/kube-proxy/src

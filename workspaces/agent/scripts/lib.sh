@@ -39,6 +39,10 @@ runtime() {
   local rt="${AGENT_RUNTIME:-deployment}"
   case "$rt" in deployment | actor) echo "$rt" ;; *) echo "AGENT_RUNTIME must be deployment or actor, got $rt" >&2; return 1 ;; esac
 }
+# The API server proxy was called agent-kube-proxy before: remove it from clusters deployed then.
+legacy_cleanup() {
+  kubectl -n agent-demo delete deployment/agent-kube-proxy service/agent-kube-proxy --ignore-not-found >/dev/null
+}
 # Remove everything actor mode created (the shared agent-demo objects stay).
 actor_cleanup() {
   if command -v kubectl-ate >/dev/null 2>&1; then
@@ -46,8 +50,9 @@ actor_cleanup() {
     ate delete actor-template "$ACTOR_NAME" -a "$ATESPACE" >/dev/null 2>&1 || true
     ate delete atespace "$ATESPACE" >/dev/null 2>&1 || true
   fi
-  kubectl -n agent-demo delete deployment/alert-relay deployment/agent-kube-proxy service/agent-kube-proxy \
+  kubectl -n agent-demo delete deployment/alert-relay deployment/agent-kube-apiserver-proxy service/agent-kube-apiserver-proxy \
     networkpolicy/allow-egress-gateway serviceaccount/alert-relay --ignore-not-found >/dev/null
+  legacy_cleanup
   kubectl delete namespace agent-actors --ignore-not-found >/dev/null
   kubectl label namespace agent-demo ate.dev/api-access- >/dev/null 2>&1 || true
 }

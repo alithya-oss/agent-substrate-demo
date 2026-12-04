@@ -19,9 +19,9 @@ includes:
   alert-relay:
     taskfile: workspaces/alert-relay/Taskfile.yml
     dir: workspaces/alert-relay
-  kube-proxy:
-    taskfile: workspaces/kube-proxy/Taskfile.yml
-    dir: workspaces/kube-proxy
+  agent-kube-apiserver-proxy:
+    taskfile: workspaces/agent-kube-apiserver-proxy/Taskfile.yml
+    dir: workspaces/agent-kube-apiserver-proxy
   backstage:
     taskfile: workspaces/backstage/Taskfile.yml
     dir: workspaces/backstage

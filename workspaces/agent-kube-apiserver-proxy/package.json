@@ -1,5 +1,5 @@
 {
-  "name": "kube-proxy",
+  "name": "agent-kube-apiserver-proxy",
   "private": true,
   "description": "Narrow Kubernetes API proxy for the agent actor",
   "type": "module",

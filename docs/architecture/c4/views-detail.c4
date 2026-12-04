@@ -23,7 +23,7 @@ views {
     include *
     include substrateRepo, lab.host.ateSetup, lab.host.localRegistry, lab.host.task
     include lab.cluster.counterSample, lab.cluster.agentDemo.alertReceiver, bedrock
-    include lab.cluster.agentDemo.relay, lab.cluster.agentDemo.kubeProxy, lab.cluster.agentDemo.actor, lab.cluster.agentActors.workerPool
+    include lab.cluster.agentDemo.relay, lab.cluster.agentDemo.kubeApiserverProxy, lab.cluster.agentDemo.actor, lab.cluster.agentActors.workerPool
     autoLayout LeftRight
   }
 
