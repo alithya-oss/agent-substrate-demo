@@ -1,11 +1,17 @@
-# Backstage Kubernetes plugin (entity tab of agent, actor-lifecycle and actor-kube-apiserver-proxy):
-# read-only access in agent-demo for the Backstage pod ServiceAccount backstage/backstage, same
-# object types as in shop (workspaces/platform/manifests/backstage/rbac-kubernetes.yaml).
-# No Secrets (bedrock-credentials, catalog-token, router credentials), no write verbs.
+# Identity of the Backstage pod, used by the Kubernetes plugin (entity tab) with its
+# in-cluster token. Read-only, in `shop`, where the demo services run. The same Role in
+# `agent-demo` belongs to the agent workspace (workspaces/agent/deploy/kubernetes/backstage-rbac.yaml).
+# The Argo calls of the agent-remediation plugin keep their own identity
+# (remediation/backstage, see workspaces/platform/deploy/kubernetes/remediation/rbac-backstage.yaml).
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: backstage, namespace: backstage}
+---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
-metadata: {name: backstage-kubernetes-plugin, namespace: agent-demo}
+metadata: {name: backstage-kubernetes-plugin, namespace: shop}
 rules:
+  # Object types the plugin reads by default. No Secrets, no write verbs.
   - apiGroups: [""]
     resources: [pods, pods/log, services, configmaps, limitranges, resourcequotas]
     verbs: [get, list, watch]
@@ -24,6 +30,6 @@ rules:
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
-metadata: {name: backstage-kubernetes-plugin, namespace: agent-demo}
+metadata: {name: backstage-kubernetes-plugin, namespace: shop}
 roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: backstage-kubernetes-plugin}
 subjects: [{kind: ServiceAccount, name: backstage, namespace: backstage}]

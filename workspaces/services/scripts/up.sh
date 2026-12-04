@@ -21,7 +21,7 @@ docker build -t "$IMAGE" \
 load_image "$IMAGE"
 
 log "deploying services"
-kubectl apply -k "$ROOT/k8s/base"
+kubectl apply -k "$ROOT/deploy/kubernetes/base"
 for d in catalog payments orders; do
   kubectl -n shop rollout status "deployment/$d" --timeout=120s
 done

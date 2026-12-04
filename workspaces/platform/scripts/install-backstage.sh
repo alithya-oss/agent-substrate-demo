@@ -37,7 +37,7 @@ kubectl create namespace "$ns" --dry-run=client -o yaml | kubectl apply -f -
 # ServiceAccount of the pod and its read-only Role in `shop` (Kubernetes plugin).
 # 'shop' may not exist yet when the platform runs alone; the Role needs it.
 kubectl create namespace shop --dry-run=client -o yaml | kubectl apply -f -
-kubectl apply -f "$ROOT/manifests/backstage/rbac-kubernetes.yaml"
+kubectl apply -f "$REPO_ROOT/workspaces/backstage/deploy/kubernetes/rbac-kubernetes.yaml"
 
 # Tokens, never written to the repository:
 # - ARGO_WORKFLOWS_TOKEN: token of ServiceAccount remediation/backstage (Argo auth-mode client).
@@ -79,7 +79,7 @@ kubectl -n "$ns" create configmap backstage-demo-urls \
   --from-literal=APP_CONFIG_backend_baseUrl="$base_url" \
   --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 helm_install backstage backstage https://backstage.github.io/charts \
-  backstage "$ns" "$BACKSTAGE_CHART_VERSION" "$ROOT/config/backstage.values.yaml" \
+  backstage "$ns" "$BACKSTAGE_CHART_VERSION" "$ROOT/deploy/kubernetes/config/backstage.values.yaml" \
   --set "backstage.image.registry=$registry" \
   --set "backstage.image.repository=$repository" \
   --set "backstage.image.tag=$tag" \

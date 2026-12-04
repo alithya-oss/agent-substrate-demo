@@ -39,7 +39,7 @@ views {
     lab.host.task -> lab.host.docker 'docker build -f containers/agent/Dockerfile'
     lab.host.docker -> delivery.image 'alert-receiver-agent:dev'
     lab.host.docker -> lab.cluster 'kind load docker-image (ctr import fallback)'
-    lab.host.task -> lab.cluster.agentDemo 'kubectl apply -k workspaces/agent/k8s; ConfigMaps and Secret'
+    lab.host.task -> lab.cluster.agentDemo 'kubectl apply -k workspaces/agent/deploy/kubernetes; ConfigMaps and Secret'
     lab.host.task -> lab.cluster.agentDemo.alertReceiver 'rollout restart, rollout status'
     lab.host.task -> lab.cluster.agentDemo.alertReceiver 'task agent:test: synthetic alert'
   }

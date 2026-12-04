@@ -6,7 +6,7 @@ model {
     style { icon bootstrap:git }
 
     source = artifact 'Agent sources' {
-      description 'workspaces/agent/app/agent.py (and its unit tests), workspaces/agent/k8s (kustomization), containers/agent/Dockerfile, remediation RBAC in workspaces/platform/manifests/remediation.'
+      description 'workspaces/agent/app/agent.py (and its unit tests), workspaces/agent/deploy/kubernetes (kustomization), containers/agent/Dockerfile, remediation RBAC in workspaces/platform/deploy/kubernetes/remediation.'
       style { icon bootstrap:file-earmark-code }
     }
     prek = tool 'Prek hooks' {

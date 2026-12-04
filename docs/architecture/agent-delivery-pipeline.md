@@ -19,7 +19,7 @@ that `.github/workflows/backstage-image.yml` publishes to GHCR.
 | Workflow `agent`, job `e2e` | On a kind cluster: `STACK="argo"` platform (Argo Workflows and the remediation RBAC), `task agent:up`, then `task agent:test`. |
 
 The workflow runs when `workspaces/agent/**`, `containers/agent/**`,
-`workspaces/platform/manifests/remediation/**` or the workflow file changes.
+`workspaces/platform/deploy/kubernetes/remediation/**` or the workflow file changes.
 
 ## Steps of `task agent:up`
 
@@ -38,7 +38,7 @@ The workflow runs when `workspaces/agent/**`, `containers/agent/**`,
    The relay and the API server proxy have their own images (`actor-lifecycle`,
    `actor-kube-apiserver-proxy`, TypeScript on Bun), built and loaded into kind
    by `scripts/up-actor.sh`.
-3. **Apply.** `kubectl apply -k workspaces/agent/k8s` creates the `agent-demo`
+3. **Apply.** `kubectl apply -k workspaces/agent/deploy/kubernetes` creates the `agent-demo`
    namespace (Pod Security `restricted`), the `agent` ServiceAccount, the
    Deployment, the Service and a NetworkPolicy that accepts traffic from
    `monitoring` only. The container runs as non-root, with a read-only root
@@ -58,7 +58,7 @@ The workflow runs when `workspaces/agent/**`, `containers/agent/**`,
 
 ## What the platform provides
 
-The agent needs the platform first. `workspaces/platform/manifests/remediation/rbac-agent.yaml`
+The agent needs the platform first. `workspaces/platform/deploy/kubernetes/remediation/rbac-agent.yaml`
 grants the `agent` ServiceAccount of `agent-demo` its Role in `remediation`:
 read WorkflowTemplates, create and read workflows, write ConfigMaps. It has no
 permission in `shop`. The whole cluster, agent included, comes up with

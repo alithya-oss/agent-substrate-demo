@@ -32,10 +32,10 @@ inject() {
   case $1 in
     load-spike)
       log "load-spike: 20 req/s on catalog"
-      "${K[@]}" apply -f "$ROOT/k8s/scenarios/loadgen-catalog.yaml" ;;
+      "${K[@]}" apply -f "$ROOT/deploy/kubernetes/scenarios/loadgen-catalog.yaml" ;;
     failing-dependency)
       log "failing-dependency: 5 req/s on orders, payments answers 503"
-      "${K[@]}" apply -f "$ROOT/k8s/scenarios/loadgen-orders.yaml"
+      "${K[@]}" apply -f "$ROOT/deploy/kubernetes/scenarios/loadgen-orders.yaml"
       degrade_payments ;;
     bad-rollout)
       log "bad-rollout: new catalog revision that exits after 15 s"

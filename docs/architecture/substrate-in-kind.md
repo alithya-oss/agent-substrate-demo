@@ -34,7 +34,7 @@ checked out in `~/.cache/agent-substrate-demo/substrate`.
 
 Requirements: Docker, Go, `kubectl`, `kind` and `git`. Without `substrate` in
 `STACK` (for example `STACK="monitoring argo"` in CI), the platform creates a
-plain kind cluster from `workspaces/platform/config/kind.yaml` and needs no Go.
+plain kind cluster from `workspaces/platform/deploy/kubernetes/config/kind.yaml` and needs no Go.
 
 ## Where the remediation agent stands
 

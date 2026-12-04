@@ -12,7 +12,7 @@ if [[ " $STACK " != *" substrate "* ]]; then
   # Substrate brings its own kind cluster; without it, create a plain one.
   need kind
   if ! kind get clusters | grep -qx "$CLUSTER_NAME"; then
-    kind create cluster --name "$CLUSTER_NAME" --config "$ROOT/config/kind.yaml"
+    kind create cluster --name "$CLUSTER_NAME" --config "$ROOT/deploy/kubernetes/config/kind.yaml"
   fi
 fi
 

@@ -15,7 +15,7 @@ if lb_enabled; then
     --set-string "server.serviceAnnotations.metallb\.io/loadBalancerIPs=$ip")
 fi
 helm_install argo-workflows argo https://argoproj.github.io/argo-helm \
-  argo-workflows argo "$ARGO_CHART_VERSION" "$ROOT/config/argo-workflows.values.yaml" \
+  argo-workflows argo "$ARGO_CHART_VERSION" "$ROOT/deploy/kubernetes/config/argo-workflows.values.yaml" \
   "${extra[@]}"
 if lb_enabled; then
   pin_node_port argo argo-workflows-server 2746 "$ARGO_NODE_PORT"
@@ -23,4 +23,4 @@ if lb_enabled; then
 fi
 # 'shop' may not exist yet when the platform runs alone; the Role needs it.
 kubectl create namespace shop --dry-run=client -o yaml | kubectl apply -f -
-kubectl apply -k "$ROOT/manifests/remediation"
+kubectl apply -k "$ROOT/deploy/kubernetes/remediation"

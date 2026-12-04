@@ -20,7 +20,7 @@ backstage:
         upgrade-insecure-requests: false
     # Kubernetes plugin (entity tab): the API server of this cluster, with the in-cluster token
     # of the pod ServiceAccount backstage/backstage (read-only in `shop` and `agent-demo`, see
-    # manifests/backstage/rbac-kubernetes.yaml). Entities select their objects with
+    # workspaces/backstage/deploy/kubernetes/rbac-kubernetes.yaml). Entities select their objects with
     # backstage.io/kubernetes-id and backstage.io/kubernetes-namespace.
     kubernetes:
       serviceLocatorMethod:
@@ -97,7 +97,7 @@ backstage:
     httpGet: {path: /.backstage/health/v1/liveness, port: 7007, scheme: HTTP}
     periodSeconds: 5
     failureThreshold: 60
-# Created by install-backstage.sh (manifests/backstage/rbac-kubernetes.yaml): read-only in
+# Created by install-backstage.sh (workspaces/backstage/deploy/kubernetes/rbac-kubernetes.yaml): read-only in
 # `shop` for the Kubernetes plugin, which uses the in-cluster token of the pod.
 serviceAccount:
   create: false

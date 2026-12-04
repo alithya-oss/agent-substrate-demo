@@ -16,7 +16,7 @@ task down
 
 When used with the platform workspace, deploy to the platform cluster with
 `CLUSTER_NAME=<platform cluster> task up` (the script reuses an existing cluster)
-and apply `k8s/monitoring`.
+and apply `deploy/kubernetes/monitoring`.
 
 `catalog-info.yaml` registers the components in Backstage (owner
 `group:default/platform-team`, `orders` depends on `catalog` and `payments`).
@@ -43,10 +43,10 @@ task scenario -- all clear           # restore the baseline (the form is <scenar
 ```
 
 The first argument is the scenario, the second `inject` or `clear` (`scripts/scenario.sh`).
-Play one at a time. The load generators are in `k8s/scenarios` (not part of `k8s/base`).
+Play one at a time. The load generators are in `deploy/kubernetes/scenarios` (not part of `deploy/kubernetes/base`).
 `task ate:scenario -- <name>` (repository root) plays a scenario end to end on the rehearsal cluster.
 
-Alerts (`k8s/monitoring/monitoring.yaml`): `ServiceMemoryLeak` (above 60% of the limit, 1 min, entity taken
+Alerts (`deploy/kubernetes/monitoring/monitoring.yaml`): `ServiceMemoryLeak` (above 60% of the limit, 1 min, entity taken
 from the pod name), `ServiceHighErrorRate` (`orders`, above 50% of 5xx and more than 1 req/s, 1 min),
 `ServiceCrashLooping` (CrashLoopBackOff, 1 min). Runbooks: `runbooks/` (`load-spike.md`,
 `dependency-failure.md`, `bad-rollout.md`, `memory-leak.md`), linked from `catalog-info.yaml`.

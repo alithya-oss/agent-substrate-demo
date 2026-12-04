@@ -14,7 +14,7 @@ if lb_enabled; then
     --set-string "prometheus.service.annotations.metallb\.io/loadBalancerIPs=$ip")
 fi
 helm_install kube-prometheus-stack prometheus-community https://prometheus-community.github.io/helm-charts \
-  kube-prometheus-stack monitoring "$KPS_CHART_VERSION" "$ROOT/config/kube-prometheus-stack.values.yaml" \
+  kube-prometheus-stack monitoring "$KPS_CHART_VERSION" "$ROOT/deploy/kubernetes/config/kube-prometheus-stack.values.yaml" \
   "${extra[@]}"
 if lb_enabled; then
   pin_node_port monitoring kps-prometheus 9090 "$PROMETHEUS_NODE_PORT"

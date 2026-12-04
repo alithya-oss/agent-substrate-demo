@@ -28,7 +28,7 @@ reachable from this host only.
 | `metallb-system` | MetalLB, pool `kind-fixed` (`x.y.255.200-209`): Prometheus `.201`, Argo server `.202`, Backstage `.203` | `install-metallb.sh` |
 | `monitoring` | kube-prometheus-stack: Prometheus (`kps-prometheus`, port 9090) and Alertmanager | `install-monitoring.sh` |
 | `argo` | Argo Workflows server (port 2746) and workflow controller, which runs workflows in `remediation` only | `install-argo.sh` |
-| `remediation` | The three pre-approved WorkflowTemplates, one Workflow per incident, the `incident-<id>-reasoning` ConfigMaps, ServiceAccounts `backstage`, `remediator` and the RBAC of `agent` | `install-argo.sh` and `manifests/remediation` |
+| `remediation` | The three pre-approved WorkflowTemplates, one Workflow per incident, the `incident-<id>-reasoning` ConfigMaps, ServiceAccounts `backstage`, `remediator` and the RBAC of `agent` | `install-argo.sh` and `workspaces/platform/deploy/kubernetes/remediation` |
 | `backstage` | Backstage (official Helm chart, demo image of `workspaces/backstage`, port 7007, NodePort 32007) | `install-backstage.sh` |
 | `shop` | `catalog`, `payments` and `orders` (leaks memory on purpose, 128Mi limit), a PodMonitor and the PrometheusRule `ServiceMemoryLeak`, `ServiceHighErrorRate`, `ServiceCrashLooping` | `workspaces/services` |
 | `agent-demo` | The agent (`alert-receiver` Deployment, or actor mode: `actor-lifecycle`, `actor-kube-apiserver-proxy` and the actor), Secret `bedrock-credentials` (`llm` mode only), Pod Security `restricted` | `workspaces/agent` |

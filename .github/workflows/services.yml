@@ -30,7 +30,7 @@ jobs:
         run: |
           set -euo pipefail
           curl -sSfL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz kubeconform
-          kubectl kustomize workspaces/services/k8s/base | ./kubeconform -strict -summary
+          kubectl kustomize workspaces/services/deploy/kubernetes/base | ./kubeconform -strict -summary
 
   e2e:
     needs: lint
