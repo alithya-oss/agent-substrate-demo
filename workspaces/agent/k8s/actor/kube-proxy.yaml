@@ -23,9 +23,9 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: kube-proxy
-          image: alert-receiver-agent:dev
+          # workspaces/kube-proxy (TypeScript, Bun), image containers/kube-proxy.
+          image: agent-kube-proxy:dev
           imagePullPolicy: IfNotPresent
-          command: [python, /app/kubeproxy.py]
           env:
             - {name: PORT, value: "8081"}
             - {name: WORKFLOW_NAMESPACE, value: remediation}

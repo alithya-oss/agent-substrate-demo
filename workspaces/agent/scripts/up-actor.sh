@@ -39,6 +39,16 @@ docker push -q "$REGISTRY/$IMAGE" >/dev/null
 digest="$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$REGISTRY/$IMAGE" | grep "^$REGISTRY/" | head -1)"
 [[ -n "$digest" ]] || { echo "no registry digest for $REGISTRY/$IMAGE" >&2; exit 1; }
 
+# alert-relay and agent-kube-proxy are plain Deployments: their images go to the kind nodes.
+VCS_REF="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo unknown)"
+for component in alert-relay:alert-relay kube-proxy:agent-kube-proxy; do
+  workspace="${component%%:*}" image="${component#*:}:dev"
+  log "build $image (workspaces/$workspace)"
+  docker build -q -t "$image" --build-arg "VCS_REF=$VCS_REF" \
+    --build-arg "BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    -f "$REPO_ROOT/containers/$workspace/Dockerfile" "$REPO_ROOT" >/dev/null
+  load_image "$image"
+done
 log "apply relay, kube proxy and worker pool"
 "${K[@]}" apply -k "$ROOT/k8s/actor" >/dev/null
 "${K[@]}" -n agent-demo delete deployment/alert-receiver --ignore-not-found >/dev/null
@@ -51,6 +61,8 @@ for _ in $(seq 1 60); do
 done
 [[ "$("${K[@]}" -n agent-actors get workerpool agent -o jsonpath='{.status.readyReplicas}')" == 1 ]] \
   || { echo "worker pool agent is not ready" >&2; exit 1; }
+# Same :dev tag after a rebuild: restart so that the pods run the new image.
+"${K[@]}" -n agent-demo rollout restart deployment/alert-relay deployment/agent-kube-proxy >/dev/null
 "${K[@]}" -n agent-demo rollout status deployment/alert-relay deployment/agent-kube-proxy --timeout=120s
 
 log "create atespace, template and actor (gvisor)"

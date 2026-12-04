@@ -11,6 +11,8 @@ docker build -f containers/<image>/Dockerfile -t <name> .
 | --- | --- | --- | --- |
 | `agent-substrate-demo/backstage` (published as `ghcr.io/alithya-oss/agent-substrate-demo/backstage`) | [`backstage/`](backstage/README.md) | `workspaces/backstage` | `workspaces/platform` (Helm) |
 | `alert-receiver-agent` | [`agent/`](agent/README.md) | `workspaces/agent/app` | `workspaces/agent` |
+| `alert-relay` | [`alert-relay/`](alert-relay/README.md) | `workspaces/alert-relay` | `workspaces/agent` (actor mode) |
+| `agent-kube-proxy` | [`kube-proxy/`](kube-proxy/README.md) | `workspaces/kube-proxy` | `workspaces/agent` (actor mode) |
 | `demo-service` | [`demo-service/`](demo-service/README.md) | `workspaces/services/app` | `workspaces/services` (`catalog`, `payments`, `orders`) |
 | `techdocs-build` | [`techdocs-build/`](techdocs-build/README.md) | none (runs on `docs/`) | `.github/workflows/techdocs.yml` |
 

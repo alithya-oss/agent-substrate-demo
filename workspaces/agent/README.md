@@ -28,7 +28,9 @@ over mTLS (the relay sets `ate-target-actor` from its own configuration), actor.
 ServiceAccount token: its outbound calls go through the egress gateway, which allows Prometheus, Backstage
 and `agent-kube-proxy` (a narrow proxy: ConfigMaps, Workflows and WorkflowTemplates of `remediation`, as the
 `agent` ServiceAccount, RBAC unchanged), and in `llm` mode Bedrock. The gateway injects the Backstage token
-and the Bedrock key from Secrets, so neither is in the template or the actor. Manifests: `k8s/actor/`.
+and the Bedrock key from Secrets, so neither is in the template or the actor. Manifests: `k8s/actor/`. The relay
+and the proxy are TypeScript on Bun, in their own workspaces: [`workspaces/alert-relay`](../alert-relay/README.md)
+and [`workspaces/kube-proxy`](../kube-proxy/README.md). `scripts/up-actor.sh` builds their images and loads them into kind.
 Idle suspend: 10 minutes after the last alert (`IDLE_SUSPEND_SECONDS`, 0 disables), the relay calls
 `SuspendActor` on the substrate API with its pod certificate. `scripts/up-actor.sh` labels namespace
 `agent-demo` with `ate.dev/api-access=true` and writes the access policy of atespace `agent-demo`

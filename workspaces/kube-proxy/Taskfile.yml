@@ -1,0 +1,18 @@
+version: "3"
+# TypeScript on Bun. Deployed by workspaces/agent (AGENT_RUNTIME=actor), see README.md.
+tasks:
+  install:
+    desc: Install the dev dependencies (lockfile unchanged)
+    cmds: ["bun install --frozen-lockfile"]
+  unit:
+    desc: Unit tests (no cluster)
+    deps: [install]
+    cmds: ["bun test"]
+  typecheck:
+    desc: Type check
+    deps: [install]
+    cmds: ["bun run typecheck"]
+  image:
+    desc: Build the image agent-kube-proxy:dev (context is the repository root)
+    dir: ../..
+    cmds: ["docker build -t agent-kube-proxy:dev -f containers/kube-proxy/Dockerfile ."]

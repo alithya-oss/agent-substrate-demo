@@ -31,13 +31,12 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: relay
-          image: alert-receiver-agent:dev
+          # workspaces/alert-relay (TypeScript, Bun), image containers/alert-relay.
+          image: alert-relay:dev
           imagePullPolicy: IfNotPresent
-          command: [python, /app/relay.py]
           env:
             - {name: PORT, value: "8080"}
             - {name: ROUTER_URL, value: "https://atenet-router.ate-system.svc:443"}
-            - {name: ROUTER_SERVER_NAME, value: atenet-router.ate-system.svc}
             - {name: ROUTER_CERT, value: /run/router/credential-bundle.pem}
             - {name: ROUTER_CA, value: /run/router/router-ca.pem}
             # Target actor, fixed here: the caller cannot choose it.

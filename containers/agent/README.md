@@ -9,8 +9,9 @@ pre-approved Argo WorkflowTemplate. Details: [`workspaces/agent/README.md`](../.
   (`POST /alert`, `GET /healthz`).
 - Uses the in-cluster ServiceAccount token (`agent-demo/agent`) for the Kubernetes API. In actor mode
   (`AGENT_RUNTIME=actor`) there is no token: `KUBE_API_URL` points to `agent-kube-proxy`.
-- The same image also runs `relay.py` and `kubeproxy.py` (actor mode), selected with `command`. In actor
-  mode `task agent:up` pushes it to `localhost:5001` and the actor template pins its digest.
+- In actor mode `task agent:up` pushes it to `localhost:5001` and the actor template pins its digest. The
+  relay and the Kubernetes API proxy of actor mode have their own images: [`alert-relay`](../alert-relay/README.md)
+  and [`agent-kube-proxy`](../kube-proxy/README.md).
 
 ## Environment variables
 

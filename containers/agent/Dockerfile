@@ -18,10 +18,9 @@ LABEL org.opencontainers.image.title="alert-receiver-agent" \
       org.opencontainers.image.licenses="Apache-2.0"
 
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
-# grpcio: relay.py calls SuspendActor on the Agent Substrate API (actor mode only).
-RUN pip install --no-cache-dir pyyaml==6.0.2 grpcio==1.86.0
+RUN pip install --no-cache-dir pyyaml==6.0.2
 WORKDIR /app
-COPY workspaces/agent/app/agent.py workspaces/agent/app/relay.py workspaces/agent/app/kubeproxy.py /app/
+COPY workspaces/agent/app/agent.py /app/
 
 USER 10001:10001
 EXPOSE 8080

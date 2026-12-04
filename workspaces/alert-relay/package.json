@@ -1,0 +1,15 @@
+{
+  "name": "alert-relay",
+  "private": true,
+  "description": "Alertmanager -> atenet-router relay for the agent actor, with idle suspend",
+  "type": "module",
+  "scripts": {
+    "start": "bun src/main.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.5",
+    "typescript": "7.0.2"
+  }
+}
