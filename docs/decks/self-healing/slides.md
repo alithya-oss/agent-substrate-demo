@@ -282,8 +282,8 @@ Plan B si la démo échoue : aller aux slides d'annexe « Sur kind » (captures 
 | Diagnostic et stratégie, mode `llm` | <span class="dot dot-green"></span>Réel (Bedrock), validé contre la liste autorisée, **non déterministe** |
 | Agent comme acteur de l'Agent Substrate (optionnel, `gvisor`) | <span class="dot dot-green"></span>Réel en mode `policy`. Mode `llm` : appel Bedrock vérifié, parcours d'approbation complet **non vérifié** |
 | Remise en sommeil de l'acteur après 10 min sans alerte | <span class="dot dot-green"></span>Réel (par le relais, rôle `editor` sur l'atespace) |
-| Trois scénarios d'injection de panne (charge, dépendance, déploiement défectueux) | <span class="dot dot-orange"></span>Tests unitaires et règles `promtool` vérifiés. Exécution sur cluster **non vérifiée** |
-| Choix `scale-out`, `rollout-undo`, cible `payments` par le mode `llm` | <span class="dot dot-orange"></span>Validation en code testée avec un modèle simulé. Réponses réelles de Bedrock et exécution Argo **non vérifiées** |
+| Trois scénarios d'injection de panne (charge, dépendance, déploiement défectueux) | <span class="dot dot-green"></span>Réel sur kind en mode `policy` (acteur) : alerte réelle, workflow naïf soumis, en attente sur `human-approval`, annulé. Mode `llm` **non vérifié** |
+| Choix `scale-out`, `rollout-undo`, cible `payments` par le mode `llm` | <span class="dot dot-orange"></span>Validation en code testée avec un modèle simulé. Gabarits `scale-out` et `rollout-undo` installés sur kind, jamais exécutés. Réponses réelles de Bedrock **non vérifiées** |
 | Classe `microvm`, relais à plusieurs réplicas | <span class="dot dot-grey"></span>Pas encore fait |
 
 </div>
